@@ -14,9 +14,9 @@ export function RaizLayout() {
   }, [navigate])
 
   return (
-    <div className="min-h-dvh bg-fondo text-texto">
-      <nav className="flex gap-4 border-b border-superficie px-6 py-3 text-sm">
-        <Link to="/" className="font-semibold text-acento">
+    <div className="min-h-dvh text-texto">
+      <nav className="flex items-center gap-4 border-b border-borde px-5 py-3 text-sm font-medium text-apagado">
+        <Link to="/" className="font-titulo text-base font-bold text-texto">
           BarberYA
         </Link>
         <Link to="/mis-turnos">Mis turnos</Link>

@@ -18,6 +18,8 @@ En desarrollo, Vite manda todo lo que empieza con `/api` a `http://localhost:808
 
 Para probar de punta a punta, entrá a `/entrar` con un usuario del backend: se muestran los datos de `/me`. En desarrollo aparece además el botón "Probar refresh", que fuerza un 401 y verifica que el refresh y el reintento funcionen.
 
+Para ver todos los componentes del diseño y sus estados, entrá a [`/dev/componentes`](http://localhost:5173/dev/componentes) (solo en desarrollo). Ahí podés cambiar entre el tema claro y el oscuro. Los tokens, las reglas y la lista de componentes están en la sección "Diseño" de [CLAUDE.md](CLAUDE.md).
+
 > La cookie del refresh es `Secure`. Chrome y Firefox la aceptan en `http://localhost`; Safari no, así que para desarrollar usá Chrome o Firefox.
 
 ## Variables de entorno
@@ -45,12 +47,13 @@ Copiá `.env.example` a `.env.local` si necesitás cambiar algo.
 src/
   api/             cliente HTTP (token, refresh, ApiError) y tipos de la API
   auth/            AuthProvider, useAuth, rutas protegidas, pantalla /entrar
-  components/ui/   componentes visuales reutilizables
+  components/ui/   componentes del diseño (Button, Card, Modal…), ver /dev/componentes
   features/
     cliente/       pantallas del cliente (inicio, barbería, mis turnos)
     barbero/       pantallas del panel del barbero (/panel/...)
+    dev/           vitrina de componentes (solo en desarrollo)
   routes/          router, layouts y slugs reservados
-  styles/          CSS global y colores de la marca (variables CSS conectadas a Tailwind)
+  styles/          CSS global y tokens del diseño (variables CSS conectadas a Tailwind)
   test/            setup de Vitest
 ```
 

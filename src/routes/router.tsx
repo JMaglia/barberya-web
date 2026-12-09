@@ -45,6 +45,16 @@ export const rutas: RouteObject[] = [
           },
         ],
       },
+      // Vitrina de componentes, solo en desarrollo (en producción ni entra al bundle).
+      ...(import.meta.env.DEV
+        ? [
+            {
+              path: 'dev/componentes',
+              lazy: () =>
+                import('../features/dev/ComponentesPage').then((m) => ({ Component: m.ComponentesPage })),
+            },
+          ]
+        : []),
       { path: ':slug', element: <BarberiaPage /> },
       { path: '*', element: <NoEncontradoPage /> },
     ],

@@ -13,13 +13,13 @@ const links = [
 export function PanelLayout() {
   return (
     <div>
-      <nav className="flex flex-wrap gap-4 border-b border-superficie px-6 py-2 text-sm">
+      <nav className="flex flex-wrap gap-4 border-b border-borde px-5 py-2 text-sm font-medium">
         {links.map(({ to, texto, end }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
-            className={({ isActive }) => (isActive ? 'text-acento' : 'text-texto-secundario')}
+            className={({ isActive }) => (isActive ? 'text-texto' : 'text-apagado hover:text-texto')}
           >
             {texto}
           </NavLink>
