@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { authApi } from '../api/auth'
 import { esApiError } from '../api/errors'
 import { setToken } from '../api/tokenStore'
+import { Button, buttonClassName, Card, Caption, Spinner, TextField } from '../components/ui'
 import { rutaDeVueltaSegura } from './rutaDeVuelta'
 import { useAuth } from './useAuth'
 
@@ -57,77 +58,73 @@ export function EntrarPage() {
     }
   }
 
-  if (cargando) return <p className="p-6 text-texto-secundario">Cargando…</p>
+  if (cargando) {
+    return (
+      <div className="flex justify-center p-10 text-apagado">
+        <Spinner size={28} />
+      </div>
+    )
+  }
 
   if (usuario) {
     return (
-      <section className="mx-auto max-w-lg space-y-4 p-6">
-        <h1 className="text-2xl font-semibold text-acento">Entraste</h1>
-        <pre className="overflow-auto rounded bg-superficie p-4 text-sm">
-          {JSON.stringify(usuario, null, 2)}
-        </pre>
-        <div className="flex flex-wrap gap-3">
-          {import.meta.env.DEV && (
-            <button type="button" className="rounded border border-acento px-3 py-1" onClick={probarRefresh}>
-              Probar refresh
-            </button>
-          )}
-          <button type="button" className="rounded border border-texto-secundario px-3 py-1" onClick={logout}>
-            Salir
-          </button>
+      <section className="mx-auto max-w-[480px] space-y-5 px-5 py-8">
+        <h1 className="text-titulo">Entraste</h1>
+        <Card padding="none">
+          <pre className="overflow-auto p-4 text-[13px] text-texto-suave">
+            {JSON.stringify(usuario, null, 2)}
+          </pre>
+        </Card>
+        <div className="flex flex-col gap-3">
           {volver && (
-            <Link to={volver} className="rounded bg-acento px-3 py-1 text-fondo">
+            <Link to={volver} className={buttonClassName('primary', true)}>
               Seguir a {volver}
             </Link>
           )}
+          {import.meta.env.DEV && (
+            <Button variant="secondary" fullWidth onClick={probarRefresh}>
+              Probar refresh
+            </Button>
+          )}
+          <Button variant="ghost" fullWidth onClick={logout}>
+            Salir
+          </Button>
         </div>
-        {resultadoPrueba && <p className="text-sm text-texto-secundario">{resultadoPrueba}</p>}
+        {resultadoPrueba && <Caption>{resultadoPrueba}</Caption>}
       </section>
     )
   }
 
   return (
-    <section className="mx-auto max-w-sm space-y-4 p-6">
-      <h1 className="text-2xl font-semibold text-acento">Entrar</h1>
-      <form onSubmit={handleSubmit(entrar)} noValidate className="space-y-3">
-        <label className="block">
-          <span className="text-sm text-texto-secundario">Mail</span>
-          <input
-            type="email"
-            autoComplete="email"
-            className="mt-1 w-full rounded bg-superficie px-3 py-2"
-            aria-invalid={!!errors.email}
-            {...register('email')}
-          />
-          {errors.email && <span className="text-sm text-error">{errors.email.message}</span>}
-        </label>
-        <label className="block">
-          <span className="text-sm text-texto-secundario">Contraseña</span>
-          <input
-            type="password"
-            autoComplete="current-password"
-            className="mt-1 w-full rounded bg-superficie px-3 py-2"
-            aria-invalid={!!errors.password}
-            {...register('password')}
-          />
-          {errors.password && <span className="text-sm text-error">{errors.password.message}</span>}
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" {...register('mantenerSesion')} />
+    <section className="mx-auto max-w-[480px] space-y-6 px-5 py-8">
+      <h1 className="text-titulo">Entrar</h1>
+      <form onSubmit={handleSubmit(entrar)} noValidate className="space-y-4">
+        <TextField
+          label="Mail"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <TextField
+          label="Contraseña"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <label className="flex items-center gap-3 text-[15px] text-texto-suave">
+          <input type="checkbox" className="size-5 accent-oro" {...register('mantenerSesion')} />
           Mantener la sesión iniciada
         </label>
         {errors.root && (
-          <p role="alert" className="text-sm text-error">
+          <p role="alert" className="text-[15px] font-medium text-aviso">
             {errors.root.message}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full rounded bg-acento py-2 font-semibold text-fondo disabled:opacity-60"
-        >
-          {isSubmitting ? 'Entrando…' : 'Entrar'}
-        </button>
+        <Button type="submit" fullWidth loading={isSubmitting}>
+          Entrar
+        </Button>
       </form>
     </section>
   )

@@ -18,8 +18,8 @@ export default defineConfig({
         lang: 'es-AR',
         start_url: '/',
         display: 'standalone',
-        theme_color: '#0f0f10',
-        background_color: '#0f0f10',
+        theme_color: '#0c0b0a',
+        background_color: '#0c0b0a',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
@@ -27,9 +27,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // woff2: las fuentes (@fontsource) quedan disponibles sin conexión.
         // Solo se precachean los assets de la app. Nada de /api: sin runtimeCaching para la API,
         // y las navegaciones a /api nunca reciben el index.html.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         navigateFallbackDenylist: [/^\/api\//],
       },
     }),
