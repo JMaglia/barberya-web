@@ -1,48 +1,18 @@
-import {
-  ChevronRight,
-  Clock,
-  CreditCard,
-  LogOut,
-  Pencil,
-  ScrollText,
-  Tag,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { CalendarOff, Clock, CreditCard, LogOut, Pencil, ScrollText, Tag, Wallet } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { ServicioResponse } from '../../api/types'
 import { useAuth } from '../../auth/useAuth'
 import { Avatar, buttonClassName, Caption, Card, ICON_PROPS, Spinner } from '../../components/ui'
-import { useBarberia, useServicios } from './consultas'
+import { useBarberia, useHorarios, useServicios } from './consultas'
+import { ContenidoFila } from './ContenidoFila'
 import { ErrorDeCarga } from './ErrorDeCarga'
+import { claseFila } from './estilos'
+import { resumenHorarios } from './horarios'
 import { PantallaPanel } from './PantallaPanel'
 import { resumenCancelacion } from './reglasReserva'
 import { TarjetaLink } from './TarjetaLink'
-import { ZONAS_HORARIAS } from './zonasHorarias'
-
-const claseFila =
-  'flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transition hover:bg-neutro-bg ' +
-  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-texto'
-
-function ContenidoFila({
-  icono: Icono,
-  texto,
-  detalle,
-}: {
-  icono: LucideIcon
-  texto: string
-  detalle?: ReactNode
-}) {
-  return (
-    <>
-      <Icono {...ICON_PROPS} aria-hidden className="shrink-0 text-apagado" />
-      <span className="min-w-0 flex-1 font-medium">{texto}</span>
-      {detalle && <span className="text-detalle">{detalle}</span>}
-      <ChevronRight {...ICON_PROPS} size={16} aria-hidden className="shrink-0 text-apagado" />
-    </>
-  )
-}
+import { nombreZona } from './zonasHorarias'
 
 /** "N servicios" activos; nada mientras carga o si falló (la fila igual lleva a la pantalla). */
 function resumenServicios(servicios: ServicioResponse[] | undefined) {
@@ -52,14 +22,11 @@ function resumenServicios(servicios: ServicioResponse[] | undefined) {
   return activos === 1 ? '1 servicio' : `${activos} servicios`
 }
 
-function nombreZona(id: string) {
-  return ZONAS_HORARIAS.find((zona) => zona.id === id)?.nombre ?? id
-}
-
 /** Ajustes (diseño D4): datos de la barbería, link para compartir y accesos a cada sección. */
 export function ConfiguracionPage() {
   const barberia = useBarberia()
   const servicios = useServicios()
+  const horarios = useHorarios()
   const { logout } = useAuth()
   const navigate = useNavigate()
   const [saliendo, setSaliendo] = useState(false)
@@ -113,7 +80,16 @@ export function ConfiguracionPage() {
               </li>
               <li>
                 <Link to="/panel/horarios" className={claseFila}>
-                  <ContenidoFila icono={Clock} texto="Mis horarios" />
+                  <ContenidoFila
+                    icono={Clock}
+                    texto="Mis horarios"
+                    detalle={resumenHorarios(horarios.data)}
+                  />
+                </Link>
+              </li>
+              <li>
+                <Link to="/panel/horarios/bloqueos" className={claseFila}>
+                  <ContenidoFila icono={CalendarOff} texto="Bloquear días" />
                 </Link>
               </li>
               <li>

@@ -1,6 +1,14 @@
 import { z } from 'zod'
 import { esSlugReservado } from '../../routes/slugsReservados'
+import {
+  BLOQUEO_ANTICIPACION_MAX_DIAS,
+  BLOQUEO_DURACION_MAX_DIAS,
+  BLOQUEO_MOTIVO_MAX,
+  instantesBloqueo,
+  MS_POR_DIA,
+} from './bloqueos'
 import { normalizarPrecio } from './formatoPrecio'
+import { validarSemana } from './horarios'
 import { SLUG_FORMATO, SLUG_LARGO_MAX, SLUG_LARGO_MIN } from './slugDesdeNombre'
 
 // Piezas de validación compartidas. Los textos son los mismos que los @NotBlank/@Size/@Email del backend.
@@ -102,3 +110,47 @@ export const servicioEsquema = z.object({
 export type ServicioFormulario = z.input<typeof servicioEsquema>
 /** Lo que sale validado (duración y precio como números). */
 export type ServicioValidado = z.output<typeof servicioEsquema>
+
+/** Semana de Mis horarios: las reglas entre franjas están en validarSemana (mismas que ValidadorHorarios). */
+export const semanaEsquema = z
+  .object({
+    dias: z.array(
+      z.object({
+        diaSemana: z.number(),
+        abierto: z.boolean(),
+        franjas: z.array(z.object({ horaInicio: z.string(), horaFin: z.string() })),
+      }),
+    ),
+  })
+  .superRefine(validarSemana)
+
+/**
+ * Bloqueo de agenda, con fechas en la zona de la barbería. Mismas reglas y mensajes que CrearBloqueoRequest y
+ * BloqueoService. `ahora` se puede fijar en los tests.
+ */
+export function bloqueoEsquema(zona: string, ahora: () => Date = () => new Date()) {
+  return z
+    .object({
+      diaCompleto: z.boolean(),
+      inicio: z.string().min(1, 'Ingresá el inicio del bloqueo'),
+      fin: z.string().min(1, 'Ingresá el fin del bloqueo'),
+      motivo: z
+        .string()
+        .max(BLOQUEO_MOTIVO_MAX, `El motivo puede tener hasta ${BLOQUEO_MOTIVO_MAX} caracteres`),
+    })
+    .superRefine((datos, ctx) => {
+      const instantes = instantesBloqueo(datos, zona)
+      if (!instantes) return
+      const inicio = Date.parse(instantes.inicio)
+      const fin = Date.parse(instantes.fin)
+      const momento = ahora().getTime()
+      const error = (campo: 'inicio' | 'fin', message: string) =>
+        ctx.addIssue({ code: 'custom', message, path: [campo] })
+      if (fin <= inicio) error('fin', 'El fin tiene que ser posterior al inicio')
+      else if (fin <= momento) error('fin', 'El bloqueo ya terminó: el fin tiene que ser futuro')
+      else if (inicio > momento + BLOQUEO_ANTICIPACION_MAX_DIAS * MS_POR_DIA)
+        error('inicio', 'El bloqueo puede empezar como mucho dentro de un año')
+      else if (fin - inicio > BLOQUEO_DURACION_MAX_DIAS * MS_POR_DIA)
+        error('fin', `Un bloqueo puede durar hasta ${BLOQUEO_DURACION_MAX_DIAS} días`)
+    })
+}

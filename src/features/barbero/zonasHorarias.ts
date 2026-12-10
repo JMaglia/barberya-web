@@ -19,3 +19,8 @@ export type ZonaId = (typeof ZONAS_HORARIAS)[number]['id']
 export const IDS_ZONAS = ZONAS_HORARIAS.map((zona) => zona.id) as [ZonaId, ...ZonaId[]]
 
 export const ZONA_POR_DEFECTO: ZonaId = 'America/Argentina/Buenos_Aires'
+
+/** "Buenos Aires" para una zona de la lista; si no está, el id tal cual. */
+export function nombreZona(id: string) {
+  return ZONAS_HORARIAS.find((zona) => zona.id === id)?.nombre ?? id
+}
