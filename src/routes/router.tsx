@@ -7,6 +7,7 @@ import { ClientesPage } from '../features/barbero/ClientesPage'
 import { CompartirPage } from '../features/barbero/CompartirPage'
 import { ConfiguracionPage } from '../features/barbero/ConfiguracionPage'
 import { CrearBarberiaPage } from '../features/barbero/CrearBarberiaPage'
+import { DatosBarberiaPage } from '../features/barbero/DatosBarberiaPage'
 import { EstadisticasPage } from '../features/barbero/EstadisticasPage'
 import { GastosPage } from '../features/barbero/GastosPage'
 import { HorariosPage } from '../features/barbero/HorariosPage'
@@ -15,6 +16,7 @@ import { PanelInicioPage } from '../features/barbero/PanelInicioPage'
 import { PanelLayout } from '../features/barbero/PanelLayout'
 import { PlanPage } from '../features/barbero/PlanPage'
 import { RecuperarPage } from '../features/barbero/RecuperarPage'
+import { ReglasReservaPage } from '../features/barbero/ReglasReservaPage'
 import { RegistroPage } from '../features/barbero/RegistroPage'
 import { RestablecerPage } from '../features/barbero/RestablecerPage'
 import { ServiciosPage } from '../features/barbero/ServiciosPage'
@@ -55,6 +57,8 @@ export const rutas: RouteObject[] = [
               { path: 'gastos', element: <GastosPage /> },
               { path: 'estadisticas', element: <EstadisticasPage /> },
               { path: 'configuracion', element: <ConfiguracionPage /> },
+              { path: 'configuracion/datos', element: <DatosBarberiaPage /> },
+              { path: 'configuracion/reglas', element: <ReglasReservaPage /> },
               { path: 'plan', element: <PlanPage /> },
               { path: 'servicios', element: <ServiciosPage /> },
               { path: 'horarios', element: <HorariosPage /> },

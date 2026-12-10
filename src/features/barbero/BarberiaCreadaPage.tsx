@@ -1,17 +1,9 @@
-import { Check, ChevronRight, Copy, Link2 } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { Link, Navigate, useLocation } from 'react-router'
-import {
-  Button,
-  buttonClassName,
-  Caption,
-  Card,
-  ICON_PROPS,
-  Label,
-  Steps,
-  useToast,
-} from '../../components/ui'
+import { buttonClassName, Caption, Card, ICON_PROPS, Label, Steps } from '../../components/ui'
 import type { EstadoBarberiaCreada } from './CrearBarberiaPage'
 import { PantallaAcceso } from './PantallaAcceso'
+import { TarjetaLink } from './TarjetaLink'
 
 const PASOS = [
   {
@@ -37,23 +29,10 @@ function leerSlug(estado: unknown): string | null {
 /** "¡Tu barbería está creada!" (diseño AB2): el link para copiar y lo que falta para recibir turnos. */
 export function BarberiaCreadaPage() {
   const location = useLocation()
-  const { toast } = useToast()
   const slug = leerSlug(location.state)
 
   // Se llega solo desde el alta (el slug viaja en el state de la navegación).
   if (!slug) return <Navigate to="/panel" replace />
-
-  const link = `${window.location.origin}/${slug}`
-  const linkVisible = `${window.location.host}/${slug}`
-
-  async function copiar() {
-    try {
-      await navigator.clipboard.writeText(link)
-      toast({ tipo: 'exito', mensaje: 'Link copiado' })
-    } catch {
-      toast({ tipo: 'error', mensaje: 'No pudimos copiarlo. Mantené apretado el link para copiarlo a mano.' })
-    }
-  }
 
   return (
     <PantallaAcceso
@@ -73,24 +52,7 @@ export function BarberiaCreadaPage() {
         </div>
       }
     >
-      <Card className="flex flex-col gap-3">
-        <Label as="h2" className="flex items-center gap-2">
-          <Link2 {...ICON_PROPS} size={18} aria-hidden />
-          Tu link
-        </Label>
-        <div className="flex min-h-12 items-center gap-2 rounded-full border border-borde bg-neutro-bg py-1 pr-1 pl-4">
-          <span className="min-w-0 flex-1 truncate text-[15px]" title={link}>
-            {linkVisible}
-          </span>
-          <Button
-            variant="secondary"
-            onClick={copiar}
-            iconLeft={<Copy {...ICON_PROPS} size={16} aria-hidden />}
-          >
-            Copiar
-          </Button>
-        </div>
-      </Card>
+      <TarjetaLink slug={slug} />
 
       <Card padding="none">
         <ol className="divide-y divide-borde">

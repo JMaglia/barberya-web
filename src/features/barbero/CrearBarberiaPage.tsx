@@ -8,38 +8,20 @@ import { z } from 'zod'
 import { esApiError } from '../../api/errors'
 import { useAuth } from '../../auth/useAuth'
 import { Button, Card, Caption, ICON_PROPS, Label, SelectField, Steps, TextField } from '../../components/ui'
-import { esSlugReservado } from '../../routes/slugsReservados'
 import type { CrearBarberiaRequest } from '../../api/types'
 import { barberoApi } from './api'
 import { AvisoError } from './AvisoError'
 import { aplicarErrorApi } from './errores'
-import { TELEFONO_FORMATO } from './esquemas'
+import { nombreBarberiaCampo, slugCampo, telefonoBarberiaCampo } from './esquemas'
 import { PantallaAcceso } from './PantallaAcceso'
-import { SLUG_FORMATO, SLUG_LARGO_MAX, SLUG_LARGO_MIN, slugDesdeNombre } from './slugDesdeNombre'
+import { slugDesdeNombre } from './slugDesdeNombre'
 import { useEsperaReintento } from './useEsperaReintento'
 import { IDS_ZONAS, ZONA_POR_DEFECTO, ZONAS_HORARIAS } from './zonasHorarias'
 
-const MENSAJE_LARGO_SLUG = `El link tiene que tener entre ${SLUG_LARGO_MIN} y ${SLUG_LARGO_MAX} caracteres`
-
 const esquema = z.object({
-  nombre: z
-    .string()
-    .trim()
-    .min(1, 'Ingresá el nombre de la barbería')
-    .max(120, 'El nombre puede tener hasta 120 caracteres'),
-  slug: z
-    .string()
-    .trim()
-    .min(1, 'Elegí el link de tu barbería')
-    .min(SLUG_LARGO_MIN, MENSAJE_LARGO_SLUG)
-    .max(SLUG_LARGO_MAX, MENSAJE_LARGO_SLUG)
-    .regex(SLUG_FORMATO, 'El link solo puede tener minúsculas, números y guiones')
-    .refine((slug) => !esSlugReservado(slug), 'Ese link no está disponible'),
-  telefono: z
-    .string()
-    .trim()
-    .min(1, 'Ingresá el teléfono de la barbería')
-    .regex(TELEFONO_FORMATO, 'El teléfono no es válido'),
+  nombre: nombreBarberiaCampo,
+  slug: slugCampo,
+  telefono: telefonoBarberiaCampo,
   zonaHoraria: z.enum(IDS_ZONAS, { error: 'La zona horaria no es válida' }),
 })
 
