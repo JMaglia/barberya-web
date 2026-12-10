@@ -6,6 +6,7 @@ import {
   Button,
   Caption,
   Card,
+  Checkbox,
   Chip,
   EmptyState,
   ICON_PROPS,
@@ -14,6 +15,7 @@ import {
   SelectableCard,
   SelectableCardGroup,
   SelectableChip,
+  SelectField,
   Spinner,
   Steps,
   TextField,
@@ -158,6 +160,32 @@ export function ComponentesPage() {
         <TextField label="Mail" type="email" defaultValue="ramon@" error="Ingresá un mail válido" />
         <TextField label="Comentario" multiline placeholder="¿Algo que tenga que saber el barbero?" />
         <TextField label="Deshabilitado" disabled defaultValue="No se puede editar" />
+        <TextField label="Tu link" prefix="barberya.app/" defaultValue="barberia-lucas" />
+        <TextField
+          label="Link con error"
+          prefix="barberya.app/"
+          defaultValue="panel"
+          error="Ese link no está disponible"
+        />
+      </Seccion>
+
+      <Seccion titulo="SelectField">
+        <SelectField label="Zona horaria" defaultValue="cordoba">
+          <option value="buenos-aires">Buenos Aires (GMT-3)</option>
+          <option value="cordoba">Córdoba (GMT-3)</option>
+          <option value="mendoza">Mendoza (GMT-3)</option>
+        </SelectField>
+        <SelectField label="Con error" error="Elegí una opción" defaultValue="">
+          <option value="">Elegí…</option>
+        </SelectField>
+      </Seccion>
+
+      <Seccion titulo="Checkbox">
+        <div className="flex flex-col">
+          <Checkbox label="Mantener sesión iniciada" defaultChecked />
+          <Checkbox label="Sin marcar" />
+          <Checkbox label="Deshabilitado" disabled />
+        </div>
       </Seccion>
 
       <Seccion titulo="Card">

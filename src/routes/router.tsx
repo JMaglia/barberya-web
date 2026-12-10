@@ -1,15 +1,23 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
-import { EntrarPage } from '../auth/EntrarPage'
 import { RequireAuth } from '../auth/RequireAuth'
 import { RequireRol } from '../auth/RequireRol'
 import { AgendaPage } from '../features/barbero/AgendaPage'
+import { BarberiaCreadaPage } from '../features/barbero/BarberiaCreadaPage'
 import { ClientesPage } from '../features/barbero/ClientesPage'
+import { CompartirPage } from '../features/barbero/CompartirPage'
 import { ConfiguracionPage } from '../features/barbero/ConfiguracionPage'
+import { CrearBarberiaPage } from '../features/barbero/CrearBarberiaPage'
 import { EstadisticasPage } from '../features/barbero/EstadisticasPage'
 import { GastosPage } from '../features/barbero/GastosPage'
+import { HorariosPage } from '../features/barbero/HorariosPage'
+import { IngresarPage } from '../features/barbero/IngresarPage'
 import { PanelInicioPage } from '../features/barbero/PanelInicioPage'
 import { PanelLayout } from '../features/barbero/PanelLayout'
 import { PlanPage } from '../features/barbero/PlanPage'
+import { RecuperarPage } from '../features/barbero/RecuperarPage'
+import { RegistroPage } from '../features/barbero/RegistroPage'
+import { RestablecerPage } from '../features/barbero/RestablecerPage'
+import { ServiciosPage } from '../features/barbero/ServiciosPage'
 import { BarberiaPage } from '../features/cliente/BarberiaPage'
 import { InicioPage } from '../features/cliente/InicioPage'
 import { MisTurnosPage } from '../features/cliente/MisTurnosPage'
@@ -22,10 +30,17 @@ export const rutas: RouteObject[] = [
     element: <RaizLayout />,
     children: [
       { index: true, element: <InicioPage /> },
-      { path: 'entrar', element: <EntrarPage /> },
+      { path: 'entrar', element: <IngresarPage /> },
+      { path: 'registro', element: <RegistroPage /> },
+      { path: 'recuperar', element: <RecuperarPage /> },
+      { path: 'restablecer', element: <RestablecerPage /> },
       {
         element: <RequireAuth />,
-        children: [{ path: 'mis-turnos', element: <MisTurnosPage /> }],
+        children: [
+          { path: 'mis-turnos', element: <MisTurnosPage /> },
+          // Alta de barbería: cualquier usuario logueado (todavía no es DUENO).
+          { path: 'panel/crear-barberia', element: <CrearBarberiaPage /> },
+        ],
       },
       {
         path: 'panel',
@@ -41,8 +56,13 @@ export const rutas: RouteObject[] = [
               { path: 'estadisticas', element: <EstadisticasPage /> },
               { path: 'configuracion', element: <ConfiguracionPage /> },
               { path: 'plan', element: <PlanPage /> },
+              { path: 'servicios', element: <ServiciosPage /> },
+              { path: 'horarios', element: <HorariosPage /> },
+              { path: 'compartir', element: <CompartirPage /> },
             ],
           },
+          // Recién creada la barbería, sin la barra del panel (diseño AB2).
+          { path: 'barberia-creada', element: <BarberiaCreadaPage /> },
         ],
       },
       // Vitrina de componentes, solo en desarrollo (en producción ni entra al bundle).
@@ -52,6 +72,11 @@ export const rutas: RouteObject[] = [
               path: 'dev/componentes',
               lazy: () =>
                 import('../features/dev/ComponentesPage').then((m) => ({ Component: m.ComponentesPage })),
+            },
+            // Pantalla de prueba del login (datos de /me y "Probar refresh").
+            {
+              path: 'dev/entrar',
+              lazy: () => import('../auth/EntrarPage').then((m) => ({ Component: m.EntrarPage })),
             },
           ]
         : []),
