@@ -26,9 +26,10 @@ Para ver todos los componentes del diseño y sus estados, entrá a [`/dev/compon
 
 Copiá `.env.example` a `.env.local` si necesitás cambiar algo.
 
-| Variable       | Para qué                                                                                                 |
-| -------------- | -------------------------------------------------------------------------------------------------------- |
-| `VITE_API_URL` | Base de la API. Vacía significa mismo origen (en desarrollo, el proxy). En producción, la URL de la API. |
+| Variable                | Para qué                                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`          | Base de la API. Vacía significa mismo origen (en desarrollo, el proxy). En producción, la URL de la API.                                          |
+| `VITE_GOOGLE_CLIENT_ID` | Client id de OAuth de Google para "Continuar con Google" en `/ingresar`. Vacía: el botón aparece deshabilitado y se entra con el código por mail. |
 
 ## Scripts
 
@@ -49,7 +50,7 @@ src/
   auth/            AuthProvider, useAuth, rutas protegidas, pantalla /entrar
   components/ui/   componentes del diseño (Button, Card, Modal…), ver /dev/componentes
   features/
-    cliente/       pantallas del cliente (inicio, barbería, mis turnos)
+    cliente/       pantallas del cliente (inicio, barbería, mis turnos, login con código o Google)
     barbero/       pantallas del panel del barbero (/panel/...)
     dev/           vitrina de componentes (solo en desarrollo)
   routes/          router, layouts y slugs reservados
