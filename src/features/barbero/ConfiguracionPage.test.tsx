@@ -1,0 +1,113 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  authDuenio,
+  barberiaDePrueba,
+  json,
+  problema,
+  renderConRutas,
+  rutaActual,
+  simularFetch,
+  urlsPedidas,
+} from '../../test/renderConRutas'
+import { ConfiguracionPage } from './ConfiguracionPage'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  // navigator.share no existe en jsdom: algunos tests lo definen.
+  Reflect.deleteProperty(navigator, 'share')
+})
+
+function renderizar(auth = authDuenio()) {
+  return renderConRutas(<ConfiguracionPage />, { ruta: '/panel/configuracion', auth })
+}
+
+const responderBarberia = (url: string) =>
+  url.endsWith('/api/v1/barberia') ? json(200, barberiaDePrueba) : json(404)
+
+describe('ConfiguracionPage (Ajustes)', () => {
+  it('carga los datos de la barbería, el link y los accesos', async () => {
+    const fetchMock = simularFetch(responderBarberia)
+    renderizar()
+
+    expect(await screen.findByText('Barbería Lucas')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ajustes' })).toBeInTheDocument()
+    expect(screen.getByText('Buenos Aires · 11 5555 5555')).toBeInTheDocument()
+    expect(screen.getByText(`${window.location.host}/barberia-lucas`)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Editar datos y link' })).toHaveAttribute(
+      'href',
+      '/panel/configuracion/datos',
+    )
+    expect(screen.getByRole('link', { name: /Mis servicios y precios/ })).toHaveAttribute(
+      'href',
+      '/panel/servicios',
+    )
+    expect(screen.getByRole('link', { name: /Mis horarios/ })).toHaveAttribute('href', '/panel/horarios')
+    expect(screen.getByRole('link', { name: /Reglas de reserva/ })).toHaveAttribute(
+      'href',
+      '/panel/configuracion/reglas',
+    )
+    expect(screen.getByText('Cancelan hasta 24 h antes')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Plan BarberYA/ })).toHaveAttribute('href', '/panel/plan')
+    expect(urlsPedidas(fetchMock)).toEqual([expect.stringMatching(/\/api\/v1\/barberia$/)])
+  })
+
+  it('copia el link', async () => {
+    simularFetch(responderBarberia)
+    // setup() instala el clipboard de user-event en jsdom: va antes del spy.
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    renderizar()
+
+    await user.click(await screen.findByRole('button', { name: 'Copiar' }))
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/barberia-lucas`)
+    expect(await screen.findByText('Link copiado')).toBeInTheDocument()
+  })
+
+  it('comparte con el menú del sistema si existe', async () => {
+    simularFetch(responderBarberia)
+    const share = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    renderizar()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Compartir en Instagram o WhatsApp' }))
+    expect(share).toHaveBeenCalledWith({
+      title: 'Barbería Lucas',
+      text: `Reservá tu turno en Barbería Lucas: ${window.location.origin}/barberia-lucas`,
+      url: `${window.location.origin}/barberia-lucas`,
+    })
+  })
+
+  it('sin menú de compartir, ofrece WhatsApp con el mensaje armado', async () => {
+    simularFetch(responderBarberia)
+    renderizar()
+
+    const link = await screen.findByRole('link', { name: 'Compartir en WhatsApp' })
+    const mensaje = `Reservá tu turno en Barbería Lucas: ${window.location.origin}/barberia-lucas`
+    expect(link).toHaveAttribute('href', `https://wa.me/?text=${encodeURIComponent(mensaje)}`)
+  })
+
+  it('si falla la carga, muestra el error y deja reintentar', async () => {
+    let intentos = 0
+    simularFetch(() => {
+      intentos += 1
+      return intentos === 1 ? problema(500, { detail: 'Se cayó el servidor' }) : json(200, barberiaDePrueba)
+    })
+    renderizar()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Se cayó el servidor')
+    await userEvent.click(screen.getByRole('button', { name: 'Probá de nuevo' }))
+    expect(await screen.findByText('Barbería Lucas')).toBeInTheDocument()
+  })
+
+  it('cierra la sesión y vuelve al inicio', async () => {
+    simularFetch(responderBarberia)
+    const auth = { ...authDuenio(), logout: vi.fn().mockResolvedValue(undefined) }
+    renderizar(auth)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    expect(auth.logout).toHaveBeenCalledOnce()
+    expect(await rutaActual()).toBe('/')
+  })
+})

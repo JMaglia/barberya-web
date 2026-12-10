@@ -102,3 +102,22 @@ export interface BarberiaCreadaResponse {
   barberia: BarberiaResponse
   token: TokenResponse
 }
+
+/** PATCH /api/v1/barberia. Edición parcial: lo que no viene no cambia. `direccion` vacía la borra. */
+export interface ActualizarBarberiaRequest {
+  nombre?: string
+  telefono?: string
+  direccion?: string
+  /** Si cambia, el link viejo deja de andar. 409 si está en uso o reservado. */
+  slug?: string
+  /** Zona IANA. */
+  zonaHoraria?: string
+  /** 0 a 168. */
+  cancelarHastaHoras?: number
+  /** 1 a 365. */
+  reservaMaxDias?: number
+  /** 0 a 1440. */
+  reservaMinMinutos?: number
+  /** 0 a 120. */
+  pausaEntreTurnosMin?: number
+}

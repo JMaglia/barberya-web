@@ -1,6 +1,8 @@
 import { api } from '../../api/client'
 import type {
+  ActualizarBarberiaRequest,
   BarberiaCreadaResponse,
+  BarberiaResponse,
   CrearBarberiaRequest,
   MensajeResponse,
   RecuperarRequest,
@@ -22,4 +24,9 @@ export const barberoApi = {
   /** 201. 409 si el link (slug) está en uso o reservado. */
   crearBarberia: (datos: CrearBarberiaRequest) =>
     api.post<BarberiaCreadaResponse>('/api/v1/barberias', datos),
+  /** La barbería del token (barberiaId). */
+  obtenerBarberia: () => api.get<BarberiaResponse>('/api/v1/barberia'),
+  /** Edición parcial. 409 (sin codigo) solo si el slug nuevo está en uso o reservado. */
+  actualizarBarberia: (datos: ActualizarBarberiaRequest) =>
+    api.patch<BarberiaResponse>('/api/v1/barberia', datos),
 }

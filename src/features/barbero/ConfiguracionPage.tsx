@@ -1,5 +1,146 @@
-import { Placeholder } from '../../routes/Placeholder'
+import {
+  ChevronRight,
+  Clock,
+  CreditCard,
+  LogOut,
+  Pencil,
+  ScrollText,
+  Tag,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { useAuth } from '../../auth/useAuth'
+import { Avatar, buttonClassName, Caption, Card, ICON_PROPS, Spinner } from '../../components/ui'
+import { useBarberia } from './consultas'
+import { ErrorDeCarga } from './ErrorDeCarga'
+import { PantallaPanel } from './PantallaPanel'
+import { resumenCancelacion } from './reglasReserva'
+import { TarjetaLink } from './TarjetaLink'
+import { ZONAS_HORARIAS } from './zonasHorarias'
 
+const claseFila =
+  'flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transition hover:bg-neutro-bg ' +
+  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-texto'
+
+function ContenidoFila({
+  icono: Icono,
+  texto,
+  detalle,
+}: {
+  icono: LucideIcon
+  texto: string
+  detalle?: ReactNode
+}) {
+  return (
+    <>
+      <Icono {...ICON_PROPS} aria-hidden className="shrink-0 text-apagado" />
+      <span className="min-w-0 flex-1 font-medium">{texto}</span>
+      {detalle && <span className="text-detalle">{detalle}</span>}
+      <ChevronRight {...ICON_PROPS} size={16} aria-hidden className="shrink-0 text-apagado" />
+    </>
+  )
+}
+
+function nombreZona(id: string) {
+  return ZONAS_HORARIAS.find((zona) => zona.id === id)?.nombre ?? id
+}
+
+/** Ajustes (diseño D4): datos de la barbería, link para compartir y accesos a cada sección. */
 export function ConfiguracionPage() {
-  return <Placeholder titulo="Configuración" />
+  const barberia = useBarberia()
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+  const [saliendo, setSaliendo] = useState(false)
+
+  async function cerrarSesion() {
+    setSaliendo(true)
+    await logout()
+    navigate('/', { replace: true })
+  }
+
+  return (
+    <PantallaPanel titulo="Ajustes">
+      {barberia.isPending ? (
+        <div className="flex justify-center py-10">
+          <Spinner size={28} />
+        </div>
+      ) : barberia.isError ? (
+        <ErrorDeCarga error={barberia.error} onReintentar={() => void barberia.refetch()} />
+      ) : (
+        <>
+          <Card className="flex items-center gap-3">
+            <Avatar name={barberia.data.nombre} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold">{barberia.data.nombre}</p>
+              <Caption className="truncate">
+                {nombreZona(barberia.data.zonaHoraria)} · {barberia.data.telefono}
+              </Caption>
+            </div>
+            <Link
+              to="/panel/configuracion/datos"
+              aria-label="Editar datos y link"
+              className={buttonClassName('secondary', false, 'min-h-9 px-3.5 text-[13px]')}
+            >
+              <Pencil {...ICON_PROPS} size={16} aria-hidden />
+              Editar
+            </Link>
+          </Card>
+
+          <TarjetaLink slug={barberia.data.slug} compartirComo={barberia.data.nombre} />
+
+          <Card padding="none">
+            <ul className="divide-y divide-borde">
+              <li>
+                <Link to="/panel/servicios" className={claseFila}>
+                  <ContenidoFila icono={Tag} texto="Mis servicios y precios" />
+                </Link>
+              </li>
+              <li>
+                <Link to="/panel/horarios" className={claseFila}>
+                  <ContenidoFila icono={Clock} texto="Mis horarios" />
+                </Link>
+              </li>
+              <li>
+                <Link to="/panel/configuracion/reglas" className={claseFila}>
+                  <ContenidoFila
+                    icono={ScrollText}
+                    texto="Reglas de reserva"
+                    detalle={resumenCancelacion(barberia.data.cancelarHastaHoras)}
+                  />
+                </Link>
+              </li>
+              <li>
+                <Link to="/panel/gastos" className={claseFila}>
+                  <ContenidoFila icono={Wallet} texto="Mis gastos" />
+                </Link>
+              </li>
+            </ul>
+          </Card>
+        </>
+      )}
+
+      <Card padding="none">
+        <ul className="divide-y divide-borde">
+          <li>
+            <Link to="/panel/plan" className={claseFila}>
+              <ContenidoFila icono={CreditCard} texto="Plan BarberYA" />
+            </Link>
+          </li>
+          <li>
+            <button
+              type="button"
+              onClick={cerrarSesion}
+              disabled={saliendo}
+              className={`${claseFila} text-aviso`}
+            >
+              <LogOut {...ICON_PROPS} aria-hidden className="shrink-0" />
+              <span className="flex-1 font-medium">Cerrar sesión</span>
+            </button>
+          </li>
+        </ul>
+      </Card>
+    </PantallaPanel>
+  )
 }

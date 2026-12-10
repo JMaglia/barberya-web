@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider, useLocation, type RouteObject } from 'react-router'
 import { vi } from 'vitest'
-import type { MeResponse, TokenResponse } from '../api/types'
+import type { BarberiaResponse, MeResponse, TokenResponse } from '../api/types'
 import { AuthContext, type AuthContextValue } from '../auth/AuthContext'
 import { ToastProvider } from '../components/ui'
 
@@ -19,6 +19,29 @@ export const usuarioDePrueba: MeResponse = {
   barberiaId: null,
   rol: null,
 }
+
+export const barberiaDePrueba: BarberiaResponse = {
+  id: 9,
+  nombre: 'Barbería Lucas',
+  slug: 'barberia-lucas',
+  telefono: '11 5555 5555',
+  direccion: null,
+  zonaHoraria: 'America/Argentina/Buenos_Aires',
+  cancelarHastaHoras: 24,
+  reservaMaxDias: 30,
+  reservaMinMinutos: 60,
+  pausaEntreTurnosMin: 0,
+  activa: true,
+}
+
+/** Dueño de `barberiaDePrueba`, ya logueado. */
+export const authDuenio = () =>
+  authFalso({
+    usuario: { ...usuarioDePrueba, rol: 'DUENO', barberiaId: 9 },
+    rol: 'DUENO',
+    barberiaId: 9,
+    autenticado: true,
+  })
 
 export const tokenDePrueba: TokenResponse = {
   accessToken: 'token-login',
