@@ -4,8 +4,12 @@ import type {
   ActualizarServicioRequest,
   BarberiaCreadaResponse,
   BarberiaResponse,
+  BloqueoCreadoResponse,
+  BloqueoResponse,
   CrearBarberiaRequest,
+  CrearBloqueoRequest,
   CrearServicioRequest,
+  FranjaHoraria,
   MensajeResponse,
   RecuperarRequest,
   RegistroRequest,
@@ -43,4 +47,17 @@ export const barberoApi = {
   pausarServicio: (id: number) => api.delete<void>(`/api/v1/servicios/${id}`),
   /** 409 si mientras estaba pausado se creó otro activo con el mismo nombre. */
   reactivarServicio: (id: number) => api.post<ServicioResponse>(`/api/v1/servicios/${id}/reactivar`),
+  /** Semana del barbero, ordenada por día (0 = domingo) y hora de inicio. */
+  listarHorarios: () => api.get<FranjaHoraria[]>('/api/v1/horarios'),
+  /** Reemplaza la semana entera. 400 con errores `[i]` o `[i].campo` (i = posición en la lista enviada). */
+  guardarHorarios: (franjas: FranjaHoraria[]) => api.put<FranjaHoraria[]>('/api/v1/horarios', franjas),
+  /** Bloqueos que se superponen con [desde, hasta), ordenados por inicio. Rango máximo: 92 días. */
+  listarBloqueos: (desde: string, hasta: string) =>
+    api.get<BloqueoResponse[]>(
+      `/api/v1/bloqueos?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`,
+    ),
+  /** 201. No cancela turnos: devuelve cuántos confirmados se pisan (`turnosAfectados`). */
+  crearBloqueo: (datos: CrearBloqueoRequest) => api.post<BloqueoCreadoResponse>('/api/v1/bloqueos', datos),
+  /** 204. 404 si no existe (o es de otra barbería). */
+  borrarBloqueo: (id: number) => api.delete<void>(`/api/v1/bloqueos/${id}`),
 }

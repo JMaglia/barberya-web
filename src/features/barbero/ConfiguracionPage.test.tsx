@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ServicioResponse } from '../../api/types'
+import type { FranjaHoraria, ServicioResponse } from '../../api/types'
 import {
   authDuenio,
   barberiaDePrueba,
@@ -30,9 +30,17 @@ const serviciosDePrueba: ServicioResponse[] = [
   { id: 3, nombre: 'Color', descripcion: null, duracionMin: 90, precio: 20000, activo: false },
 ]
 
-function responderCon(url: string, servicios: ServicioResponse[]) {
+/** Lunes a sábado de 10 a 20. */
+const horariosDePrueba: FranjaHoraria[] = [1, 2, 3, 4, 5, 6].map((diaSemana) => ({
+  diaSemana,
+  horaInicio: '10:00',
+  horaFin: '20:00',
+}))
+
+function responderCon(url: string, servicios: ServicioResponse[], horarios = horariosDePrueba) {
   if (url.endsWith('/api/v1/barberia')) return json(200, barberiaDePrueba)
   if (url.includes('/api/v1/servicios')) return json(200, servicios)
+  if (url.endsWith('/api/v1/horarios')) return json(200, horarios)
   return json(404)
 }
 
@@ -56,6 +64,11 @@ describe('ConfiguracionPage (Ajustes)', () => {
       '/panel/servicios',
     )
     expect(screen.getByRole('link', { name: /Mis horarios/ })).toHaveAttribute('href', '/panel/horarios')
+    expect(await screen.findByText('Lun a sáb 10–20')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Bloquear días/ })).toHaveAttribute(
+      'href',
+      '/panel/horarios/bloqueos',
+    )
     expect(screen.getByRole('link', { name: /Reglas de reserva/ })).toHaveAttribute(
       'href',
       '/panel/configuracion/reglas',
@@ -65,8 +78,15 @@ describe('ConfiguracionPage (Ajustes)', () => {
     expect(screen.getByText('2 servicios')).toBeInTheDocument()
     expect(urlsPedidas(fetchMock).sort()).toEqual([
       expect.stringMatching(/\/api\/v1\/barberia$/),
+      expect.stringMatching(/\/api\/v1\/horarios$/),
       expect.stringMatching(/\/api\/v1\/servicios\?incluirInactivos=true$/),
     ])
+  })
+
+  it('sin franjas, "Mis horarios" dice "Sin horarios"', async () => {
+    simularFetch((url) => responderCon(url, serviciosDePrueba, []))
+    renderizar()
+    expect(await screen.findByText('Sin horarios')).toBeInTheDocument()
   })
 
   it.each([

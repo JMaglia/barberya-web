@@ -3,7 +3,9 @@ import type {
   ActualizarBarberiaRequest,
   ActualizarServicioRequest,
   BarberiaResponse,
+  CrearBloqueoRequest,
   CrearServicioRequest,
+  FranjaHoraria,
 } from '../../api/types'
 import { barberoApi } from './api'
 
@@ -12,6 +14,10 @@ export const CLAVES = {
   barberia: ['barberia'] as const,
   /** Todos los servicios (activos e inactivos). */
   servicios: ['servicios'] as const,
+  /** Semana del barbero. */
+  horarios: ['horarios'] as const,
+  /** Prefijo de los bloqueos (cada consulta le suma su rango). */
+  bloqueos: ['bloqueos'] as const,
 }
 
 /** Datos y reglas de la barbería del barbero logueado. */
@@ -72,5 +78,53 @@ export function useCambiarActivoServicio() {
       else await barberoApi.pausarServicio(id)
     },
     onSuccess: invalidar,
+  })
+}
+
+/** Franjas de la semana del barbero. */
+export function useHorarios() {
+  return useQuery({ queryKey: CLAVES.horarios, queryFn: barberoApi.listarHorarios })
+}
+
+/** PUT de la semana: deja la respuesta en la caché y la invalida, como el PATCH de la barbería. */
+export function useGuardarHorarios() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (franjas: FranjaHoraria[]) => barberoApi.guardarHorarios(franjas),
+    onSuccess: (guardadas: FranjaHoraria[]) => {
+      queryClient.setQueryData(CLAVES.horarios, guardadas)
+      void queryClient.invalidateQueries({ queryKey: CLAVES.horarios })
+    },
+  })
+}
+
+/** Bloqueos que tocan [desde, hasta). */
+export function useBloqueos(desde: string, hasta: string) {
+  return useQuery({
+    queryKey: [...CLAVES.bloqueos, desde, hasta],
+    queryFn: () => barberoApi.listarBloqueos(desde, hasta),
+  })
+}
+
+/** Como con los servicios: al terminar, la lista ya está releída. */
+function useInvalidarBloqueos() {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: CLAVES.bloqueos })
+}
+
+export function useCrearBloqueo() {
+  const invalidar = useInvalidarBloqueos()
+  return useMutation({
+    mutationFn: (datos: CrearBloqueoRequest) => barberoApi.crearBloqueo(datos),
+    onSuccess: invalidar,
+  })
+}
+
+/** Relee también si falla (ej. 404 porque ya lo habían borrado en otra pestaña). */
+export function useBorrarBloqueo() {
+  const invalidar = useInvalidarBloqueos()
+  return useMutation({
+    mutationFn: (id: number) => barberoApi.borrarBloqueo(id),
+    onSettled: invalidar,
   })
 }

@@ -152,3 +152,35 @@ export interface ActualizarServicioRequest {
   duracionMin?: number
   precio?: number
 }
+
+/** GET/PUT /api/v1/horarios. El PUT reemplaza la semana entera (lista vacía = cerrado todos los días). */
+export interface FranjaHoraria {
+  /** 0 (domingo) a 6 (sábado). */
+  diaSemana: number
+  /** "HH:mm", múltiplo de 5 minutos. */
+  horaInicio: string
+  /** "HH:mm", posterior a horaInicio (sin 24:00 ni cruzar la medianoche). */
+  horaFin: string
+}
+
+/** POST /api/v1/bloqueos. Instantes ISO-8601 con offset. */
+export interface CrearBloqueoRequest {
+  inicio: string
+  /** Posterior al inicio y futuro; hasta 90 días después del inicio. */
+  fin: string
+  /** Hasta 120. */
+  motivo?: string
+}
+
+/** GET /api/v1/bloqueos. `inicio` y `fin` llegan en UTC (Instant). */
+export interface BloqueoResponse {
+  id: number
+  inicio: string
+  fin: string
+  motivo: string | null
+}
+
+/** Respuesta del POST: `turnosAfectados` son los turnos confirmados que se pisan con el bloqueo (no se cancelan). */
+export interface BloqueoCreadoResponse extends BloqueoResponse {
+  turnosAfectados: number
+}

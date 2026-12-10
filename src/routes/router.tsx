@@ -3,6 +3,7 @@ import { RequireAuth } from '../auth/RequireAuth'
 import { RequireRol } from '../auth/RequireRol'
 import { AgendaPage } from '../features/barbero/AgendaPage'
 import { BarberiaCreadaPage } from '../features/barbero/BarberiaCreadaPage'
+import { BloqueosPage } from '../features/barbero/BloqueosPage'
 import { ClientesPage } from '../features/barbero/ClientesPage'
 import { CompartirPage } from '../features/barbero/CompartirPage'
 import { ConfiguracionPage } from '../features/barbero/ConfiguracionPage'
@@ -62,6 +63,7 @@ export const rutas: RouteObject[] = [
               { path: 'plan', element: <PlanPage /> },
               { path: 'servicios', element: <ServiciosPage /> },
               { path: 'horarios', element: <HorariosPage /> },
+              { path: 'horarios/bloqueos', element: <BloqueosPage /> },
               { path: 'compartir', element: <CompartirPage /> },
             ],
           },
