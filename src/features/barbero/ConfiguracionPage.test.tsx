@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ServicioResponse } from '../../api/types'
 import {
   authDuenio,
   barberiaDePrueba,
@@ -23,8 +24,19 @@ function renderizar(auth = authDuenio()) {
   return renderConRutas(<ConfiguracionPage />, { ruta: '/panel/configuracion', auth })
 }
 
-const responderBarberia = (url: string) =>
-  url.endsWith('/api/v1/barberia') ? json(200, barberiaDePrueba) : json(404)
+const serviciosDePrueba: ServicioResponse[] = [
+  { id: 1, nombre: 'Barba', descripcion: null, duracionMin: 20, precio: 5000, activo: true },
+  { id: 2, nombre: 'Corte', descripcion: null, duracionMin: 45, precio: 8000, activo: true },
+  { id: 3, nombre: 'Color', descripcion: null, duracionMin: 90, precio: 20000, activo: false },
+]
+
+function responderCon(url: string, servicios: ServicioResponse[]) {
+  if (url.endsWith('/api/v1/barberia')) return json(200, barberiaDePrueba)
+  if (url.includes('/api/v1/servicios')) return json(200, servicios)
+  return json(404)
+}
+
+const responderBarberia = (url: string) => responderCon(url, serviciosDePrueba)
 
 describe('ConfiguracionPage (Ajustes)', () => {
   it('carga los datos de la barbería, el link y los accesos', async () => {
@@ -50,7 +62,21 @@ describe('ConfiguracionPage (Ajustes)', () => {
     )
     expect(screen.getByText('Cancelan hasta 24 h antes')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Plan BarberYA/ })).toHaveAttribute('href', '/panel/plan')
-    expect(urlsPedidas(fetchMock)).toEqual([expect.stringMatching(/\/api\/v1\/barberia$/)])
+    expect(screen.getByText('2 servicios')).toBeInTheDocument()
+    expect(urlsPedidas(fetchMock).sort()).toEqual([
+      expect.stringMatching(/\/api\/v1\/barberia$/),
+      expect.stringMatching(/\/api\/v1\/servicios\?incluirInactivos=true$/),
+    ])
+  })
+
+  it.each([
+    [[serviciosDePrueba[1]], '1 servicio'],
+    [[serviciosDePrueba[2]], 'Sin servicios'],
+    [[], 'Sin servicios'],
+  ])('resume los servicios activos', async (servicios, resumen) => {
+    simularFetch((url) => responderCon(url, servicios))
+    renderizar()
+    expect(await screen.findByText(resumen)).toBeInTheDocument()
   })
 
   it('copia el link', async () => {
@@ -90,7 +116,8 @@ describe('ConfiguracionPage (Ajustes)', () => {
 
   it('si falla la carga, muestra el error y deja reintentar', async () => {
     let intentos = 0
-    simularFetch(() => {
+    simularFetch((url) => {
+      if (!url.endsWith('/api/v1/barberia')) return responderBarberia(url)
       intentos += 1
       return intentos === 1 ? problema(500, { detail: 'Se cayó el servidor' }) : json(200, barberiaDePrueba)
     })
