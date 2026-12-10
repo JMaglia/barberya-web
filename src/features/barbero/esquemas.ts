@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { esSlugReservado } from '../../routes/slugsReservados'
+import { normalizarPrecio } from './formatoPrecio'
 import { SLUG_FORMATO, SLUG_LARGO_MAX, SLUG_LARGO_MIN } from './slugDesdeNombre'
 
 // Piezas de validación compartidas. Los textos son los mismos que los @NotBlank/@Size/@Email del backend.
@@ -48,3 +49,56 @@ export const telefonoBarberiaCampo = z
   .trim()
   .min(1, 'Ingresá el teléfono de la barbería')
   .regex(TELEFONO_FORMATO, 'El teléfono no es válido')
+
+/** Duración de un servicio: 5 a 480, múltiplo de 5 (CrearServicioRequest). */
+export const DURACION_MIN = 5
+export const DURACION_MAX = 480
+const MENSAJE_RANGO_DURACION = `La duración va de ${DURACION_MIN} a ${DURACION_MAX} minutos`
+
+/**
+ * Formulario de servicio (alta y edición). Los campos son texto (como los escribe el barbero) y salen como números;
+ * mismos mensajes que CrearServicioRequest. El precio acepta coma decimal y punto de miles (ver normalizarPrecio).
+ */
+export const servicioEsquema = z.object({
+  nombre: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el nombre del servicio')
+    .max(80, 'El nombre puede tener hasta 80 caracteres'),
+  descripcion: z.string().trim().max(500, 'La descripción puede tener hasta 500 caracteres'),
+  duracionMin: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá la duración')
+    .regex(/^\d+$/, 'Ingresá la duración en minutos, sin decimales')
+    .transform(Number)
+    .pipe(
+      z
+        .number()
+        .min(DURACION_MIN, MENSAJE_RANGO_DURACION)
+        .max(DURACION_MAX, MENSAJE_RANGO_DURACION)
+        .refine((minutos) => minutos % 5 === 0, 'La duración tiene que ser múltiplo de 5'),
+    ),
+  precio: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el precio')
+    .transform((texto, ctx) => {
+      const normal = normalizarPrecio(texto)
+      if (normal === null) {
+        ctx.addIssue({ code: 'custom', message: 'El precio no es válido' })
+        return z.NEVER
+      }
+      if ((normal.split('.')[1] ?? '').length > 2) {
+        ctx.addIssue({ code: 'custom', message: 'El precio puede tener hasta 2 decimales' })
+        return z.NEVER
+      }
+      return Number(normal)
+    })
+    .pipe(z.number().gt(0, 'El precio tiene que ser mayor a 0')),
+})
+
+/** Lo que escribe el barbero (texto). */
+export type ServicioFormulario = z.input<typeof servicioEsquema>
+/** Lo que sale validado (duración y precio como números). */
+export type ServicioValidado = z.output<typeof servicioEsquema>

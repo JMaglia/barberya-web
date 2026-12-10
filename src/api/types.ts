@@ -121,3 +121,34 @@ export interface ActualizarBarberiaRequest {
   /** 0 a 120. */
   pausaEntreTurnosMin?: number
 }
+
+/** GET /api/v1/servicios. `precio` llega como número (BigDecimal con 2 decimales). */
+export interface ServicioResponse {
+  id: number
+  nombre: string
+  descripcion: string | null
+  duracionMin: number
+  precio: number
+  /** false: dado de baja (pausado), no aparece para reservar. */
+  activo: boolean
+}
+
+/** POST /api/v1/servicios. 409 si ya hay un servicio activo con ese nombre. */
+export interface CrearServicioRequest {
+  /** Hasta 80. */
+  nombre: string
+  /** Hasta 500. */
+  descripcion?: string
+  /** 5 a 480, múltiplo de 5. */
+  duracionMin: number
+  /** Mayor a 0, hasta 2 decimales. */
+  precio: number
+}
+
+/** PATCH /api/v1/servicios/{id}. Edición parcial: lo que no viene no cambia. `descripcion` vacía la borra. */
+export interface ActualizarServicioRequest {
+  nombre?: string
+  descripcion?: string
+  duracionMin?: number
+  precio?: number
+}

@@ -18,6 +18,7 @@ import {
   SelectField,
   Spinner,
   Steps,
+  Switch,
   TextField,
   useToast,
 } from '../../components/ui'
@@ -71,6 +72,8 @@ export function ComponentesPage() {
   const [paso, setPaso] = useState(2)
   const [modal, setModal] = useState(false)
   const [cargando, setCargando] = useState(false)
+  const [reservas, setReservas] = useState(true)
+  const [servicio, setServicio] = useState(false)
 
   function cambiarTema(nuevo: Tema) {
     setTema(nuevo)
@@ -185,6 +188,18 @@ export function ComponentesPage() {
           <Checkbox label="Mantener sesión iniciada" defaultChecked />
           <Checkbox label="Sin marcar" />
           <Checkbox label="Deshabilitado" disabled />
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Switch">
+        <div className="flex flex-col">
+          <Switch label="Tomar reservas online" checked={reservas} onCheckedChange={setReservas} />
+          <Switch label="Apagado" checked={servicio} onCheckedChange={setServicio} />
+          <Switch label="Deshabilitado" checked disabled onCheckedChange={() => {}} />
+          <div className="flex items-center gap-3">
+            <span className="flex-1 font-medium">Corte (texto oculto)</span>
+            <Switch label="Ofrecer Corte" hideLabel checked={servicio} onCheckedChange={setServicio} />
+          </div>
         </div>
       </Seccion>
 

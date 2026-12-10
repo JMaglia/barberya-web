@@ -11,9 +11,10 @@ import {
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import type { ServicioResponse } from '../../api/types'
 import { useAuth } from '../../auth/useAuth'
 import { Avatar, buttonClassName, Caption, Card, ICON_PROPS, Spinner } from '../../components/ui'
-import { useBarberia } from './consultas'
+import { useBarberia, useServicios } from './consultas'
 import { ErrorDeCarga } from './ErrorDeCarga'
 import { PantallaPanel } from './PantallaPanel'
 import { resumenCancelacion } from './reglasReserva'
@@ -43,6 +44,14 @@ function ContenidoFila({
   )
 }
 
+/** "N servicios" activos; nada mientras carga o si falló (la fila igual lleva a la pantalla). */
+function resumenServicios(servicios: ServicioResponse[] | undefined) {
+  if (!servicios) return undefined
+  const activos = servicios.filter((servicio) => servicio.activo).length
+  if (activos === 0) return 'Sin servicios'
+  return activos === 1 ? '1 servicio' : `${activos} servicios`
+}
+
 function nombreZona(id: string) {
   return ZONAS_HORARIAS.find((zona) => zona.id === id)?.nombre ?? id
 }
@@ -50,6 +59,7 @@ function nombreZona(id: string) {
 /** Ajustes (diseño D4): datos de la barbería, link para compartir y accesos a cada sección. */
 export function ConfiguracionPage() {
   const barberia = useBarberia()
+  const servicios = useServicios()
   const { logout } = useAuth()
   const navigate = useNavigate()
   const [saliendo, setSaliendo] = useState(false)
@@ -94,7 +104,11 @@ export function ConfiguracionPage() {
             <ul className="divide-y divide-borde">
               <li>
                 <Link to="/panel/servicios" className={claseFila}>
-                  <ContenidoFila icono={Tag} texto="Mis servicios y precios" />
+                  <ContenidoFila
+                    icono={Tag}
+                    texto="Mis servicios y precios"
+                    detalle={resumenServicios(servicios.data)}
+                  />
                 </Link>
               </li>
               <li>
