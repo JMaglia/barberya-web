@@ -38,3 +38,67 @@ export interface ProblemDetail {
   codigo?: string
   errores?: Record<string, string>
 }
+
+// Registro, recuperación de contraseña y alta de barbería (auth/dto y barberia/dto del backend).
+
+/** POST /api/v1/auth/registro. */
+export interface RegistroRequest {
+  nombre: string
+  email: string
+  telefono: string
+  password: string
+}
+
+/** Respuesta del registro (201, sin token: después hay que hacer login). */
+export interface UsuarioResponse {
+  id: number
+  nombre: string
+  email: string
+  telefono: string
+}
+
+/** POST /api/v1/auth/recuperar. */
+export interface RecuperarRequest {
+  email: string
+}
+
+export interface MensajeResponse {
+  mensaje: string
+}
+
+/** POST /api/v1/auth/restablecer. El token viene en el link del mail (/restablecer?token=...). */
+export interface RestablecerRequest {
+  token: string
+  nuevaPassword: string
+}
+
+/** POST /api/v1/barberias. */
+export interface CrearBarberiaRequest {
+  nombre: string
+  telefono: string
+  direccion?: string
+  /** Opcional: si no viene, el backend lo arma con el nombre. */
+  slug?: string
+  /** Zona IANA. Opcional: por defecto America/Argentina/Buenos_Aires. */
+  zonaHoraria?: string
+}
+
+export interface BarberiaResponse {
+  id: number
+  nombre: string
+  slug: string
+  telefono: string
+  direccion: string | null
+  zonaHoraria: string
+  cancelarHastaHoras: number
+  reservaMaxDias: number
+  reservaMinMinutos: number
+  pausaEntreTurnosMin: number
+  activa: boolean
+}
+
+/** Respuesta del alta. `token` ya trae barberiaId y rol DUENO: se usa con login(token), sin refresh. */
+export interface BarberiaCreadaResponse {
+  barberia: BarberiaResponse
+  token: TokenResponse
+}

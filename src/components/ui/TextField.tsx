@@ -1,5 +1,6 @@
-import { useId, type ComponentPropsWithRef } from 'react'
+import { useId, type ComponentPropsWithRef, type ReactNode } from 'react'
 import { cx } from './cx'
+import { campo, campoConPrefijo, errorCampo, etiquetaCampo, inputSinCaja } from './fieldStyles'
 
 type Comunes = {
   label: string
@@ -9,23 +10,23 @@ type Comunes = {
   hint?: string
 }
 
-type InputProps = Comunes & ComponentPropsWithRef<'input'> & { multiline?: false }
-type TextareaProps = Comunes & ComponentPropsWithRef<'textarea'> & { multiline: true }
+type InputProps = Comunes &
+  ComponentPropsWithRef<'input'> & {
+    multiline?: false
+    /** Texto fijo adentro del campo, antes de lo que se escribe (ej. "barberya.app/"). */
+    prefix?: ReactNode
+  }
+type TextareaProps = Comunes & ComponentPropsWithRef<'textarea'> & { multiline: true; prefix?: never }
 
 export type TextFieldProps = InputProps | TextareaProps
 
-const campo =
-  'w-full rounded-swatch border border-borde bg-superficie px-4 text-texto placeholder:text-apagado ' +
-  'outline-none transition focus:border-texto disabled:opacity-60 ' +
-  'aria-invalid:border-aviso'
-
 /**
  * Campo de texto con label arriba. Compatible con react-hook-form: <TextField label="Mail" {...register('email')} />
- * (el ref viaja como prop, React 19). Con multiline renderiza un textarea.
+ * (el ref viaja como prop, React 19). Con multiline renderiza un textarea; con prefix muestra un texto fijo adentro.
  */
 export function TextField(props: TextFieldProps) {
   const idAuto = useId()
-  const { label, error, hint, className, id = idAuto } = props
+  const { label, error, hint, className, id = idAuto, prefix } = props
   const idError = `${id}-error`
   const idHint = `${id}-hint`
   const describedBy = cx(error && idError, hint && !error && idHint) || undefined
@@ -33,7 +34,7 @@ export function TextField(props: TextFieldProps) {
 
   return (
     <div className={cx('flex flex-col gap-2', className)}>
-      <label htmlFor={id} className="text-sm font-semibold text-texto-suave">
+      <label htmlFor={id} className={etiquetaCampo}>
         {label}
       </label>
       {props.multiline ? (
@@ -43,6 +44,13 @@ export function TextField(props: TextFieldProps) {
           {...aria}
           className={cx(campo, 'min-h-[110px] py-3')}
         />
+      ) : prefix ? (
+        <div className={cx(campoConPrefijo, error ? 'border-aviso' : 'border-borde')}>
+          <span aria-hidden className="shrink-0 text-apagado">
+            {prefix}
+          </span>
+          <input {...sinPropiasDelCampo(props)} {...aria} className={inputSinCaja} />
+        </div>
       ) : (
         <input {...sinPropiasDelCampo(props)} {...aria} className={cx(campo, 'min-h-[50px]')} />
       )}
@@ -52,7 +60,7 @@ export function TextField(props: TextFieldProps) {
         </p>
       )}
       {error && (
-        <p id={idError} className="text-[13px] font-medium text-aviso">
+        <p id={idError} className={errorCampo}>
           {error}
         </p>
       )}
@@ -62,7 +70,7 @@ export function TextField(props: TextFieldProps) {
 
 /** Saca las props del TextField y deja solo las del input/textarea nativo. */
 function sinPropiasDelCampo<T extends TextFieldProps>(props: T) {
-  const { label, error, hint, multiline, className, ...nativas } = props
-  void [label, error, hint, multiline, className]
+  const { label, error, hint, multiline, className, prefix, ...nativas } = props
+  void [label, error, hint, multiline, className, prefix]
   return nativas
 }
