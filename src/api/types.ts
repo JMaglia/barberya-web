@@ -184,3 +184,46 @@ export interface BloqueoResponse {
 export interface BloqueoCreadoResponse extends BloqueoResponse {
   turnosAfectados: number
 }
+
+// Login del cliente sin contraseña (código por mail o Google) y perfil (auth/dto del backend).
+
+/** POST /api/v1/auth/codigo/solicitar. Responde 200 siempre, tenga cuenta o no el mail. */
+export interface SolicitarCodigoRequest {
+  email: string
+}
+
+/** POST /api/v1/auth/codigo/verificar. 401 si el código no es válido o venció. */
+export interface VerificarCodigoRequest {
+  email: string
+  /** 6 dígitos. */
+  codigo: string
+  mantenerSesion: boolean
+}
+
+/** POST /api/v1/auth/google. `idToken` es el `credential` que devuelve Google Identity Services. */
+export interface GoogleLoginRequest {
+  idToken: string
+  mantenerSesion: boolean
+}
+
+/** PATCH /api/v1/me. Completa el perfil (nombre y celular) antes de reservar. */
+export interface ActualizarPerfilRequest {
+  /** Hasta 80. */
+  nombre: string
+  /** Hasta 80. Opcional. */
+  apellido?: string
+  /** Formato de validacion/Telefono.java. */
+  telefono: string
+}
+
+/** GET /api/v1/public/barberias/{slug}: lo que ve cualquiera desde el link de la barbería. */
+export interface BarberiaPublicaResponse {
+  nombre: string
+  slug: string
+  direccion: string | null
+  telefono: string
+  zonaHoraria: string
+  cancelarHastaHoras: number
+  reservaMaxDias: number
+  reservaMinMinutos: number
+}
