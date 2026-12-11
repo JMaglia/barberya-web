@@ -27,6 +27,8 @@ import { IngresarClientePage } from '../features/cliente/auth/IngresarClientePag
 import { BarberiaPage } from '../features/cliente/BarberiaPage'
 import { InicioPage } from '../features/cliente/InicioPage'
 import { MisTurnosPage } from '../features/cliente/MisTurnosPage'
+import { ReservarPage } from '../features/cliente/reserva/ReservarPage'
+import { TurnoConfirmadoPage } from '../features/cliente/reserva/TurnoConfirmadoPage'
 import { NoEncontradoPage } from './NoEncontradoPage'
 import { RaizLayout } from './RaizLayout'
 
@@ -46,7 +48,11 @@ export const rutas: RouteObject[] = [
       {
         // Cliente: sesión y perfil completo (si no, a /ingresar o /completar-perfil y vuelve).
         element: <RequireCliente />,
-        children: [{ path: 'mis-turnos', element: <MisTurnosPage /> }],
+        children: [
+          { path: 'mis-turnos', element: <MisTurnosPage /> },
+          // Turno recién reservado.
+          { path: ':slug/turno/:turnoId', element: <TurnoConfirmadoPage /> },
+        ],
       },
       {
         element: <RequireAuth />,
@@ -97,6 +103,8 @@ export const rutas: RouteObject[] = [
           ]
         : []),
       { path: ':slug', element: <BarberiaPage /> },
+      // Reserva sin cuenta: el login se pide recién al confirmar (useIrAIngresar) y vuelve con lo elegido en la query.
+      { path: ':slug/reservar', element: <ReservarPage /> },
       { path: '*', element: <NoEncontradoPage /> },
     ],
   },

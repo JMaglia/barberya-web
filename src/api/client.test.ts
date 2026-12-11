@@ -217,3 +217,44 @@ describe('apiFetch', () => {
     expect(getToken()).toBe('abc')
   })
 })
+
+describe('api.blob', () => {
+  it('devuelve el cuerpo como Blob, con el token y sin pedir JSON', async () => {
+    setToken('abc')
+    const fetchMock = simularFetch(
+      () => new Response('BEGIN:VCALENDAR', { status: 200, headers: { 'Content-Type': 'text/calendar' } }),
+    )
+
+    const blob = await api.blob('/api/v1/mis-turnos/5/calendario.ics')
+
+    expect(await blob.text()).toBe('BEGIN:VCALENDAR')
+    const [, init] = fetchMock.mock.calls[0]
+    expect(authHeader(init)).toBe('Bearer abc')
+    expect((init?.headers as Record<string, string>).Accept).toBe('*/*')
+    expect(init?.method).toBe('GET')
+  })
+
+  it('ante un 401 refresca una vez y reintenta', async () => {
+    setToken('viejo')
+    const fetchMock = simularFetch((url, init) => {
+      if (url === REFRESH) return tokenOk('nuevo')
+      return authHeader(init) === 'Bearer nuevo' ? new Response('ICS', { status: 200 }) : problema(401)
+    })
+
+    const blob = await api.blob('/api/v1/mis-turnos/5/calendario.ics')
+
+    expect(await blob.text()).toBe('ICS')
+    expect(llamadasA(fetchMock, REFRESH)).toBe(1)
+  })
+
+  it('un error lanza ApiError con el detail', async () => {
+    setToken('abc')
+    simularFetch(() => problema(404, { detail: 'No encontramos ese turno' }))
+
+    const error = (await api.blob('/api/v1/mis-turnos/5/calendario.ics').catch((e: unknown) => e)) as ApiError
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(404)
+    expect(error.detail).toBe('No encontramos ese turno')
+  })
+})

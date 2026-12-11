@@ -25,6 +25,20 @@ export function setManejadorSuscripcionVencida(manejador: (() => void) | null): 
  * ApiError. Devuelve el JSON de la respuesta (o undefined si viene vacía).
  */
 export async function apiFetch<T>(path: string, opciones: OpcionesPedido = {}): Promise<T> {
+  const response = await pedir(path, opciones)
+  if (response.status === 204) return undefined as T
+  const texto = await response.text()
+  return (texto ? JSON.parse(texto) : undefined) as T
+}
+
+/** Como apiFetch, pero devuelve el cuerpo como Blob (ej. el .ics de un turno). Mismo token, refresh y errores. */
+export async function apiBlob(path: string, opciones: OpcionesPedido = {}): Promise<Blob> {
+  const response = await pedir(path, { ...opciones, headers: { Accept: '*/*', ...opciones.headers } })
+  return response.blob()
+}
+
+/** Manda el pedido con el token, refresca una vez ante un 401 y lanza ApiError si la respuesta no es ok. */
+async function pedir(path: string, opciones: OpcionesPedido): Promise<Response> {
   const auth = opciones.auth ?? true
   const tokenUsado = auth ? getToken() : null
   let response = await enviar(path, opciones, tokenUsado)
@@ -46,10 +60,7 @@ export async function apiFetch<T>(path: string, opciones: OpcionesPedido = {}): 
     if (error.esSuscripcionVencida) alVencerSuscripcion?.()
     throw error
   }
-
-  if (response.status === 204) return undefined as T
-  const texto = await response.text()
-  return (texto ? JSON.parse(texto) : undefined) as T
+  return response
 }
 
 async function enviar(path: string, opciones: OpcionesPedido, token: string | null): Promise<Response> {
@@ -81,4 +92,6 @@ export const api = {
   patch: <T>(path: string, body?: unknown, opciones?: SinMetodo) =>
     apiFetch<T>(path, { ...opciones, method: 'PATCH', body }),
   delete: <T>(path: string, opciones?: SinMetodo) => apiFetch<T>(path, { ...opciones, method: 'DELETE' }),
+  /** GET de un archivo (no JSON). */
+  blob: (path: string, opciones?: SinMetodo) => apiBlob(path, { ...opciones, method: 'GET' }),
 }

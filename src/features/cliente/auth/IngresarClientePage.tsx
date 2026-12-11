@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
@@ -14,7 +14,7 @@ import { AppHeader, Button, TextField } from '../../../components/ui'
 import { AvisoError } from '../../barbero/AvisoError'
 import { aplicarErrorApi } from '../../barbero/errores'
 import { emailCampo } from '../../barbero/esquemas'
-import { clienteApi } from '../api'
+import { useBarberiaPublica } from '../consultas'
 import { BotonGoogle } from './BotonGoogle'
 import { PasoCodigo } from './PasoCodigo'
 import { slugDeVolver } from './slugDeVolver'
@@ -152,12 +152,6 @@ export function IngresarClientePage() {
 /** Nombre de la barbería de la que viene el cliente, para el encabezado. Si no se puede obtener, null. */
 function useNombreBarberia(volver: string | null): string | null {
   const slug = slugDeVolver(volver)
-  const { data } = useQuery({
-    queryKey: ['barberia-publica', slug],
-    queryFn: () => clienteApi.barberiaPublica(slug ?? ''),
-    enabled: slug !== null,
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  })
+  const { data } = useBarberiaPublica(slug)
   return slug !== null ? (data?.nombre ?? null) : null
 }

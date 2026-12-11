@@ -227,3 +227,65 @@ export interface BarberiaPublicaResponse {
   reservaMaxDias: number
   reservaMinMinutos: number
 }
+
+// Reserva del cliente (servicio/dto, disponibilidad/dto y turno/dto del backend).
+
+/** GET /api/v1/public/barberias/{slug}/servicios. Solo los activos. */
+export interface ServicioPublicoResponse {
+  id: number
+  nombre: string
+  descripcion: string | null
+  duracionMin: number
+  precio: number
+}
+
+/** Un día de la disponibilidad. `horarios` vacío: ese día no hay lugar. */
+export interface DiaDisponible {
+  /** "YYYY-MM-DD" en la zona de la barbería. */
+  fecha: string
+  /** Inicios libres, ISO-8601 con el offset de la zona ("2026-12-11T10:00:00-03:00"). */
+  horarios: string[]
+}
+
+/** GET /api/v1/public/barberias/{slug}/disponibilidad?servicioId&desde&hasta (fechas "YYYY-MM-DD", hasta 14 días). */
+export interface DisponibilidadResponse {
+  zonaHoraria: string
+  duracionMin: number
+  dias: DiaDisponible[]
+}
+
+/** POST /api/v1/barberias/{slug}/turnos. `inicio` tal cual vino en la disponibilidad. */
+export interface ReservarTurnoRequest {
+  servicioId: number
+  inicio: string
+}
+
+export type EstadoTurno = 'CONFIRMADO' | 'COMPLETADO' | 'CANCELADO' | 'AUSENTE'
+
+/** Turno visto por el cliente (respuesta de reservar y de cancelar). */
+export interface TurnoClienteResponse {
+  id: number
+  inicio: string
+  fin: string
+  estado: EstadoTurno
+  precio: number
+  servicio: { nombre: string; duracionMin: number }
+  barberia: { nombre: string; slug: string; direccion: string | null; telefono: string | null }
+  /** Se puede cancelar hasta este instante (inicio menos cancelarHastaHoras). */
+  cancelableHasta: string
+}
+
+/** GET /api/v1/mis-turnos. */
+export interface MiTurnoResponse extends TurnoClienteResponse {
+  servicioId: number
+  puedeCancelar: boolean
+}
+
+/** Página de resultados del backend (comun/dto/PaginaResponse). */
+export interface PaginaResponse<T> {
+  contenido: T[]
+  pagina: number
+  tamanio: number
+  totalElementos: number
+  totalPaginas: number
+}
