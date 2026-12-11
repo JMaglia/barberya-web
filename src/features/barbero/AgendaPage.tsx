@@ -2,6 +2,7 @@ import { CalendarDays, CalendarOff, CalendarPlus, ChevronLeft, ChevronRight, Use
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { BarberiaResponse, DiaAgenda, FranjaHoraria, TurnoAgendaResponse } from '../../api/types'
+import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import {
   Button,
   buttonClassName,
@@ -17,6 +18,9 @@ import {
   Spinner,
   Switch,
 } from '../../components/ui'
+import { claseFila } from '../../lib/estilos'
+import { partesEnZona, sumarDias } from '../../lib/fechasEnZona'
+import { formatoPrecio } from '../../lib/formatoPrecio'
 import {
   estadoDe,
   esFecha,
@@ -33,10 +37,6 @@ import {
 } from './agenda'
 import { useAgenda, useBarberia, useHorarios } from './consultas'
 import { DetalleTurno } from './DetalleTurno'
-import { ErrorDeCarga } from './ErrorDeCarga'
-import { claseFila } from './estilos'
-import { partesEnZona, sumarDias } from './fechasEnZona'
-import { formatoPrecio } from './formatoPrecio'
 import { PantallaPanel } from './PantallaPanel'
 
 /**

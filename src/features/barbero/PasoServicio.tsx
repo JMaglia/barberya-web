@@ -1,6 +1,8 @@
 import { Scissors } from 'lucide-react'
 import { Controller, useFormContext } from 'react-hook-form'
 import { Link } from 'react-router'
+import { AvisoError } from '../../components/compartidos/AvisoError'
+import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import {
   buttonClassName,
   EmptyState,
@@ -10,11 +12,9 @@ import {
   SelectableCardGroup,
   Spinner,
 } from '../../components/ui'
-import { AvisoError } from './AvisoError'
+import { formatoPrecio } from '../../lib/formatoPrecio'
 import { useServicios } from './consultas'
-import { ErrorDeCarga } from './ErrorDeCarga'
 import type { TurnoManualFormulario } from './esquemas'
-import { formatoPrecio } from './formatoPrecio'
 import { serviciosActivos } from './turnoManual'
 
 /** Paso 2: el servicio (de él salen la duración y el precio). */

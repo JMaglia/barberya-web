@@ -6,24 +6,24 @@ import { FormProvider, useForm, useFormContext, useWatch, type FieldPath } from 
 import { useNavigate } from 'react-router'
 import { esApiError } from '../../api/errors'
 import type { BarberiaResponse, FranjaHoraria, ServicioResponse } from '../../api/types'
+import { AvisoError } from '../../components/compartidos/AvisoError'
 import { Button, Caption, Card, ICON_PROPS, Steps, TextField, useToast } from '../../components/ui'
+import { aplicarErrorApi } from '../../lib/errores'
+import { instanteEnZona, partesEnZona } from '../../lib/fechasEnZona'
+import { formatoPrecio } from '../../lib/formatoPrecio'
+import { useEsperaReintento } from '../../lib/useEsperaReintento'
 import { textoDia } from './agenda'
 import { CLAVES, useCargarTurno, useServicios } from './consultas'
-import { aplicarErrorApi } from './errores'
-import { AvisoError } from './AvisoError'
 import {
   NOTAS_TURNO_MAX,
   turnoManualEsquema,
   type TurnoManualFormulario,
   type TurnoManualValidado,
 } from './esquemas'
-import { instanteEnZona, partesEnZona } from './fechasEnZona'
-import { formatoPrecio } from './formatoPrecio'
 import { PasoCliente } from './PasoCliente'
 import { PasoHorario } from './PasoHorario'
 import { PasoServicio } from './PasoServicio'
 import { inicioAhora, pedidoTurno, serviciosActivos, textoAdvertencias } from './turnoManual'
-import { useEsperaReintento } from './useEsperaReintento'
 
 export type ModoTurno = 'cargar' | 'sinTurno'
 

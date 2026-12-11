@@ -1,7 +1,7 @@
 import type { AdvertenciaTurno, CargarTurnoRequest, ServicioResponse } from '../../api/types'
+import { instanteEnZona, partesEnZona } from '../../lib/fechasEnZona'
 import { aHora, aMinutos, type Hueco } from './agenda'
 import type { TurnoManualValidado } from './esquemas'
-import { instanteEnZona, partesEnZona } from './fechasEnZona'
 
 // Lógica de "Cargar turno" y "Llegó sin turno", sin React.
 

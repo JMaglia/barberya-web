@@ -11,7 +11,7 @@ import type {
   TurnoCargadoResponse,
 } from '../../api/types'
 import { barberiaDePrueba, json, simularFetch } from '../../test/renderConRutas'
-import { sumarDias } from './fechasEnZona'
+import { sumarDias } from '../../lib/fechasEnZona'
 
 /** Jueves 10 de diciembre de 2026, 09:00 en Buenos Aires. */
 export const AHORA = new Date('2026-12-10T12:00:00Z')
