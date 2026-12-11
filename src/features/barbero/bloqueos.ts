@@ -1,6 +1,7 @@
 import type { BloqueoResponse, CrearBloqueoRequest } from '../../api/types'
-import { capitalizar } from './horarios'
-import { instanteEnZona, partesEnZona, sumarDias, type PartesFecha } from './fechasEnZona'
+import { instanteEnZona, partesEnZona, sumarDias } from '../../lib/fechasEnZona'
+import { capitalizar } from '../../lib/texto'
+import { partesDeFecha, textoFecha } from '../../lib/textoFechas'
 
 /** Reglas de BloqueoService del backend. */
 export const BLOQUEO_DURACION_MAX_DIAS = 90
@@ -47,18 +48,6 @@ export function pedidoBloqueo(datos: FormularioBloqueo, zona: string): CrearBloq
   if (!instantes) throw new Error('Formulario de bloqueo incompleto')
   const motivo = datos.motivo.trim()
   return motivo ? { ...instantes, motivo } : instantes
-}
-
-const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
-
-/** "lun 15 dic". */
-const textoFecha = (p: Pick<PartesFecha, 'diaSemana' | 'dia' | 'mes'>) =>
-  `${DIAS[p.diaSemana]} ${p.dia} ${MESES[p.mes - 1]}`
-
-function partesDeFecha(fecha: string) {
-  const [anio, mes, dia] = fecha.split('-').map(Number)
-  return { dia, mes, diaSemana: new Date(Date.UTC(anio, mes - 1, dia)).getUTCDay() }
 }
 
 /**

@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { esApiError } from '../../api/errors'
 import type { BloqueoCreadoResponse, BloqueoResponse } from '../../api/types'
+import { AvisoError } from '../../components/compartidos/AvisoError'
+import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import {
   Button,
   Caption,
@@ -16,15 +18,13 @@ import {
   TextField,
   useToast,
 } from '../../components/ui'
-import { AvisoError } from './AvisoError'
+import { aplicarErrorApi } from '../../lib/errores'
+import { useEsperaReintento } from '../../lib/useEsperaReintento'
+import { nombreZona } from '../../lib/zonasHorarias'
 import { pedidoBloqueo, rangoProximos, textoBloqueo, type FormularioBloqueo } from './bloqueos'
 import { useBarberia, useBloqueos, useBorrarBloqueo, useCrearBloqueo } from './consultas'
-import { aplicarErrorApi } from './errores'
-import { ErrorDeCarga } from './ErrorDeCarga'
 import { bloqueoEsquema } from './esquemas'
 import { PantallaPanel } from './PantallaPanel'
-import { useEsperaReintento } from './useEsperaReintento'
-import { nombreZona } from './zonasHorarias'
 
 const CAMPOS = ['inicio', 'fin', 'motivo'] as const
 

@@ -260,16 +260,66 @@ export interface ReservarTurnoRequest {
   inicio: string
 }
 
+// Agenda y turnos del barbero (agenda/dto y turno/dto del backend).
+
+/** Valores de turnos.estado. AUSENTE = "no vino" (libera el horario). */
 export type EstadoTurno = 'CONFIRMADO' | 'COMPLETADO' | 'CANCELADO' | 'AUSENTE'
 
-/** Turno visto por el cliente (respuesta de reservar y de cancelar). */
+export type CanceladoPor = 'CLIENTE' | 'BARBERO'
+
+export interface ServicioTurno {
+  nombre: string
+  duracionMin: number
+}
+
+/** `telefono` null si la ficha no lo tiene: sin él no hay botón de WhatsApp. */
+export interface ClienteTurno {
+  nombre: string
+  telefono: string | null
+}
+
+/** Un turno en la agenda. `inicio` y `fin` con el offset de la barbería. `canceladoPor` solo en los cancelados. */
+export interface TurnoAgendaResponse {
+  id: number
+  inicio: string
+  fin: string
+  estado: EstadoTurno
+  precio: number
+  servicio: ServicioTurno
+  cliente: ClienteTurno
+  canceladoPor: CanceladoPor | null
+}
+
+/** Un bloqueo de varios días aparece en cada día que toca, siempre con su inicio y fin completos (con offset). */
+export interface BloqueoDia {
+  id: number
+  inicio: string
+  fin: string
+  motivo: string | null
+}
+
+/** "YYYY-MM-DD" local de la barbería, con sus turnos (ordenados por inicio) y bloqueos. */
+export interface DiaAgenda {
+  fecha: string
+  turnos: TurnoAgendaResponse[]
+  bloqueos: BloqueoDia[]
+}
+
+/** GET /api/v1/agenda?desde&hasta&incluirCancelados: vienen todos los días del rango (hasta 31), aunque estén vacíos. */
+export interface AgendaResponse {
+  zonaHoraria: string
+  dias: DiaAgenda[]
+}
+
+/** Turno visto por el cliente: respuesta de reservar y de cancelar (/turnos/{id}/cancelar y /mis-turnos/{id}/cancelar). */
 export interface TurnoClienteResponse {
   id: number
   inicio: string
   fin: string
   estado: EstadoTurno
   precio: number
-  servicio: { nombre: string; duracionMin: number }
+  servicio: ServicioTurno
+  /** `direccion` y `telefono` pueden venir null (columnas opcionales de la barbería). */
   barberia: { nombre: string; slug: string; direccion: string | null; telefono: string | null }
   /** Se puede cancelar hasta este instante (inicio menos cancelarHastaHoras). */
   cancelableHasta: string
@@ -281,11 +331,109 @@ export interface MiTurnoResponse extends TurnoClienteResponse {
   puedeCancelar: boolean
 }
 
-/** Página de resultados del backend (comun/dto/PaginaResponse). */
+// Turno cargado a mano por el barbero (turno/dto y cliente/dto del backend).
+
+/** Avisos que no impidieron guardar: no entra en una franja de atención o se pisa con un bloqueo. */
+export type AdvertenciaTurno = 'FUERA_DE_HORARIO' | 'PISA_BLOQUEO'
+
+/** Ficha que crea el barbero al cargar el turno (queda sin cuenta). Teléfono y mail opcionales para el backend. */
+export interface ClienteNuevoRequest {
+  nombre: string
+  telefono?: string
+  email?: string
+}
+
+/**
+ * POST /api/v1/turnos. Va exactamente uno de `clienteId` o `clienteNuevo` (si no, 400 con `errores.cliente`).
+ * `inicio` con offset; puede haber empezado hasta 24 h antes y ser hasta un año adelante (si no, `errores.inicio`).
+ */
+export interface CargarTurnoRequest {
+  servicioId: number
+  inicio: string
+  clienteId?: number
+  clienteNuevo?: ClienteNuevoRequest
+  notas?: string
+}
+
+/** El turno recién cargado y sus advertencias (lista vacía si no hay). */
+export interface TurnoCargadoResponse {
+  turno: TurnoAgendaResponse
+  advertencias: AdvertenciaTurno[]
+}
+
+/** GET /api/v1/clientes/buscar?q (desde 2 caracteres): hasta 10 fichas activas por nombre o teléfono. */
+export interface ClienteBusquedaResponse {
+  id: number
+  nombre: string
+  telefono: string | null
+}
+
+// Fichas de clientes del barbero (cliente/dto y comun/dto/PaginaResponse del backend).
+
+/** Una página de un listado. `pagina` empieza en 0 (los query params siguen siendo `page` y `size`). */
 export interface PaginaResponse<T> {
   contenido: T[]
   pagina: number
   tamanio: number
   totalElementos: number
   totalPaginas: number
+}
+
+/** GET /api/v1/clientes: una ficha del listado (por nombre). `ultimaVisita`: inicio del último COMPLETADO. */
+export interface ClienteListadoResponse {
+  id: number
+  nombre: string
+  telefono: string | null
+  tieneCuenta: boolean
+  turnosCompletados: number
+  ultimaVisita: string | null
+}
+
+/** Resumen de los turnos de la ficha: `totalGastado` y `ultimaVisita` cuentan solo los COMPLETADO. */
+export interface ResumenFicha {
+  turnosCompletados: number
+  ausencias: number
+  cancelados: number
+  totalGastado: number
+  ultimaVisita: string | null
+}
+
+/** GET /api/v1/clientes/{id}: la ficha vista por el barbero. Fechas con el offset de la barbería. */
+export interface FichaClienteResponse {
+  id: number
+  nombre: string
+  telefono: string | null
+  email: string | null
+  notas: string | null
+  activo: boolean
+  tieneCuenta: boolean
+  creadoEn: string
+  resumen: ResumenFicha
+}
+
+/** GET /api/v1/clientes/{id}/turnos: un turno del historial (todos los estados, del más nuevo al más viejo). */
+export interface TurnoHistorialResponse {
+  id: number
+  inicio: string
+  fin: string
+  estado: EstadoTurno
+  precio: number
+  servicio: ServicioTurno
+  canceladoPor: CanceladoPor | null
+}
+
+/** POST /api/v1/clientes (201): ficha cargada a mano, sin cuenta. Solo el nombre es obligatorio. */
+export interface CrearClienteRequest {
+  nombre: string
+  telefono?: string
+  email?: string
+  notas?: string
+}
+
+/** PATCH /api/v1/clientes/{id}: un campo ausente no cambia; un opcional vacío ("") se borra. */
+export interface ActualizarClienteRequest {
+  nombre?: string
+  telefono?: string
+  email?: string
+  notas?: string
 }

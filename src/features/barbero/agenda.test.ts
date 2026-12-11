@@ -1,0 +1,218 @@
+import { describe, expect, it } from 'vitest'
+import { ApiError } from '../../api/errors'
+import type { BloqueoDia, EstadoTurno, FranjaHoraria, TurnoAgendaResponse } from '../../api/types'
+import { linkWhatsApp } from '../../lib/whatsapp'
+import {
+  accionesDe,
+  cierraDetalle,
+  esFecha,
+  estadoDe,
+  huecosDelDia,
+  mensajeWhatsApp,
+  resumenTurnos,
+  semanaDe,
+  textoBloqueoEnDia,
+  textoDiaRelativo,
+  textoSemana,
+} from './agenda'
+
+const ZONA = 'America/Argentina/Buenos_Aires'
+
+/** Turno del martes 15 de diciembre de 2026, horas de Buenos Aires. */
+function turno(inicio: string, fin: string, estado: EstadoTurno = 'CONFIRMADO', id = 1): TurnoAgendaResponse {
+  return {
+    id,
+    inicio: `2026-12-15T${inicio}:00-03:00`,
+    fin: `2026-12-15T${fin}:00-03:00`,
+    estado,
+    precio: 8000,
+    servicio: { nombre: 'Corte', duracionMin: 30 },
+    cliente: { nombre: 'Juan Pérez', telefono: '11 5555-5555' },
+    canceladoPor: null,
+  }
+}
+
+const bloqueo = (inicio: string, fin: string): BloqueoDia => ({ id: 1, inicio, fin, motivo: null })
+
+/** Martes (2) de 9 a 13 y de 14 a 18; el miércoles no importa. */
+const FRANJAS: FranjaHoraria[] = [
+  { diaSemana: 2, horaInicio: '09:00', horaFin: '13:00' },
+  { diaSemana: 2, horaInicio: '14:00', horaFin: '18:00' },
+  { diaSemana: 3, horaInicio: '09:00', horaFin: '18:00' },
+]
+
+const TURNOS = [
+  turno('10:00', '10:30'),
+  turno('11:00', '11:45', 'AUSENTE', 2),
+  turno('15:00', '16:00', 'COMPLETADO', 3),
+  turno('12:00', '12:30', 'CANCELADO', 4),
+]
+const BLOQUEOS = [bloqueo('2026-12-15T16:30:00-03:00', '2026-12-15T17:00:00-03:00')]
+
+const base = {
+  fecha: '2026-12-15',
+  zona: ZONA,
+  franjas: FRANJAS,
+  turnos: TURNOS,
+  bloqueos: BLOQUEOS,
+  pausaEntreTurnosMin: 0,
+}
+
+describe('semanaDe', () => {
+  it('va de lunes a domingo', () => {
+    expect(semanaDe('2026-12-10')).toEqual({
+      desde: '2026-12-07',
+      hasta: '2026-12-13',
+      dias: [
+        '2026-12-07',
+        '2026-12-08',
+        '2026-12-09',
+        '2026-12-10',
+        '2026-12-11',
+        '2026-12-12',
+        '2026-12-13',
+      ],
+    })
+  })
+
+  it('el domingo es el último día de su semana y el lunes el primero', () => {
+    expect(semanaDe('2026-12-13').desde).toBe('2026-12-07')
+    expect(semanaDe('2026-12-14').desde).toBe('2026-12-14')
+  })
+
+  it('cruza meses y años', () => {
+    expect(semanaDe('2027-01-01')).toMatchObject({ desde: '2026-12-28', hasta: '2027-01-03' })
+  })
+})
+
+describe('textos de fechas', () => {
+  it('esFecha solo acepta fechas reales', () => {
+    expect(esFecha('2026-12-15')).toBe(true)
+    expect(esFecha('2026-02-30')).toBe(false)
+    expect(esFecha('mañana')).toBe(false)
+    expect(esFecha(null)).toBe(false)
+  })
+
+  it('el día relativo a hoy', () => {
+    expect(textoDiaRelativo('2026-12-10', '2026-12-10')).toBe('Hoy')
+    expect(textoDiaRelativo('2026-12-11', '2026-12-10')).toBe('Mañana')
+    expect(textoDiaRelativo('2026-12-09', '2026-12-10')).toBe('Ayer')
+    expect(textoDiaRelativo('2026-12-15', '2026-12-10')).toBe('Mar 15 dic')
+  })
+
+  it('la semana', () => {
+    expect(textoSemana('2026-12-28', '2027-01-03')).toBe('28 dic al 3 ene')
+  })
+})
+
+describe('huecosDelDia', () => {
+  it('resta de las franjas los turnos que ocupan y los bloqueos; ausentes y cancelados liberan', () => {
+    expect(huecosDelDia(base)).toEqual([
+      { inicio: '09:00', fin: '10:00' },
+      { inicio: '10:30', fin: '13:00' },
+      { inicio: '14:00', fin: '15:00' },
+      { inicio: '16:00', fin: '16:30' },
+      { inicio: '17:00', fin: '18:00' },
+    ])
+  })
+
+  it('cada turno ocupa también la pausa entre turnos de la barbería: [inicio, fin + pausa)', () => {
+    expect(huecosDelDia({ ...base, pausaEntreTurnosMin: 10 })).toEqual([
+      { inicio: '09:00', fin: '10:00' },
+      { inicio: '10:40', fin: '13:00' },
+      { inicio: '14:00', fin: '15:00' },
+      { inicio: '16:10', fin: '16:30' },
+      { inicio: '17:00', fin: '18:00' },
+    ])
+  })
+
+  it('la pausa que tapa el resto de la franja no deja un hueco', () => {
+    const huecos = huecosDelDia({
+      ...base,
+      turnos: [turno('12:30', '12:50')],
+      bloqueos: [],
+      pausaEntreTurnosMin: 15,
+    })
+    expect(huecos).toContainEqual({ inicio: '09:00', fin: '12:30' })
+    expect(huecos.some((h) => h.inicio === '13:05' || h.fin === '13:00')).toBe(false)
+  })
+
+  it('sin franjas ese día no hay huecos', () => {
+    expect(huecosDelDia({ ...base, fecha: '2026-12-14' })).toEqual([])
+  })
+
+  it('un bloqueo de varios días tapa el día entero', () => {
+    const vacaciones = bloqueo('2026-12-14T00:00:00-03:00', '2026-12-17T00:00:00-03:00')
+    expect(huecosDelDia({ ...base, bloqueos: [vacaciones] })).toEqual([])
+  })
+
+  it('hoy arranca desde la hora actual; un día pasado no tiene huecos', () => {
+    const mediodia = new Date('2026-12-15T15:00:00Z') // 12:00 en Buenos Aires
+    expect(huecosDelDia({ ...base, ahora: mediodia })[0]).toEqual({ inicio: '12:00', fin: '13:00' })
+    expect(huecosDelDia({ ...base, ahora: new Date('2026-12-16T15:00:00Z') })).toEqual([])
+  })
+})
+
+describe('textoBloqueoEnDia', () => {
+  it('parcial, desde una hora o el día entero', () => {
+    expect(textoBloqueoEnDia(BLOQUEOS[0], '2026-12-15', ZONA)).toBe('16:30 a 17:00')
+    const largo = bloqueo('2026-12-15T14:00:00-03:00', '2026-12-17T00:00:00-03:00')
+    expect(textoBloqueoEnDia(largo, '2026-12-15', ZONA)).toBe('Desde las 14:00')
+    expect(textoBloqueoEnDia(largo, '2026-12-16', ZONA)).toBe('Todo el día')
+  })
+})
+
+describe('accionesDe', () => {
+  const antes = new Date('2026-12-15T12:00:00Z') // 09:00 local: el turno de las 10 no empezó
+  const despues = new Date('2026-12-15T13:05:00Z') // 10:05 local: ya empezó
+
+  it('confirmado que no empezó: solo cancelar', () => {
+    expect(accionesDe(turno('10:00', '10:30'), antes)).toEqual(['cancelar'])
+  })
+
+  it('confirmado que ya empezó: completar o "no vino" (ya no se cancela)', () => {
+    expect(accionesDe(turno('10:00', '10:30'), despues)).toEqual(['completar', 'ausente'])
+  })
+
+  it('completado y ausente se revierten; cancelado no tiene acciones', () => {
+    expect(accionesDe(turno('10:00', '10:30', 'COMPLETADO'), despues)).toEqual(['revertir'])
+    expect(accionesDe(turno('10:00', '10:30', 'AUSENTE'), despues)).toEqual(['revertir'])
+    expect(accionesDe(turno('10:00', '10:30', 'CANCELADO'), antes)).toEqual([])
+  })
+})
+
+describe('estadoDe y resumenTurnos', () => {
+  it('textos de cada estado', () => {
+    expect(estadoDe({ estado: 'AUSENTE', canceladoPor: null }).texto).toBe('No vino')
+    expect(estadoDe({ estado: 'CANCELADO', canceladoPor: 'CLIENTE' }).texto).toBe('Lo canceló el cliente')
+    expect(estadoDe({ estado: 'CANCELADO', canceladoPor: 'BARBERO' }).texto).toBe('Lo cancelaste vos')
+  })
+
+  it('cuenta y suma solo confirmados y completados', () => {
+    expect(resumenTurnos(TURNOS)).toEqual({ cantidad: 2, total: 16000 })
+  })
+})
+
+describe('WhatsApp', () => {
+  it('arma el mensaje con el nombre, la barbería, el día y la hora, codificado', () => {
+    const mensaje = mensajeWhatsApp(turno('10:00', '10:30'), 'Barbería Lucas', ZONA)
+    expect(mensaje).toBe('Hola Juan, te escribo de Barbería Lucas por tu turno del mar 15 dic a las 10:00.')
+    expect(linkWhatsApp('11 5555-5555', mensaje)).toBe(
+      `https://wa.me/5491155555555?text=${encodeURIComponent(mensaje)}`,
+    )
+  })
+})
+
+describe('cierraDetalle', () => {
+  it('cierra si el turno ya no está como se veía o no existe', () => {
+    expect(cierraDetalle(new ApiError({ status: 409, codigo: 'ESTADO_INVALIDO' }))).toBe(true)
+    expect(cierraDetalle(new ApiError({ status: 409, codigo: 'NO_CANCELABLE' }))).toBe(true)
+    expect(cierraDetalle(new ApiError({ status: 404 }))).toBe(true)
+  })
+
+  it('sigue abierto si se puede reintentar más tarde', () => {
+    expect(cierraDetalle(new ApiError({ status: 409, codigo: 'TODAVIA_NO_EMPEZO' }))).toBe(false)
+    expect(cierraDetalle(new ApiError({ status: 409, codigo: 'HORARIO_OCUPADO' }))).toBe(false)
+    expect(cierraDetalle(new ApiError({ status: 0 }))).toBe(false)
+  })
+})

@@ -12,7 +12,7 @@ import {
 } from '../../../components/ui'
 import { NoEncontradoPage } from '../../../routes/NoEncontradoPage'
 import { esSlugReservado } from '../../../routes/slugsReservados'
-import { formatoPrecio } from '../../barbero/formatoPrecio'
+import { formatoPrecio } from '../../../lib/formatoPrecio'
 import { useBarberiaPublica, useServiciosPublicos } from '../consultas'
 import { AvatarCliente } from './AvatarCliente'
 import { ErrorBarberia } from './ErrorBarberia'

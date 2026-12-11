@@ -1,11 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import type {
   ActualizarBarberiaRequest,
+  ActualizarClienteRequest,
   ActualizarServicioRequest,
   BarberiaResponse,
+  CargarTurnoRequest,
   CrearBloqueoRequest,
+  CrearClienteRequest,
   CrearServicioRequest,
+  FichaClienteResponse,
   FranjaHoraria,
+  PaginaResponse,
 } from '../../api/types'
 import { barberoApi } from './api'
 
@@ -18,7 +29,16 @@ export const CLAVES = {
   horarios: ['horarios'] as const,
   /** Prefijo de los bloqueos (cada consulta le suma su rango). */
   bloqueos: ['bloqueos'] as const,
+  /** Prefijo de la agenda (cada consulta le suma desde, hasta e incluirCancelados). */
+  agenda: ['agenda'] as const,
+  /** Prefijo de las estadísticas: cambian al completar, marcar ausente, revertir o cancelar un turno. */
+  estadisticas: ['estadisticas'] as const,
+  /** Prefijo de las fichas de clientes (lista, búsqueda, ficha): cambian al cargar un turno con cliente nuevo. */
+  clientes: ['clientes'] as const,
 }
+
+/** Desde cuántos caracteres busca el backend (`q` más corto es 400). */
+export const BUSQUEDA_MIN = 2
 
 /** Datos y reglas de la barbería del barbero logueado. */
 export function useBarberia() {
@@ -126,5 +146,151 @@ export function useBorrarBloqueo() {
   return useMutation({
     mutationFn: (id: number) => barberoApi.borrarBloqueo(id),
     onSettled: invalidar,
+  })
+}
+
+/** Agenda de [desde, hasta] (fechas locales de la barbería, inclusive). */
+export function useAgenda(desde: string, hasta: string, incluirCancelados: boolean) {
+  return useQuery({
+    queryKey: [...CLAVES.agenda, desde, hasta, incluirCancelados],
+    queryFn: () => barberoApi.verAgenda(desde, hasta, incluirCancelados),
+  })
+}
+
+/**
+ * Fichas por nombre o teléfono. `q` ya viene recortado y con debounce; con menos de 2 caracteres no pide nada.
+ * Mientras llega la búsqueda nueva, sigue mostrando la anterior.
+ */
+export function useBuscarClientes(q: string) {
+  return useQuery({
+    queryKey: [...CLAVES.clientes, 'buscar', q],
+    queryFn: () => barberoApi.buscarClientes(q),
+    enabled: q.length >= BUSQUEDA_MIN,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Número de la página que sigue, o undefined si era la última. */
+const paginaSiguiente = (ultima: PaginaResponse<unknown>) =>
+  ultima.pagina + 1 < ultima.totalPaginas ? ultima.pagina + 1 : undefined
+
+/** Listado de fichas por nombre, de a páginas ("Ver más"). Con `activos` false, las dadas de baja. */
+export function useClientes(activos: boolean) {
+  return useInfiniteQuery({
+    queryKey: [...CLAVES.clientes, 'lista', activos],
+    queryFn: ({ pageParam }) => barberoApi.listarClientes(activos, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: paginaSiguiente,
+  })
+}
+
+const claveFicha = (id: number) => [...CLAVES.clientes, 'ficha', id] as const
+
+/** La ficha de un cliente con su resumen. 404 si no existe o es de otra barbería. */
+export function useFichaCliente(id: number | null) {
+  return useQuery({
+    queryKey: claveFicha(id ?? 0),
+    queryFn: () => barberoApi.obtenerCliente(id ?? 0),
+    enabled: id !== null,
+  })
+}
+
+/** Turnos de la ficha (todos los estados), del más nuevo al más viejo, de a páginas. */
+export function useHistorialCliente(id: number) {
+  return useInfiniteQuery({
+    queryKey: [...CLAVES.clientes, 'historial', id],
+    queryFn: ({ pageParam }) => barberoApi.historialCliente(id, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: paginaSiguiente,
+  })
+}
+
+/**
+ * Después de cambiar una ficha: deja la respuesta en la caché y relee todo lo de clientes (lista, búsqueda, ficha e
+ * historial), sin esperar.
+ */
+function useFichaGuardada() {
+  const queryClient = useQueryClient()
+  return (ficha?: FichaClienteResponse) => {
+    if (ficha) queryClient.setQueryData(claveFicha(ficha.id), ficha)
+    void queryClient.invalidateQueries({ queryKey: CLAVES.clientes })
+  }
+}
+
+export function useCrearCliente() {
+  const guardada = useFichaGuardada()
+  return useMutation({
+    mutationFn: (datos: CrearClienteRequest) => barberoApi.crearCliente(datos),
+    onSuccess: guardada,
+  })
+}
+
+/** PATCH de la ficha (datos o notas). */
+export function useActualizarCliente() {
+  const guardada = useFichaGuardada()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: ActualizarClienteRequest }) =>
+      barberoApi.actualizarCliente(id, datos),
+    onSuccess: guardada,
+  })
+}
+
+/** Baja lógica de la ficha. */
+export function useDarDeBajaCliente() {
+  const guardada = useFichaGuardada()
+  return useMutation({
+    mutationFn: (id: number) => barberoApi.darDeBajaCliente(id),
+    onSuccess: () => guardada(),
+  })
+}
+
+export function useReactivarCliente() {
+  const guardada = useFichaGuardada()
+  return useMutation({
+    mutationFn: (id: number) => barberoApi.reactivarCliente(id),
+    onSuccess: guardada,
+  })
+}
+
+/** Carga un turno a mano: al terminar, la agenda, las estadísticas y los clientes ya están invalidados. */
+export function useCargarTurno() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (datos: CargarTurnoRequest) => barberoApi.cargarTurno(datos),
+    onSuccess: () => {
+      // Sin await: la pantalla vuelve a la agenda, que ya se encarga de releer.
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: CLAVES.agenda }),
+        queryClient.invalidateQueries({ queryKey: CLAVES.estadisticas }),
+        queryClient.invalidateQueries({ queryKey: CLAVES.clientes }),
+      ])
+    },
+  })
+}
+
+export type AccionTurno = 'completar' | 'ausente' | 'revertir' | 'cancelar'
+
+const PEDIDO_ACCION: Record<AccionTurno, (id: number) => Promise<unknown>> = {
+  completar: barberoApi.completarTurno,
+  ausente: barberoApi.marcarAusente,
+  revertir: barberoApi.revertirTurno,
+  cancelar: barberoApi.cancelarTurno,
+}
+
+/**
+ * Cambia el estado de un turno. Relee la agenda y las estadísticas también si falla: un 409 suele ser porque el turno
+ * cambió en otra pestaña, y así la agenda muestra el estado real.
+ */
+export function useCambiarEstadoTurno() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, accion }: { id: number; accion: AccionTurno }): Promise<void> => {
+      await PEDIDO_ACCION[accion](id)
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CLAVES.agenda }),
+        queryClient.invalidateQueries({ queryKey: CLAVES.estadisticas }),
+      ]),
   })
 }

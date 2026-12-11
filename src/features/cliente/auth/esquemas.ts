@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { TELEFONO_FORMATO } from '../../barbero/esquemas'
+import { TELEFONO_FORMATO } from '../../../lib/validaciones'
 
 // Mismos mensajes que VerificarCodigoRequest y ActualizarPerfilRequest del backend.
 

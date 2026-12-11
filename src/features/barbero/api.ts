@@ -1,22 +1,37 @@
 import { api } from '../../api/client'
 import type {
   ActualizarBarberiaRequest,
+  ActualizarClienteRequest,
   ActualizarServicioRequest,
+  AgendaResponse,
   BarberiaCreadaResponse,
   BarberiaResponse,
   BloqueoCreadoResponse,
   BloqueoResponse,
+  CargarTurnoRequest,
+  ClienteBusquedaResponse,
+  ClienteListadoResponse,
   CrearBarberiaRequest,
   CrearBloqueoRequest,
+  CrearClienteRequest,
   CrearServicioRequest,
+  FichaClienteResponse,
   FranjaHoraria,
   MensajeResponse,
+  PaginaResponse,
   RecuperarRequest,
   RegistroRequest,
   RestablecerRequest,
   ServicioResponse,
+  TurnoAgendaResponse,
+  TurnoCargadoResponse,
+  TurnoClienteResponse,
+  TurnoHistorialResponse,
   UsuarioResponse,
 } from '../../api/types'
+
+/** Tamaño de página del listado y del historial de clientes (el backend acepta hasta 50). */
+export const TAMANIO_PAGINA_CLIENTES = 20
 
 export const barberoApi = {
   /** 201 sin token: después hay que hacer login. 409 si el mail ya tiene cuenta. */
@@ -60,4 +75,45 @@ export const barberoApi = {
   crearBloqueo: (datos: CrearBloqueoRequest) => api.post<BloqueoCreadoResponse>('/api/v1/bloqueos', datos),
   /** 204. 404 si no existe (o es de otra barbería). */
   borrarBloqueo: (id: number) => api.delete<void>(`/api/v1/bloqueos/${id}`),
+  /** Días locales de la barbería de `desde` a `hasta` ("YYYY-MM-DD", inclusive, hasta 31 días). */
+  verAgenda: (desde: string, hasta: string, incluirCancelados: boolean) =>
+    api.get<AgendaResponse>(
+      `/api/v1/agenda?desde=${desde}&hasta=${hasta}&incluirCancelados=${incluirCancelados}`,
+    ),
+  /** CONFIRMADO y ya empezado → COMPLETADO, con su cobro. 409 ESTADO_INVALIDO o TODAVIA_NO_EMPEZO. */
+  completarTurno: (id: number) => api.post<TurnoAgendaResponse>(`/api/v1/turnos/${id}/completar`),
+  /** CONFIRMADO y ya empezado → AUSENTE (libera el horario). 409 ESTADO_INVALIDO o TODAVIA_NO_EMPEZO. */
+  marcarAusente: (id: number) => api.post<TurnoAgendaResponse>(`/api/v1/turnos/${id}/ausente`),
+  /** COMPLETADO (borra el cobro) o AUSENTE → CONFIRMADO. 409 ESTADO_INVALIDO u HORARIO_OCUPADO. */
+  revertirTurno: (id: number) => api.post<TurnoAgendaResponse>(`/api/v1/turnos/${id}/revertir`),
+  /** Solo un CONFIRMADO que no empezó; no se puede deshacer. 409 NO_CANCELABLE. */
+  cancelarTurno: (id: number) => api.post<TurnoClienteResponse>(`/api/v1/turnos/${id}/cancelar`),
+  /**
+   * 201. Turno cargado a mano, sin las reglas del cliente: 409 HORARIO_OCUPADO si pisa otro turno, y 400 con
+   * `errores.inicio` o `errores.cliente`. Lo que no impide guardar vuelve en `advertencias`.
+   */
+  cargarTurno: (datos: CargarTurnoRequest) => api.post<TurnoCargadoResponse>('/api/v1/turnos', datos),
+  /** Hasta 10 fichas activas por nombre o teléfono. `q` de al menos 2 caracteres (si no, 400). */
+  buscarClientes: (q: string) =>
+    api.get<ClienteBusquedaResponse[]>(`/api/v1/clientes/buscar?q=${encodeURIComponent(q)}`),
+  /** Fichas activas (o las dadas de baja, con `activos` false), por nombre. */
+  listarClientes: (activos: boolean, page: number) =>
+    api.get<PaginaResponse<ClienteListadoResponse>>(
+      `/api/v1/clientes?activos=${activos}&page=${page}&size=${TAMANIO_PAGINA_CLIENTES}`,
+    ),
+  /** 404 si no existe o es de otra barbería. */
+  obtenerCliente: (id: number) => api.get<FichaClienteResponse>(`/api/v1/clientes/${id}`),
+  /** Turnos de la ficha, en todos los estados, del más nuevo al más viejo. */
+  historialCliente: (id: number, page: number) =>
+    api.get<PaginaResponse<TurnoHistorialResponse>>(
+      `/api/v1/clientes/${id}/turnos?page=${page}&size=${TAMANIO_PAGINA_CLIENTES}`,
+    ),
+  /** 201. Ficha sin cuenta. 400 con `errores` por campo. */
+  crearCliente: (datos: CrearClienteRequest) => api.post<FichaClienteResponse>('/api/v1/clientes', datos),
+  /** Edición parcial (también las notas). 400 con `errores` por campo; 404 si no es de la barbería. */
+  actualizarCliente: (id: number, datos: ActualizarClienteRequest) =>
+    api.patch<FichaClienteResponse>(`/api/v1/clientes/${id}`, datos),
+  /** 204. Baja lógica: el historial queda y la ficha se puede reactivar. */
+  darDeBajaCliente: (id: number) => api.delete<void>(`/api/v1/clientes/${id}`),
+  reactivarCliente: (id: number) => api.post<FichaClienteResponse>(`/api/v1/clientes/${id}/reactivar`),
 }

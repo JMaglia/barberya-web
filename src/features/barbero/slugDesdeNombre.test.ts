@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { SLUG_FORMATO, slugDesdeNombre } from './slugDesdeNombre'
+import { SLUG_FORMATO } from '../../lib/slug'
+import { slugDesdeNombre } from './slugDesdeNombre'
 
 describe('slugDesdeNombre (mismas reglas que SlugGenerador)', () => {
   it('saca acentos, pasa a minúsculas y separa con guiones', () => {

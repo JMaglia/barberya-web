@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { esApiError } from '../../api/errors'
 import type { ActualizarServicioRequest, ServicioResponse } from '../../api/types'
+import { AvisoError } from '../../components/compartidos/AvisoError'
+import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import {
   Button,
   Card,
@@ -16,14 +18,12 @@ import {
   TextField,
   useToast,
 } from '../../components/ui'
-import { AvisoError } from './AvisoError'
+import { aplicarErrorApi } from '../../lib/errores'
+import { formatoPrecio, precioParaEditar } from '../../lib/formatoPrecio'
+import { useEsperaReintento } from '../../lib/useEsperaReintento'
 import { useActualizarServicio, useCambiarActivoServicio, useCrearServicio, useServicios } from './consultas'
-import { aplicarErrorApi } from './errores'
-import { ErrorDeCarga } from './ErrorDeCarga'
 import { servicioEsquema, type ServicioFormulario, type ServicioValidado } from './esquemas'
-import { formatoPrecio, precioParaEditar } from './formatoPrecio'
 import { PantallaPanel } from './PantallaPanel'
-import { useEsperaReintento } from './useEsperaReintento'
 
 const CAMPOS = ['nombre', 'descripcion', 'duracionMin', 'precio'] as const
 
@@ -116,6 +116,8 @@ function FilaServicio({ servicio, onEditar }: { servicio: ServicioResponse; onEd
       <button
         type="button"
         onClick={onEditar}
+        // Sin esto el nombre sale pegado ("Corte30 min · $ 8.000"): alcanza con el del servicio.
+        aria-label={servicio.nombre}
         className={cx(
           'flex min-h-16 min-w-0 flex-1 flex-col justify-center px-4 py-3 text-left transition hover:bg-neutro-bg',
           'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-texto',

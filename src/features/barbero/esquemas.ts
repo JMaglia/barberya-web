@@ -1,4 +1,7 @@
 import { z } from 'zod'
+import { normalizarPrecio } from '../../lib/formatoPrecio'
+import { SLUG_FORMATO, SLUG_LARGO_MAX, SLUG_LARGO_MIN } from '../../lib/slug'
+import { TELEFONO_FORMATO } from '../../lib/validaciones'
 import { esSlugReservado } from '../../routes/slugsReservados'
 import {
   BLOQUEO_ANTICIPACION_MAX_DIAS,
@@ -7,20 +10,12 @@ import {
   instantesBloqueo,
   MS_POR_DIA,
 } from './bloqueos'
-import { normalizarPrecio } from './formatoPrecio'
 import { validarSemana } from './horarios'
-import { SLUG_FORMATO, SLUG_LARGO_MAX, SLUG_LARGO_MIN } from './slugDesdeNombre'
 
 // Piezas de validación compartidas. Los textos son los mismos que los @NotBlank/@Size/@Email del backend.
 
 export const PASSWORD_MIN = 8
 export const PASSWORD_MAX = 72
-
-export const emailCampo = z
-  .string()
-  .trim()
-  .min(1, 'Ingresá tu mail')
-  .pipe(z.email('El mail no es válido').max(255, 'El mail puede tener hasta 255 caracteres'))
 
 const MENSAJE_LARGO_PASSWORD = `La contraseña tiene que tener entre ${PASSWORD_MIN} y ${PASSWORD_MAX} caracteres`
 
@@ -30,9 +25,6 @@ export const passwordNueva = z
   .min(1, 'Ingresá una contraseña')
   .min(PASSWORD_MIN, MENSAJE_LARGO_PASSWORD)
   .max(PASSWORD_MAX, MENSAJE_LARGO_PASSWORD)
-
-/** Mismo formato que validacion/Telefono.java (sin el vacío: acá el teléfono es obligatorio). */
-export const TELEFONO_FORMATO = /^\+?[0-9 ()-]{8,29}$/
 
 const MENSAJE_LARGO_SLUG = `El link tiene que tener entre ${SLUG_LARGO_MIN} y ${SLUG_LARGO_MAX} caracteres`
 
@@ -123,6 +115,87 @@ export const semanaEsquema = z
     ),
   })
   .superRefine(validarSemana)
+
+/**
+ * Cliente nuevo al cargar un turno (B7): mismos mensajes que ClienteNuevoRequest. El backend acepta el celular vacío,
+ * pero acá es obligatorio (sin él no hay WhatsApp ni se vincula después con la cuenta).
+ */
+export const clienteNuevoEsquema = z.object({
+  nombre: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el nombre del cliente')
+    .max(80, 'El nombre puede tener hasta 80 caracteres'),
+  telefono: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el celular del cliente')
+    .regex(TELEFONO_FORMATO, 'El celular no es válido'),
+  email: z
+    .string()
+    .trim()
+    .max(255, 'El mail puede tener hasta 255 caracteres')
+    .refine((mail) => mail === '' || z.email().safeParse(mail).success, 'El mail no es válido'),
+})
+
+export const NOTAS_CLIENTE_MAX = 1000
+
+const notasClienteCampo = z
+  .string()
+  .trim()
+  .max(NOTAS_CLIENTE_MAX, `Las notas pueden tener hasta ${NOTAS_CLIENTE_MAX} caracteres`)
+
+/**
+ * Ficha de cliente (alta y edición desde Clientes): los mismos campos y mensajes que B7, más las notas
+ * (CrearClienteRequest / ActualizarClienteRequest). El celular es obligatorio, como en B7.
+ */
+export const clienteEsquema = clienteNuevoEsquema.extend({ notas: notasClienteCampo })
+
+export type ClienteFormulario = z.input<typeof clienteEsquema>
+export type ClienteValidado = z.output<typeof clienteEsquema>
+
+/** Notas de la ficha (B9). */
+export const notasClienteEsquema = z.object({ notas: notasClienteCampo })
+
+export type NotasClienteFormulario = z.input<typeof notasClienteEsquema>
+
+export const NOTAS_TURNO_MAX = 500
+
+/** Ficha elegida en la búsqueda (ClienteBusquedaResponse). */
+const clienteElegido = z.object({ id: z.number(), nombre: z.string(), telefono: z.string().nullable() })
+
+/**
+ * Turno cargado a mano. `cliente` (ficha existente) y `clienteNuevo` van exactamente uno, como pide
+ * CargarTurnoRequest (el error queda en `cliente`, igual que `errores.cliente` del backend). En "Llegó sin turno"
+ * (`sinTurno`) no se elige día ni horario: el inicio es ahora.
+ */
+export function turnoManualEsquema(modo: 'cargar' | 'sinTurno') {
+  return z
+    .object({
+      cliente: clienteElegido.nullable(),
+      clienteNuevo: clienteNuevoEsquema.nullable(),
+      servicioId: z.number().nullable(),
+      dia: z.string(),
+      hora: z.string(),
+      notas: z.string().max(NOTAS_TURNO_MAX, `Las notas pueden tener hasta ${NOTAS_TURNO_MAX} caracteres`),
+    })
+    .superRefine((datos, ctx) => {
+      const error = (campo: 'cliente' | 'servicioId' | 'hora', message: string) =>
+        ctx.addIssue({ code: 'custom', message, path: [campo] })
+      if ((datos.cliente === null) === (datos.clienteNuevo === null))
+        error('cliente', 'Elegí un cliente o cargá uno nuevo')
+      if (datos.servicioId === null) error('servicioId', 'Elegí un servicio')
+      if (modo === 'cargar' && !(/^\d{2}:\d{2}$/.test(datos.hora) && esFechaValida(datos.dia)))
+        error('hora', 'Elegí un horario')
+    })
+}
+
+const esFechaValida = (fecha: string) => /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+
+/** Lo que maneja el formulario. */
+export type TurnoManualFormulario = z.input<ReturnType<typeof turnoManualEsquema>>
+/** Lo que sale validado (textos recortados). */
+export type TurnoManualValidado = z.output<ReturnType<typeof turnoManualEsquema>>
 
 /**
  * Bloqueo de agenda, con fechas en la zona de la barbería. Mismas reglas y mensajes que CrearBloqueoRequest y

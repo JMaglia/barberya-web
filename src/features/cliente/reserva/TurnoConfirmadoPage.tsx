@@ -17,7 +17,7 @@ import {
   Modal,
   useToast,
 } from '../../../components/ui'
-import { formatoPrecio } from '../../barbero/formatoPrecio'
+import { formatoPrecio } from '../../../lib/formatoPrecio'
 import { clienteApi } from '../api'
 import { useBarberiaPublica, useCancelarTurno, useMisTurnosProximos } from '../consultas'
 import { descargarArchivo, urlComoLlegar } from './enlaces'

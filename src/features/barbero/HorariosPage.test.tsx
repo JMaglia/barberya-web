@@ -76,7 +76,7 @@ describe('HorariosPage', () => {
     expect(within(domingo).getByText('Cerrado')).toBeInTheDocument()
     expect(within(domingo).queryByLabelText('Desde')).not.toBeInTheDocument()
 
-    expect(screen.getByRole('link', { name: /Bloquear días/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Bloquear días' })).toHaveAttribute(
       'href',
       '/panel/horarios/bloqueos',
     )

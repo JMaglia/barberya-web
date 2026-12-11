@@ -3,16 +3,16 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { ServicioResponse } from '../../api/types'
 import { useAuth } from '../../auth/useAuth'
+import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { Avatar, buttonClassName, Caption, Card, ICON_PROPS, Spinner } from '../../components/ui'
+import { claseFila } from '../../lib/estilos'
+import { nombreZona } from '../../lib/zonasHorarias'
 import { useBarberia, useHorarios, useServicios } from './consultas'
 import { ContenidoFila } from './ContenidoFila'
-import { ErrorDeCarga } from './ErrorDeCarga'
-import { claseFila } from './estilos'
 import { resumenHorarios } from './horarios'
 import { PantallaPanel } from './PantallaPanel'
 import { resumenCancelacion } from './reglasReserva'
 import { TarjetaLink } from './TarjetaLink'
-import { nombreZona } from './zonasHorarias'
 
 /** "N servicios" activos; nada mientras carga o si falló (la fila igual lleva a la pantalla). */
 function resumenServicios(servicios: ServicioResponse[] | undefined) {
@@ -70,7 +70,7 @@ export function ConfiguracionPage() {
           <Card padding="none">
             <ul className="divide-y divide-borde">
               <li>
-                <Link to="/panel/servicios" className={claseFila}>
+                <Link to="/panel/servicios" aria-label="Mis servicios y precios" className={claseFila}>
                   <ContenidoFila
                     icono={Tag}
                     texto="Mis servicios y precios"
@@ -79,7 +79,7 @@ export function ConfiguracionPage() {
                 </Link>
               </li>
               <li>
-                <Link to="/panel/horarios" className={claseFila}>
+                <Link to="/panel/horarios" aria-label="Mis horarios" className={claseFila}>
                   <ContenidoFila
                     icono={Clock}
                     texto="Mis horarios"
@@ -88,12 +88,12 @@ export function ConfiguracionPage() {
                 </Link>
               </li>
               <li>
-                <Link to="/panel/horarios/bloqueos" className={claseFila}>
+                <Link to="/panel/horarios/bloqueos" aria-label="Bloquear días" className={claseFila}>
                   <ContenidoFila icono={CalendarOff} texto="Bloquear días" />
                 </Link>
               </li>
               <li>
-                <Link to="/panel/configuracion/reglas" className={claseFila}>
+                <Link to="/panel/configuracion/reglas" aria-label="Reglas de reserva" className={claseFila}>
                   <ContenidoFila
                     icono={ScrollText}
                     texto="Reglas de reserva"
@@ -102,7 +102,7 @@ export function ConfiguracionPage() {
                 </Link>
               </li>
               <li>
-                <Link to="/panel/gastos" className={claseFila}>
+                <Link to="/panel/gastos" aria-label="Mis gastos" className={claseFila}>
                   <ContenidoFila icono={Wallet} texto="Mis gastos" />
                 </Link>
               </li>
@@ -114,7 +114,7 @@ export function ConfiguracionPage() {
       <Card padding="none">
         <ul className="divide-y divide-borde">
           <li>
-            <Link to="/panel/plan" className={claseFila}>
+            <Link to="/panel/plan" aria-label="Plan BarberYA" className={claseFila}>
               <ContenidoFila icono={CreditCard} texto="Plan BarberYA" />
             </Link>
           </li>

@@ -1,8 +1,8 @@
 import { Check, ChevronRight } from 'lucide-react'
 import { Link, Navigate, useLocation } from 'react-router'
+import { PantallaAcceso } from '../../components/compartidos/PantallaAcceso'
 import { buttonClassName, Caption, Card, ICON_PROPS, Label, Steps } from '../../components/ui'
 import type { EstadoBarberiaCreada } from './CrearBarberiaPage'
-import { PantallaAcceso } from './PantallaAcceso'
 import { TarjetaLink } from './TarjetaLink'
 
 const PASOS = [

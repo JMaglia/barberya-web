@@ -1,6 +1,6 @@
 // Fechas y horas de la reserva, siempre en la zona de la barbería (nunca la del navegador).
-import { partesEnZona } from '../../barbero/fechasEnZona'
-import { ZONA_POR_DEFECTO } from '../../barbero/zonasHorarias'
+import { partesEnZona } from '../../../lib/fechasEnZona'
+import { ZONA_POR_DEFECTO } from '../../../lib/zonasHorarias'
 
 /** Zona de la barbería, o Buenos Aires si no vino. */
 export function zonaDe(barberia: { zonaHoraria?: string | null } | undefined): string {

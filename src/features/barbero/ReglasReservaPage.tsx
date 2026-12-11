@@ -4,14 +4,14 @@ import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import type { BarberiaResponse } from '../../api/types'
+import { AvisoError } from '../../components/compartidos/AvisoError'
+import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { Button, Caption, Card, SelectableChip, Spinner, useToast } from '../../components/ui'
-import { AvisoError } from './AvisoError'
+import { aplicarErrorApi } from '../../lib/errores'
+import { useEsperaReintento } from '../../lib/useEsperaReintento'
 import { useActualizarBarberia, useBarberia } from './consultas'
-import { aplicarErrorApi } from './errores'
-import { ErrorDeCarga } from './ErrorDeCarga'
 import { PantallaPanel } from './PantallaPanel'
 import { NOMBRES_REGLAS, opcionesConValor, REGLAS, type ReglaReserva } from './reglasReserva'
-import { useEsperaReintento } from './useEsperaReintento'
 
 function campoRegla(regla: ReglaReserva) {
   const { min, max, mensajeRango } = REGLAS[regla]

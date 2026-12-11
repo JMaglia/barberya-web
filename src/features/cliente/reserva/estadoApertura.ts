@@ -1,5 +1,5 @@
 import type { FranjaHoraria } from '../../../api/types'
-import { partesEnZona } from '../../barbero/fechasEnZona'
+import { partesEnZona } from '../../../lib/fechasEnZona'
 import { horaCorta } from './fechas'
 
 export type EstadoApertura =

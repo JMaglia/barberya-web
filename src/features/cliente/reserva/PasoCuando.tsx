@@ -16,9 +16,9 @@ import {
   Steps,
   useToast,
 } from '../../../components/ui'
-import { AvisoError } from '../../barbero/AvisoError'
-import { sumarDias } from '../../barbero/fechasEnZona'
-import { formatoPrecio } from '../../barbero/formatoPrecio'
+import { AvisoError } from '../../../components/compartidos/AvisoError'
+import { sumarDias } from '../../../lib/fechasEnZona'
+import { formatoPrecio } from '../../../lib/formatoPrecio'
 import { useCuentaRegresiva } from '../auth/useCuentaRegresiva'
 import { useDisponibilidad, useReservarTurno } from '../consultas'
 import { interpretarErrorReserva, MENSAJE_HORARIO_OCUPADO } from './erroresReserva'
