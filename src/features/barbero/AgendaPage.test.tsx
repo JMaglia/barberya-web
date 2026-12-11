@@ -43,6 +43,20 @@ describe('AgendaPage: día', () => {
     ])
   })
 
+  it('lleva a cargar turno (con el día que se ve) y a "Llegó sin turno"', async () => {
+    simularAgenda()
+    renderizar('/panel/agenda?dia=2026-12-11')
+
+    expect(await screen.findByRole('link', { name: 'Cargar turno' })).toHaveAttribute(
+      'href',
+      '/panel/agenda/nuevo?dia=2026-12-11',
+    )
+    expect(screen.getByRole('link', { name: 'Llegó sin turno' })).toHaveAttribute(
+      'href',
+      '/panel/agenda/sin-turno',
+    )
+  })
+
   it('ordena por hora turnos, huecos libres (desde ahora) y bloqueos', async () => {
     simularAgenda()
     renderizar()

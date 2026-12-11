@@ -1,9 +1,10 @@
-import { CalendarDays, CalendarOff, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarDays, CalendarOff, CalendarPlus, ChevronLeft, ChevronRight, UserPlus } from 'lucide-react'
 import { useEffect } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import type { BarberiaResponse, DiaAgenda, FranjaHoraria, TurnoAgendaResponse } from '../../api/types'
 import {
   Button,
+  buttonClassName,
   Caption,
   Card,
   Chip,
@@ -154,6 +155,19 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
               onCheckedChange={(ver) => cambiar({ cancelados: ver ? '1' : null }, true)}
             />
           </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Link to={`/panel/agenda/nuevo?dia=${dia}`} className={buttonClassName('primary', true, 'px-4')}>
+            <CalendarPlus {...ICON_PROPS} aria-hidden />
+            Cargar turno
+          </Link>
+          <Link
+            to="/panel/agenda/sin-turno"
+            className={buttonClassName('secondary', true, 'min-h-[54px] px-4')}
+          >
+            <UserPlus {...ICON_PROPS} aria-hidden />
+            Llegó sin turno
+          </Link>
         </div>
       </div>
 
