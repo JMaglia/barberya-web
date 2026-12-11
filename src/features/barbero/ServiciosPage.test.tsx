@@ -239,7 +239,7 @@ describe('ServiciosPage: formulario', () => {
   it('edita: precarga el servicio y manda solo lo que cambió', async () => {
     const fetchMock = simularBackend()
     renderizar()
-    await userEvent.click(await screen.findByRole('button', { name: /^Corte/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Corte' }))
     const dialogo = screen.getByRole('dialog', { name: 'Editar servicio' })
 
     expect(within(dialogo).getByLabelText('Nombre')).toHaveValue('Corte')
@@ -261,7 +261,7 @@ describe('ServiciosPage: formulario', () => {
   it('editar sin cambios no manda nada', async () => {
     const fetchMock = simularBackend()
     renderizar()
-    await userEvent.click(await screen.findByRole('button', { name: /^Corte/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Corte' }))
     await enviar(screen.getByRole('dialog'), 'Guardar cambios')
 
     expect(await screen.findByText('No hay cambios para guardar')).toBeInTheDocument()

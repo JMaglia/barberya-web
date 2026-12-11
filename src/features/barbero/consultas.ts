@@ -18,6 +18,10 @@ export const CLAVES = {
   horarios: ['horarios'] as const,
   /** Prefijo de los bloqueos (cada consulta le suma su rango). */
   bloqueos: ['bloqueos'] as const,
+  /** Prefijo de la agenda (cada consulta le suma desde, hasta e incluirCancelados). */
+  agenda: ['agenda'] as const,
+  /** Prefijo de las estadísticas: cambian al completar, marcar ausente, revertir o cancelar un turno. */
+  estadisticas: ['estadisticas'] as const,
 }
 
 /** Datos y reglas de la barbería del barbero logueado. */
@@ -126,5 +130,40 @@ export function useBorrarBloqueo() {
   return useMutation({
     mutationFn: (id: number) => barberoApi.borrarBloqueo(id),
     onSettled: invalidar,
+  })
+}
+
+/** Agenda de [desde, hasta] (fechas locales de la barbería, inclusive). */
+export function useAgenda(desde: string, hasta: string, incluirCancelados: boolean) {
+  return useQuery({
+    queryKey: [...CLAVES.agenda, desde, hasta, incluirCancelados],
+    queryFn: () => barberoApi.verAgenda(desde, hasta, incluirCancelados),
+  })
+}
+
+export type AccionTurno = 'completar' | 'ausente' | 'revertir' | 'cancelar'
+
+const PEDIDO_ACCION: Record<AccionTurno, (id: number) => Promise<unknown>> = {
+  completar: barberoApi.completarTurno,
+  ausente: barberoApi.marcarAusente,
+  revertir: barberoApi.revertirTurno,
+  cancelar: barberoApi.cancelarTurno,
+}
+
+/**
+ * Cambia el estado de un turno. Relee la agenda y las estadísticas también si falla: un 409 suele ser porque el turno
+ * cambió en otra pestaña, y así la agenda muestra el estado real.
+ */
+export function useCambiarEstadoTurno() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, accion }: { id: number; accion: AccionTurno }): Promise<void> => {
+      await PEDIDO_ACCION[accion](id)
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CLAVES.agenda }),
+        queryClient.invalidateQueries({ queryKey: CLAVES.estadisticas }),
+      ]),
   })
 }
