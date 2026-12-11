@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { esApiError } from '../../api/errors'
 import type { ClienteBusquedaResponse } from '../../api/types'
+import { AvisoError } from '../../components/compartidos/AvisoError'
 import { Avatar, Button, Caption, Card, ICON_PROPS, Label, Spinner, TextField } from '../../components/ui'
-import { AvisoError } from './AvisoError'
+import { useValorDiferido } from '../../lib/useValorDiferido'
 import { BUSQUEDA_MIN, useBuscarClientes } from './consultas'
 import type { TurnoManualFormulario } from './esquemas'
-import { useValorDiferido } from './useValorDiferido'
 
 /** Paso 1: buscar una ficha por nombre o teléfono, o cargar un cliente nuevo (B7). */
 export function PasoCliente() {

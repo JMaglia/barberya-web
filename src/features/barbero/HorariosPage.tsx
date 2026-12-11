@@ -13,16 +13,17 @@ import {
 import { Link } from 'react-router'
 import { esApiError } from '../../api/errors'
 import type { FranjaHoraria } from '../../api/types'
+import { AvisoError } from '../../components/compartidos/AvisoError'
+import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { Button, Card, ICON_PROPS, Spinner, Switch, TextField, useToast } from '../../components/ui'
-import { AvisoError } from './AvisoError'
+import { claseFila } from '../../lib/estilos'
+import { capitalizar } from '../../lib/texto'
+import { useEsperaReintento } from '../../lib/useEsperaReintento'
 import { useGuardarHorarios, useHorarios } from './consultas'
 import { ContenidoFila } from './ContenidoFila'
-import { ErrorDeCarga } from './ErrorDeCarga'
 import { semanaEsquema } from './esquemas'
-import { claseFila } from './estilos'
 import {
   aplanarSemana,
-  capitalizar,
   DIAS_SEMANA,
   FRANJA_POR_DEFECTO,
   MAX_FRANJAS_POR_DIA,
@@ -31,7 +32,6 @@ import {
   type SemanaFormulario,
 } from './horarios'
 import { PantallaPanel } from './PantallaPanel'
-import { useEsperaReintento } from './useEsperaReintento'
 
 /** Mis horarios (diseño D6): la semana de lunes a domingo, con turno partido, y el acceso a los bloqueos. */
 export function HorariosPage() {

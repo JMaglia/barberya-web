@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { ApiError } from '../../api/errors'
+import type { ApiError } from '../api/errors'
 
 /**
  * Cuenta regresiva para un 429 (DEMASIADOS_INTENTOS): con `iniciar(error)` arranca desde Retry-After y, mientras

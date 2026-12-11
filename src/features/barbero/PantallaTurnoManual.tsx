@@ -1,10 +1,10 @@
 import { useSearchParams } from 'react-router'
+import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { Spinner } from '../../components/ui'
+import { partesEnZona } from '../../lib/fechasEnZona'
 import { esFecha } from './agenda'
 import { AsistenteTurno, type ModoTurno } from './AsistenteTurno'
 import { useBarberia, useHorarios } from './consultas'
-import { ErrorDeCarga } from './ErrorDeCarga'
-import { partesEnZona } from './fechasEnZona'
 import { PantallaPanel } from './PantallaPanel'
 
 const TEXTOS: Record<ModoTurno, { titulo: string; bajada: string }> = {

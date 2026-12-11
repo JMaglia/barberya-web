@@ -1,5 +1,5 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
-import { esApiError, type ApiError } from '../../api/errors'
+import { esApiError, type ApiError } from '../api/errors'
 
 /**
  * Pasa un error de la API al formulario: marca los campos que vinieron en `errores` (solo los que existen en el

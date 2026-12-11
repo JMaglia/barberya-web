@@ -1,9 +1,9 @@
 import type { ApiError } from '../../api/errors'
 import type { BloqueoDia, EstadoTurno, FranjaHoraria, TurnoAgendaResponse } from '../../api/types'
 import type { ChipVariant } from '../../components/ui'
-import { partesDeFecha, textoFecha } from './bloqueos'
-import { partesEnZona, sumarDias } from './fechasEnZona'
-import { capitalizar } from './horarios'
+import { partesEnZona, sumarDias } from '../../lib/fechasEnZona'
+import { capitalizar } from '../../lib/texto'
+import { partesDeFecha, textoFecha } from '../../lib/textoFechas'
 
 // Lógica de la agenda del barbero, sin React: fechas locales "YYYY-MM-DD" y horas "HH:mm" de la barbería.
 
@@ -199,24 +199,6 @@ export function mensajeWhatsApp(turno: TurnoAgendaResponse, nombreBarberia: stri
   const p = partesEnZona(turno.inicio, zona)
   const nombre = turno.cliente.nombre.trim().split(/\s+/)[0]
   return `Hola ${nombre}, te escribo de ${nombreBarberia} por tu turno del ${textoFecha(p)} a las ${p.hora}.`
-}
-
-/**
- * Link de WhatsApp (wa.me) con el mensaje. El número va con código de país y sin símbolos: si ya trae "+" o empieza
- * con 54 se deja; si no, se toma como celular argentino (se saca el 0 de larga distancia y va 549 adelante).
- * null si no hay celular o es muy corto.
- */
-export function linkWhatsApp(telefono: string | null, mensaje: string): string | null {
-  if (!telefono) return null
-  let digitos = telefono.replace(/\D/g, '')
-  if (digitos.startsWith('00')) digitos = digitos.slice(2)
-  else if (!telefono.trim().startsWith('+') && !digitos.startsWith('54')) {
-    digitos = digitos.replace(/^0+/, '')
-    if (digitos.length < 8) return null
-    digitos = `549${digitos}`
-  }
-  if (digitos.length < 8) return null
-  return `https://wa.me/${digitos}?text=${encodeURIComponent(mensaje)}`
 }
 
 /**

@@ -1,6 +1,7 @@
 import type { Path } from 'react-hook-form'
 import type { z } from 'zod'
 import type { FranjaHoraria } from '../../api/types'
+import { capitalizar } from '../../lib/texto'
 
 /** Mismo tope que ValidadorHorarios.MAX_FRANJAS_POR_DIA del backend. */
 export const MAX_FRANJAS_POR_DIA = 4
@@ -28,8 +29,6 @@ export type SemanaFormulario = { dias: DiaFormulario[] }
 export type UbicacionFranja = { dia: number; franja: number }
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/
-
-export const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
 
 const minutos = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5))
 

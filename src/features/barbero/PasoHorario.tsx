@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useController, useFormContext } from 'react-hook-form'
 import type { FranjaHoraria } from '../../api/types'
+import { AvisoError } from '../../components/compartidos/AvisoError'
 import { Caption, Label, SelectableChip, Spinner, TextField } from '../../components/ui'
-import { AvisoError } from './AvisoError'
+import { sumarDias } from '../../lib/fechasEnZona'
 import { esFecha, huecosDelDia, semanaDe, textoDia, textoDiaRelativo } from './agenda'
 import { useAgenda } from './consultas'
 import type { TurnoManualFormulario } from './esquemas'
-import { sumarDias } from './fechasEnZona'
 import { horariosPosibles } from './turnoManual'
 
 /** Días que se muestran como chips (desde hoy). Para otros, el campo de fecha. */

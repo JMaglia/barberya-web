@@ -1,5 +1,5 @@
 import { esApiError } from '../../api/errors'
-import { Button } from '../../components/ui'
+import { Button } from '../ui'
 import { AvisoError } from './AvisoError'
 
 const MENSAJE_GENERICO = 'No pudimos cargar los datos.'

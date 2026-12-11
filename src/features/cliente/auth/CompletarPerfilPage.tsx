@@ -8,10 +8,10 @@ import { QUERY_KEY_ME } from '../../../auth/AuthContext'
 import { Cargando } from '../../../auth/RequireAuth'
 import { rutaDeVueltaSegura, rutaIngresar } from '../../../auth/rutaDeVuelta'
 import { useAuth } from '../../../auth/useAuth'
+import { AvisoError } from '../../../components/compartidos/AvisoError'
+import { PantallaAcceso } from '../../../components/compartidos/PantallaAcceso'
 import { Button, TextField } from '../../../components/ui'
-import { AvisoError } from '../../barbero/AvisoError'
-import { aplicarErrorApi } from '../../barbero/errores'
-import { PantallaAcceso } from '../../barbero/PantallaAcceso'
+import { aplicarErrorApi } from '../../../lib/errores'
 import { perfilEsquema, type DatosPerfil } from './esquemas'
 
 /**
