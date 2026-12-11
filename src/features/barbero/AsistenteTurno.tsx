@@ -5,7 +5,12 @@ import { useMemo, useState } from 'react'
 import { FormProvider, useForm, useFormContext, useWatch, type FieldPath } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { esApiError } from '../../api/errors'
-import type { BarberiaResponse, FranjaHoraria, ServicioResponse } from '../../api/types'
+import type {
+  BarberiaResponse,
+  ClienteBusquedaResponse,
+  FranjaHoraria,
+  ServicioResponse,
+} from '../../api/types'
 import { AvisoError } from '../../components/compartidos/AvisoError'
 import { Button, Caption, Card, ICON_PROPS, Steps, TextField, useToast } from '../../components/ui'
 import { aplicarErrorApi } from '../../lib/errores'
@@ -67,13 +72,21 @@ type AsistenteTurnoProps = {
   franjas: FranjaHoraria[]
   /** Día con el que arranca (el que se veía en la agenda), "YYYY-MM-DD". */
   diaInicial: string
+  /** Ficha ya elegida (al reservar desde la ficha del cliente). */
+  clienteInicial?: ClienteBusquedaResponse | null
 }
 
 /**
  * Cargar turno (B5c) o "Llegó sin turno" (B6b), en pasos: cliente, servicio, día y horario (solo al cargar) y
  * notas. Al guardar vuelve a la agenda en el día del turno; las advertencias del backend van en un aviso.
  */
-export function AsistenteTurno({ modo, barberia, franjas, diaInicial }: AsistenteTurnoProps) {
+export function AsistenteTurno({
+  modo,
+  barberia,
+  franjas,
+  diaInicial,
+  clienteInicial = null,
+}: AsistenteTurnoProps) {
   const zona = barberia.zonaHoraria
   const pasos = PASOS[modo]
   const [indice, setIndice] = useState(0)
@@ -90,7 +103,7 @@ export function AsistenteTurno({ modo, barberia, franjas, diaInicial }: Asistent
   const form = useForm<TurnoManualFormulario, unknown, TurnoManualValidado>({
     resolver: zodResolver(esquema),
     defaultValues: {
-      cliente: null,
+      cliente: clienteInicial,
       clienteNuevo: null,
       servicioId: null,
       dia: diaInicial,

@@ -4,7 +4,8 @@ import { Spinner } from '../../components/ui'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { esFecha } from './agenda'
 import { AsistenteTurno, type ModoTurno } from './AsistenteTurno'
-import { useBarberia, useHorarios } from './consultas'
+import { idDeRuta } from './clientes'
+import { useBarberia, useFichaCliente, useHorarios } from './consultas'
 import { PantallaPanel } from './PantallaPanel'
 
 const TEXTOS: Record<ModoTurno, { titulo: string; bajada: string }> = {
@@ -12,22 +13,30 @@ const TEXTOS: Record<ModoTurno, { titulo: string; bajada: string }> = {
   sinTurno: { titulo: 'Llegó sin turno', bajada: 'Anotá a quien estás atendiendo ahora' },
 }
 
-/** Encabezado y datos de la barbería de "Cargar turno" y "Llegó sin turno". `?dia` es el día de la agenda. */
+/**
+ * Encabezado y datos de la barbería de "Cargar turno" y "Llegó sin turno". `?dia` es el día de la agenda; `?cliente`,
+ * la ficha ya elegida (desde "Reservar turno" de la ficha). Si esa ficha no carga, se elige el cliente como siempre.
+ */
 export function PantallaTurnoManual({ modo }: { modo: ModoTurno }) {
   const barberia = useBarberia()
   // Mis horarios solo sirven para los chips: si no llegan, queda "Otra hora".
   const horarios = useHorarios()
   const [params] = useSearchParams()
   const parametroDia = params.get('dia')
+  const clienteId = idDeRuta(params.get('cliente'))
+  const ficha = useFichaCliente(clienteId)
   const { titulo, bajada } = TEXTOS[modo]
 
+  const volverA =
+    clienteId !== null
+      ? `/panel/clientes/${clienteId}`
+      : esFecha(parametroDia)
+        ? `/panel/agenda?dia=${parametroDia}`
+        : '/panel/agenda'
+
   return (
-    <PantallaPanel
-      titulo={titulo}
-      bajada={bajada}
-      volverA={esFecha(parametroDia) ? `/panel/agenda?dia=${parametroDia}` : '/panel/agenda'}
-    >
-      {barberia.isPending ? (
+    <PantallaPanel titulo={titulo} bajada={bajada} volverA={volverA}>
+      {barberia.isPending || (clienteId !== null && ficha.isPending) ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />
         </div>
@@ -40,6 +49,9 @@ export function PantallaTurnoManual({ modo }: { modo: ModoTurno }) {
           franjas={horarios.data ?? []}
           diaInicial={
             esFecha(parametroDia) ? parametroDia : partesEnZona(new Date(), barberia.data.zonaHoraria).fecha
+          }
+          clienteInicial={
+            ficha.data ? { id: ficha.data.id, nombre: ficha.data.nombre, telefono: ficha.data.telefono } : null
           }
         />
       )}

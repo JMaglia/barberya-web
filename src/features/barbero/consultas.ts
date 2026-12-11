@@ -1,12 +1,22 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import type {
   ActualizarBarberiaRequest,
+  ActualizarClienteRequest,
   ActualizarServicioRequest,
   BarberiaResponse,
   CargarTurnoRequest,
   CrearBloqueoRequest,
+  CrearClienteRequest,
   CrearServicioRequest,
+  FichaClienteResponse,
   FranjaHoraria,
+  PaginaResponse,
 } from '../../api/types'
 import { barberoApi } from './api'
 
@@ -157,6 +167,88 @@ export function useBuscarClientes(q: string) {
     queryFn: () => barberoApi.buscarClientes(q),
     enabled: q.length >= BUSQUEDA_MIN,
     placeholderData: keepPreviousData,
+  })
+}
+
+/** Número de la página que sigue, o undefined si era la última. */
+const paginaSiguiente = (ultima: PaginaResponse<unknown>) =>
+  ultima.pagina + 1 < ultima.totalPaginas ? ultima.pagina + 1 : undefined
+
+/** Listado de fichas por nombre, de a páginas ("Ver más"). Con `activos` false, las dadas de baja. */
+export function useClientes(activos: boolean) {
+  return useInfiniteQuery({
+    queryKey: [...CLAVES.clientes, 'lista', activos],
+    queryFn: ({ pageParam }) => barberoApi.listarClientes(activos, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: paginaSiguiente,
+  })
+}
+
+const claveFicha = (id: number) => [...CLAVES.clientes, 'ficha', id] as const
+
+/** La ficha de un cliente con su resumen. 404 si no existe o es de otra barbería. */
+export function useFichaCliente(id: number | null) {
+  return useQuery({
+    queryKey: claveFicha(id ?? 0),
+    queryFn: () => barberoApi.obtenerCliente(id ?? 0),
+    enabled: id !== null,
+  })
+}
+
+/** Turnos de la ficha (todos los estados), del más nuevo al más viejo, de a páginas. */
+export function useHistorialCliente(id: number) {
+  return useInfiniteQuery({
+    queryKey: [...CLAVES.clientes, 'historial', id],
+    queryFn: ({ pageParam }) => barberoApi.historialCliente(id, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: paginaSiguiente,
+  })
+}
+
+/**
+ * Después de cambiar una ficha: deja la respuesta en la caché y relee todo lo de clientes (lista, búsqueda, ficha e
+ * historial), sin esperar.
+ */
+function useFichaGuardada() {
+  const queryClient = useQueryClient()
+  return (ficha?: FichaClienteResponse) => {
+    if (ficha) queryClient.setQueryData(claveFicha(ficha.id), ficha)
+    void queryClient.invalidateQueries({ queryKey: CLAVES.clientes })
+  }
+}
+
+export function useCrearCliente() {
+  const guardada = useFichaGuardada()
+  return useMutation({
+    mutationFn: (datos: CrearClienteRequest) => barberoApi.crearCliente(datos),
+    onSuccess: guardada,
+  })
+}
+
+/** PATCH de la ficha (datos o notas). */
+export function useActualizarCliente() {
+  const guardada = useFichaGuardada()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: ActualizarClienteRequest }) =>
+      barberoApi.actualizarCliente(id, datos),
+    onSuccess: guardada,
+  })
+}
+
+/** Baja lógica de la ficha. */
+export function useDarDeBajaCliente() {
+  const guardada = useFichaGuardada()
+  return useMutation({
+    mutationFn: (id: number) => barberoApi.darDeBajaCliente(id),
+    onSuccess: () => guardada(),
+  })
+}
+
+export function useReactivarCliente() {
+  const guardada = useFichaGuardada()
+  return useMutation({
+    mutationFn: (id: number) => barberoApi.reactivarCliente(id),
+    onSuccess: guardada,
   })
 }
 

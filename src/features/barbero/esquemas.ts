@@ -138,6 +138,27 @@ export const clienteNuevoEsquema = z.object({
     .refine((mail) => mail === '' || z.email().safeParse(mail).success, 'El mail no es válido'),
 })
 
+export const NOTAS_CLIENTE_MAX = 1000
+
+const notasClienteCampo = z
+  .string()
+  .trim()
+  .max(NOTAS_CLIENTE_MAX, `Las notas pueden tener hasta ${NOTAS_CLIENTE_MAX} caracteres`)
+
+/**
+ * Ficha de cliente (alta y edición desde Clientes): los mismos campos y mensajes que B7, más las notas
+ * (CrearClienteRequest / ActualizarClienteRequest). El celular es obligatorio, como en B7.
+ */
+export const clienteEsquema = clienteNuevoEsquema.extend({ notas: notasClienteCampo })
+
+export type ClienteFormulario = z.input<typeof clienteEsquema>
+export type ClienteValidado = z.output<typeof clienteEsquema>
+
+/** Notas de la ficha (B9). */
+export const notasClienteEsquema = z.object({ notas: notasClienteCampo })
+
+export type NotasClienteFormulario = z.input<typeof notasClienteEsquema>
+
 export const NOTAS_TURNO_MAX = 500
 
 /** Ficha elegida en la búsqueda (ClienteBusquedaResponse). */

@@ -327,3 +327,73 @@ export interface ClienteBusquedaResponse {
   nombre: string
   telefono: string | null
 }
+
+// Fichas de clientes del barbero (cliente/dto y comun/dto/PaginaResponse del backend).
+
+/** Una página de un listado. `pagina` empieza en 0 (los query params siguen siendo `page` y `size`). */
+export interface PaginaResponse<T> {
+  contenido: T[]
+  pagina: number
+  tamanio: number
+  totalElementos: number
+  totalPaginas: number
+}
+
+/** GET /api/v1/clientes: una ficha del listado (por nombre). `ultimaVisita`: inicio del último COMPLETADO. */
+export interface ClienteListadoResponse {
+  id: number
+  nombre: string
+  telefono: string | null
+  tieneCuenta: boolean
+  turnosCompletados: number
+  ultimaVisita: string | null
+}
+
+/** Resumen de los turnos de la ficha: `totalGastado` y `ultimaVisita` cuentan solo los COMPLETADO. */
+export interface ResumenFicha {
+  turnosCompletados: number
+  ausencias: number
+  cancelados: number
+  totalGastado: number
+  ultimaVisita: string | null
+}
+
+/** GET /api/v1/clientes/{id}: la ficha vista por el barbero. Fechas con el offset de la barbería. */
+export interface FichaClienteResponse {
+  id: number
+  nombre: string
+  telefono: string | null
+  email: string | null
+  notas: string | null
+  activo: boolean
+  tieneCuenta: boolean
+  creadoEn: string
+  resumen: ResumenFicha
+}
+
+/** GET /api/v1/clientes/{id}/turnos: un turno del historial (todos los estados, del más nuevo al más viejo). */
+export interface TurnoHistorialResponse {
+  id: number
+  inicio: string
+  fin: string
+  estado: EstadoTurno
+  precio: number
+  servicio: ServicioTurno
+  canceladoPor: CanceladoPor | null
+}
+
+/** POST /api/v1/clientes (201): ficha cargada a mano, sin cuenta. Solo el nombre es obligatorio. */
+export interface CrearClienteRequest {
+  nombre: string
+  telefono?: string
+  email?: string
+  notas?: string
+}
+
+/** PATCH /api/v1/clientes/{id}: un campo ausente no cambia; un opcional vacío ("") se borra. */
+export interface ActualizarClienteRequest {
+  nombre?: string
+  telefono?: string
+  email?: string
+  notas?: string
+}
