@@ -1,11 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   agruparPorMomento,
   etiquetaDia,
+  etiquetaRelativa,
   horaCorta,
+  partesDelTurno,
   textoDia,
   textoDiaYHora,
   textoFechaLarga,
+  textoTurno,
+  textoTurnoLargo,
   zonaDe,
 } from './fechas'
 
@@ -48,5 +52,49 @@ describe('fechas de la reserva', () => {
       },
       { momento: 'noche', titulo: 'Noche', horarios: [{ instante: horarios[2], hora: '19:00' }] },
     ])
+  })
+})
+
+describe('fechas de un turno (con el offset de la barbería)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.useRealTimers()
+  })
+
+  it('lee fecha, hora y offset del propio string', () => {
+    expect(partesDelTurno('2026-12-17T17:00:00-03:00')).toEqual({
+      fecha: '2026-12-17',
+      hora: '17:00',
+      offsetMin: -180,
+    })
+    expect(textoTurno('2026-12-17T17:00:00-03:00')).toBe('Jueves 17 · 17:00')
+    expect(textoTurnoLargo('2026-12-17T17:00:00-03:00')).toBe('Jueves 17 de diciembre · 17:00')
+  })
+
+  it('si llega en UTC, usa Buenos Aires', () => {
+    expect(partesDelTurno('2026-12-17T20:00:00Z')).toEqual({
+      fecha: '2026-12-17',
+      hora: '17:00',
+      offsetMin: -180,
+    })
+  })
+
+  it('"Hoy" y "Mañana" en la hora de la barbería', () => {
+    const ahora = new Date('2026-12-10T12:00:00Z') // jueves 10, 9:00 en Buenos Aires
+    expect(etiquetaRelativa('2026-12-10T20:00:00-03:00', ahora)).toBe('Hoy')
+    expect(etiquetaRelativa('2026-12-11T09:00:00-03:00', ahora)).toBe('Mañana')
+    expect(etiquetaRelativa('2026-12-12T09:00:00-03:00', ahora)).toBeNull()
+  })
+
+  it('no depende de la zona del navegador', () => {
+    vi.stubEnv('TZ', 'Asia/Tokyo')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // Jueves 10 a las 23:30 en Buenos Aires = viernes 11 a las 11:30 en Tokio.
+    vi.setSystemTime(new Date('2026-12-11T02:30:00Z'))
+    expect(new Date().getDate()).toBe(11)
+
+    expect(etiquetaRelativa('2026-12-10T23:45:00-03:00')).toBe('Hoy')
+    expect(etiquetaRelativa('2026-12-11T10:00:00-03:00')).toBe('Mañana')
+    expect(textoTurno('2026-12-11T10:00:00-03:00')).toBe('Viernes 11 · 10:00')
   })
 })

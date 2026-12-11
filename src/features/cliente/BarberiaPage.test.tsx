@@ -61,7 +61,7 @@ describe('BarberiaPage', () => {
       expect.stringContaining('google.com/maps/search/?api=1&query=Av.%20Corrientes'),
     )
     expect(await screen.findByText('Abierto · cierra 20 h')).toBeInTheDocument()
-    expect(await screen.findByText(/Corte desde \$\s*8\.000/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Desde \$\s*8\.000$/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sacar turno' })).toHaveAttribute(
       'href',
       '/barberia-lucas/reservar',
@@ -73,7 +73,7 @@ describe('BarberiaPage', () => {
     backend({ direccion: null }, [])
     renderizar()
 
-    await screen.findByText(/Corte desde/)
+    await screen.findByText(/^Desde /)
     expect(screen.queryByRole('link', { name: 'Cómo llegar' })).not.toBeInTheDocument()
     expect(screen.queryByText(/Abierto|Cerrado/)).not.toBeInTheDocument()
   })

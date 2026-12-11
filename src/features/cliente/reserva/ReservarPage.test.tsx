@@ -123,6 +123,16 @@ describe('ReservarPage', () => {
       expect(await screen.findByRole('heading', { name: '¿Qué te hacés?' })).toBeInTheDocument()
     })
 
+    it('"Repetir turno" con un servicio que ya no está activo cae al paso 1 sin romper', async () => {
+      // El back solo lista los activos: el 5 (dado de baja) no viene, aunque esté con día y hora en la URL.
+      const fetchMock = backend()
+      renderizar('/barberia-lucas/reservar?servicio=5&dia=2026-12-11&hora=17%3A00')
+
+      expect(await screen.findByRole('heading', { name: '¿Qué te hacés?' })).toBeInTheDocument()
+      expect(screen.getByRole('radio', { name: /Corte y barba/ })).toBeInTheDocument()
+      expect(pedidosDeDisponibilidad(fetchMock)).toHaveLength(0)
+    })
+
     it('404 del slug: "No encontramos esa barbería"', async () => {
       simularFetch(() => problema(404, { detail: 'No encontramos esa barbería' }))
       renderizar('/no-existe/reservar')
@@ -168,6 +178,23 @@ describe('ReservarPage', () => {
       expect(screen.getByText('Viernes 11 · 17:00')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '17:00' })).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getByRole('button', { name: 'Confirmar turno' })).toBeEnabled()
+    })
+
+    it('la tira de días hace scroll hasta el día elegido (también el de la URL)', async () => {
+      const scroll = vi.fn()
+      Element.prototype.scrollIntoView = scroll
+      backend()
+      renderizar('/barberia-lucas/reservar?servicio=3&dia=2026-12-12')
+
+      const sabado = await screen.findByRole('button', { name: 'Sábado 12' })
+      await waitFor(() => expect(scroll).toHaveBeenCalled())
+      expect(scroll.mock.contexts.at(-1)).toBe(sabado)
+      expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest', inline: 'center' })
+
+      await userEvent.click(screen.getByRole('button', { name: 'Viernes 11' }))
+      await waitFor(() =>
+        expect(scroll.mock.contexts.at(-1)).toBe(screen.getByRole('button', { name: 'Viernes 11' })),
+      )
     })
 
     it('cambiar de día borra la hora elegida', async () => {
@@ -261,7 +288,11 @@ describe('ReservarPage', () => {
 
     it.each([
       ['TOPE_TURNOS', problema(409, { codigo: 'TOPE_TURNOS' }), MENSAJE_TOPE_TURNOS],
-      ['barbería propia', problema(400, { title: 'Reserva no permitida' }), MENSAJE_BARBERIA_PROPIA],
+      [
+        'barbería propia',
+        problema(400, { title: 'Reserva no permitida', codigo: 'RESERVA_EN_BARBERIA_PROPIA' }),
+        MENSAJE_BARBERIA_PROPIA,
+      ],
       ['reserva en curso', problema(409, { title: 'Reserva en curso' }), MENSAJE_RESERVA_EN_CURSO],
       [
         'RESERVAS_SUSPENDIDAS',

@@ -1,4 +1,3 @@
-import { useMutation } from '@tanstack/react-query'
 import { CalendarPlus, Check, MapPin, SearchX } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
@@ -14,14 +13,16 @@ import {
   EmptyState,
   ICON_PROPS,
   Label,
-  Modal,
-  useToast,
 } from '../../../components/ui'
 import { formatoPrecio } from '../../../lib/formatoPrecio'
-import { clienteApi } from '../api'
-import { useBarberiaPublica, useCancelarTurno, useMisTurnosProximos } from '../consultas'
-import { descargarArchivo, urlComoLlegar } from './enlaces'
-import { textoFechaLarga, zonaDe } from './fechas'
+import { useMisTurnosProximos } from '../consultas'
+import { CLASE_AVISO } from '../turnos/estilos'
+import { sePuedeCancelar } from '../turnos/misTurnos'
+import { ModalCancelarTurno } from '../turnos/ModalCancelarTurno'
+import { useAgregarAlCalendario } from '../turnos/useAgregarAlCalendario'
+import { useAhora } from '../turnos/useAhora'
+import { urlComoLlegar } from './enlaces'
+import { textoTurnoLargo } from './fechas'
 
 /**
  * /:slug/turno/:turnoId — turno recién reservado (diseño C5). Llega con el turno en el state de la navegación;
@@ -62,37 +63,12 @@ export function TurnoConfirmadoPage() {
 }
 
 function Confirmado({ turno }: { turno: TurnoClienteResponse }) {
-  const { toast } = useToast()
   const navigate = useNavigate()
-  const [confirmandoCancelar, setConfirmandoCancelar] = useState(false)
-  const cancelar = useCancelarTurno()
-  const calendario = useMutation({
-    mutationFn: () => clienteApi.calendarioIcs(turno.id),
-    onSuccess: (blob) => descargarArchivo(blob, `turno-${turno.id}.ics`),
-    onError: (error) =>
-      toast({ tipo: 'error', mensaje: esApiError(error) ? error.detail : 'No pudimos bajar el archivo' }),
-  })
-
+  const [aCancelar, setACancelar] = useState<TurnoClienteResponse | null>(null)
+  const calendario = useAgregarAlCalendario()
+  const ahora = useAhora()
   const { barberia } = turno
-  // El turno no trae la zona: sale de los datos públicos de la barbería (casi siempre ya en caché).
-  const zona = zonaDe(useBarberiaPublica(barberia.slug).data)
-  // El momento en que se abrió la pantalla. Si vence el plazo con la pantalla abierta, el backend responde FUERA_DE_PLAZO.
-  const [abiertaEn] = useState(() => Date.now())
-  const cancelable = turno.estado === 'CONFIRMADO' && abiertaEn < Date.parse(turno.cancelableHasta)
-
-  function confirmarCancelacion() {
-    cancelar.mutate(turno.id, {
-      onSuccess: () => {
-        setConfirmandoCancelar(false)
-        toast({ tipo: 'exito', mensaje: 'Cancelaste el turno' })
-        void navigate(`/${barberia.slug}`, { replace: true })
-      },
-      onError: (error) => {
-        setConfirmandoCancelar(false)
-        toast({ tipo: 'error', mensaje: esApiError(error) ? error.detail : 'No pudimos cancelar el turno' })
-      },
-    })
-  }
+  const cancelable = sePuedeCancelar(turno, ahora)
 
   return (
     <AppShell>
@@ -108,7 +84,7 @@ function Confirmado({ turno }: { turno: TurnoClienteResponse }) {
       </div>
 
       <Card className="mt-6 flex flex-col gap-4">
-        <Dato titulo="Cuándo">{textoFechaLarga(turno.inicio, zona)}</Dato>
+        <Dato titulo="Cuándo">{textoTurnoLargo(turno.inicio)}</Dato>
         <Dato titulo="Servicio">
           {turno.servicio.nombre} · {turno.servicio.duracionMin} min
         </Dato>
@@ -120,7 +96,7 @@ function Confirmado({ turno }: { turno: TurnoClienteResponse }) {
       </Card>
       {cancelable && (
         <Caption className="mt-3 text-center">
-          Podés cancelar hasta el {textoFechaLarga(turno.cancelableHasta, zona)}
+          Podés cancelar hasta el {textoTurnoLargo(turno.cancelableHasta)}
         </Caption>
       )}
 
@@ -130,7 +106,7 @@ function Confirmado({ turno }: { turno: TurnoClienteResponse }) {
           fullWidth
           loading={calendario.isPending}
           iconLeft={<CalendarPlus {...ICON_PROPS} aria-hidden />}
-          onClick={() => calendario.mutate()}
+          onClick={() => calendario.mutate(turno.id)}
         >
           Agregar al calendario
         </Button>
@@ -152,32 +128,17 @@ function Confirmado({ turno }: { turno: TurnoClienteResponse }) {
           Volver a la barbería
         </Link>
         {cancelable && (
-          <Button variant="ghost" fullWidth onClick={() => setConfirmandoCancelar(true)}>
+          <Button variant="ghost" fullWidth className={CLASE_AVISO} onClick={() => setACancelar(turno)}>
             Cancelar turno
           </Button>
         )}
       </div>
 
-      <Modal
-        open={confirmandoCancelar}
-        onClose={() => setConfirmandoCancelar(false)}
-        title="¿Cancelar el turno?"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setConfirmandoCancelar(false)}>
-              Volver
-            </Button>
-            <Button loading={cancelar.isPending} onClick={confirmarCancelacion}>
-              Sí, cancelar
-            </Button>
-          </>
-        }
-      >
-        <p className="text-texto-suave">
-          {turno.servicio.nombre}, {textoFechaLarga(turno.inicio, zona)}. El horario queda libre para otra
-          persona.
-        </p>
-      </Modal>
+      <ModalCancelarTurno
+        turno={aCancelar}
+        onClose={() => setACancelar(null)}
+        onCancelado={() => void navigate(`/${barberia.slug}`, { replace: true })}
+      />
     </AppShell>
   )
 }

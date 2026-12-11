@@ -11,7 +11,7 @@ const RESERVADOS = new Set([
   'entrar', 'salir', 'recuperar', 'restablecer', 'verificar', 'google', 'reservar', 'reserva',
   'suscripcion', 'pagos', 'notificaciones', 'legal', 'blog', 'nosotros', 'mis-turnos', 'turnos',
   'barberia', 'barberias', 'servicios', 'ayuda', 'soporte', 'contacto', 'terminos', 'privacidad',
-  'precios', 'planes', 'ingresar', 'completar-perfil',
+  'precios', 'planes', 'ingresar', 'completar-perfil', 'dev', 'mi-cuenta',
 ])
 
 export function esSlugReservado(slug: string): boolean {

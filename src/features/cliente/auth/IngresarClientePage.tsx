@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { authApi } from '../../../api/auth'
@@ -22,6 +22,8 @@ import { useCuentaRegresiva } from './useCuentaRegresiva'
 
 const esquemaMail = z.object({ email: emailCampo })
 type DatosMail = z.infer<typeof esquemaMail>
+
+const normalizarMail = (email: string) => email.trim().toLowerCase()
 
 const MENSAJE_ERROR_GOOGLE = 'No pudimos entrar con Google. Probá de nuevo o usá tu mail.'
 
@@ -46,9 +48,21 @@ export function IngresarClientePage() {
     register,
     handleSubmit,
     setError,
+    clearErrors,
     setFocus,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<DatosMail>({ resolver: zodResolver(esquemaMail), defaultValues: { email: '' } })
+
+  // El límite de pedidos de código del backend es por mail: el 429 bloquea solo ese mail. Con otro, se puede pedir.
+  const [mailBloqueado, setMailBloqueado] = useState<string | null>(null)
+  const mailActual = normalizarMail(useWatch({ control, name: 'email' }) ?? '')
+  const bloqueado = espera.activa && mailBloqueado === mailActual
+
+  // Al cambiar a otro mail, el aviso del 429 ya no corresponde.
+  useEffect(() => {
+    if (mailBloqueado !== null && mailActual !== mailBloqueado) clearErrors('root')
+  }, [mailActual, mailBloqueado, clearErrors])
 
   const ingresar = useCallback(
     async (token: TokenResponse) => {
@@ -79,7 +93,7 @@ export function IngresarClientePage() {
       await authApi.solicitarCodigo({ email })
       setEmailEnviado(email)
     } catch (e) {
-      espera.desdeError(aplicarErrorApi(e, setError, ['email']))
+      if (espera.desdeError(aplicarErrorApi(e, setError, ['email']))) setMailBloqueado(normalizarMail(email))
     }
   }
 
@@ -139,8 +153,8 @@ export function IngresarClientePage() {
               {...register('email')}
             />
             <AvisoError>{errors.root?.message}</AvisoError>
-            <Button type="submit" fullWidth loading={isSubmitting} disabled={espera.activa}>
-              {espera.activa ? `Probá de nuevo en ${espera.texto}` : 'Enviarme un código'}
+            <Button type="submit" fullWidth loading={isSubmitting} disabled={bloqueado}>
+              {bloqueado ? `Probá de nuevo en ${espera.texto}` : 'Enviarme un código'}
             </Button>
           </form>
         </>

@@ -29,7 +29,15 @@ describe('interpretarErrorReserva', () => {
     })
   })
 
-  it('400 "Reserva no permitida" sin código → barbería propia', () => {
+  it('RESERVA_EN_BARBERIA_PROPIA → barbería propia', () => {
+    expect(
+      interpretarErrorReserva(
+        error(400, { title: 'Reserva no permitida', codigo: 'RESERVA_EN_BARBERIA_PROPIA' }),
+      ),
+    ).toEqual({ tipo: 'barberia-propia', mensaje: MENSAJE_BARBERIA_PROPIA })
+  })
+
+  it('compatibilidad: 400 "Reserva no permitida" sin código → barbería propia', () => {
     expect(interpretarErrorReserva(error(400, { title: 'Reserva no permitida' }))).toEqual({
       tipo: 'barberia-propia',
       mensaje: MENSAJE_BARBERIA_PROPIA,

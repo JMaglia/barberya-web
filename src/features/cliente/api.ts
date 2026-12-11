@@ -35,9 +35,14 @@ export const clienteApi = {
   reservar: (slug: string, datos: ReservarTurnoRequest) =>
     api.post<TurnoClienteResponse>(`/api/v1/barberias/${encodeURIComponent(slug)}/turnos`, datos),
 
-  /** Turnos confirmados desde ahora, el más cercano primero. */
-  misTurnosProximos: () =>
-    api.get<PaginaResponse<MiTurnoResponse>>('/api/v1/mis-turnos?alcance=proximos&page=0&size=50'),
+  /**
+   * Turnos del cliente. `proximos`: confirmados desde ahora, el más cercano primero. `pasados`: el resto
+   * (completados, cancelados y ausentes), el más nuevo primero. `size` hasta 50.
+   */
+  misTurnos: (alcance: 'proximos' | 'pasados', page = 0, size = 50) => {
+    const query = new URLSearchParams({ alcance, page: String(page), size: String(size) })
+    return api.get<PaginaResponse<MiTurnoResponse>>(`/api/v1/mis-turnos?${query.toString()}`)
+  },
 
   /** Archivo .ics del turno. Pide token: un link directo no sirve. */
   calendarioIcs: (id: number) => api.blob(`/api/v1/mis-turnos/${id}/calendario.ics`),

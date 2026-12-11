@@ -21,7 +21,8 @@ export function RaizLayout() {
         </Link>
         <Link to="/mis-turnos">Mis turnos</Link>
         {rol === 'DUENO' && <Link to="/panel">Panel</Link>}
-        <Link to="/entrar" className="ml-auto">
+        {/* El cliente (sin rol) ve su cuenta; el barbero, la pantalla de sesión. */}
+        <Link to={autenticado && rol === null ? '/mi-cuenta' : '/entrar'} className="ml-auto">
           {autenticado ? 'Mi sesión' : 'Entrar'}
         </Link>
       </nav>
