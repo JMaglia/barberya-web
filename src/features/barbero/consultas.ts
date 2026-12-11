@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   ActualizarBarberiaRequest,
   ActualizarServicioRequest,
   BarberiaResponse,
+  CargarTurnoRequest,
   CrearBloqueoRequest,
   CrearServicioRequest,
   FranjaHoraria,
@@ -22,7 +23,12 @@ export const CLAVES = {
   agenda: ['agenda'] as const,
   /** Prefijo de las estadísticas: cambian al completar, marcar ausente, revertir o cancelar un turno. */
   estadisticas: ['estadisticas'] as const,
+  /** Prefijo de las fichas de clientes (lista, búsqueda, ficha): cambian al cargar un turno con cliente nuevo. */
+  clientes: ['clientes'] as const,
 }
+
+/** Desde cuántos caracteres busca el backend (`q` más corto es 400). */
+export const BUSQUEDA_MIN = 2
 
 /** Datos y reglas de la barbería del barbero logueado. */
 export function useBarberia() {
@@ -138,6 +144,35 @@ export function useAgenda(desde: string, hasta: string, incluirCancelados: boole
   return useQuery({
     queryKey: [...CLAVES.agenda, desde, hasta, incluirCancelados],
     queryFn: () => barberoApi.verAgenda(desde, hasta, incluirCancelados),
+  })
+}
+
+/**
+ * Fichas por nombre o teléfono. `q` ya viene recortado y con debounce; con menos de 2 caracteres no pide nada.
+ * Mientras llega la búsqueda nueva, sigue mostrando la anterior.
+ */
+export function useBuscarClientes(q: string) {
+  return useQuery({
+    queryKey: [...CLAVES.clientes, 'buscar', q],
+    queryFn: () => barberoApi.buscarClientes(q),
+    enabled: q.length >= BUSQUEDA_MIN,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Carga un turno a mano: al terminar, la agenda, las estadísticas y los clientes ya están invalidados. */
+export function useCargarTurno() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (datos: CargarTurnoRequest) => barberoApi.cargarTurno(datos),
+    onSuccess: () => {
+      // Sin await: la pantalla vuelve a la agenda, que ya se encarga de releer.
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: CLAVES.agenda }),
+        queryClient.invalidateQueries({ queryKey: CLAVES.estadisticas }),
+        queryClient.invalidateQueries({ queryKey: CLAVES.clientes }),
+      ])
+    },
   })
 }
 

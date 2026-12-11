@@ -125,6 +125,66 @@ export const semanaEsquema = z
   .superRefine(validarSemana)
 
 /**
+ * Cliente nuevo al cargar un turno (B7): mismos mensajes que ClienteNuevoRequest. El backend acepta el celular vacío,
+ * pero acá es obligatorio (sin él no hay WhatsApp ni se vincula después con la cuenta).
+ */
+export const clienteNuevoEsquema = z.object({
+  nombre: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el nombre del cliente')
+    .max(80, 'El nombre puede tener hasta 80 caracteres'),
+  telefono: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el celular del cliente')
+    .regex(TELEFONO_FORMATO, 'El celular no es válido'),
+  email: z
+    .string()
+    .trim()
+    .max(255, 'El mail puede tener hasta 255 caracteres')
+    .refine((mail) => mail === '' || z.email().safeParse(mail).success, 'El mail no es válido'),
+})
+
+export const NOTAS_TURNO_MAX = 500
+
+/** Ficha elegida en la búsqueda (ClienteBusquedaResponse). */
+const clienteElegido = z.object({ id: z.number(), nombre: z.string(), telefono: z.string().nullable() })
+
+/**
+ * Turno cargado a mano. `cliente` (ficha existente) y `clienteNuevo` van exactamente uno, como pide
+ * CargarTurnoRequest (el error queda en `cliente`, igual que `errores.cliente` del backend). En "Llegó sin turno"
+ * (`sinTurno`) no se elige día ni horario: el inicio es ahora.
+ */
+export function turnoManualEsquema(modo: 'cargar' | 'sinTurno') {
+  return z
+    .object({
+      cliente: clienteElegido.nullable(),
+      clienteNuevo: clienteNuevoEsquema.nullable(),
+      servicioId: z.number().nullable(),
+      dia: z.string(),
+      hora: z.string(),
+      notas: z.string().max(NOTAS_TURNO_MAX, `Las notas pueden tener hasta ${NOTAS_TURNO_MAX} caracteres`),
+    })
+    .superRefine((datos, ctx) => {
+      const error = (campo: 'cliente' | 'servicioId' | 'hora', message: string) =>
+        ctx.addIssue({ code: 'custom', message, path: [campo] })
+      if ((datos.cliente === null) === (datos.clienteNuevo === null))
+        error('cliente', 'Elegí un cliente o cargá uno nuevo')
+      if (datos.servicioId === null) error('servicioId', 'Elegí un servicio')
+      if (modo === 'cargar' && !(/^\d{2}:\d{2}$/.test(datos.hora) && esFechaValida(datos.dia)))
+        error('hora', 'Elegí un horario')
+    })
+}
+
+const esFechaValida = (fecha: string) => /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+
+/** Lo que maneja el formulario. */
+export type TurnoManualFormulario = z.input<ReturnType<typeof turnoManualEsquema>>
+/** Lo que sale validado (textos recortados). */
+export type TurnoManualValidado = z.output<ReturnType<typeof turnoManualEsquema>>
+
+/**
  * Bloqueo de agenda, con fechas en la zona de la barbería. Mismas reglas y mensajes que CrearBloqueoRequest y
  * BloqueoService. `ahora` se puede fijar en los tests.
  */

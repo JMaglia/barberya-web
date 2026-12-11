@@ -1,5 +1,15 @@
 // Datos y backend simulado para los tests de la agenda (AgendaPage y DetalleTurno). Solo se importa desde tests.
-import type { AgendaResponse, DiaAgenda, FranjaHoraria, TurnoAgendaResponse } from '../../api/types'
+import type {
+  AdvertenciaTurno,
+  AgendaResponse,
+  CargarTurnoRequest,
+  ClienteBusquedaResponse,
+  DiaAgenda,
+  FranjaHoraria,
+  ServicioResponse,
+  TurnoAgendaResponse,
+  TurnoCargadoResponse,
+} from '../../api/types'
 import { barberiaDePrueba, json, simularFetch } from '../../test/renderConRutas'
 import { sumarDias } from './fechasEnZona'
 
@@ -51,24 +61,68 @@ export const bloqueoTramite = {
 
 type Responder = (id: number, accion: string) => Response
 
+/** Corte (30 min) y Barba (45 min) activos; Color pausado. */
+export const serviciosDePrueba: ServicioResponse[] = [
+  { id: 1, nombre: 'Corte', descripcion: null, duracionMin: 30, precio: 8000, activo: true },
+  { id: 2, nombre: 'Barba', descripcion: null, duracionMin: 45, precio: 5000, activo: true },
+  { id: 3, nombre: 'Color', descripcion: null, duracionMin: 90, precio: 20000, activo: false },
+]
+
+export const clientesDePrueba: ClienteBusquedaResponse[] = [
+  { id: 21, nombre: 'Juan Pérez', telefono: '11 5555-5555' },
+  { id: 22, nombre: 'Juana Ruiz', telefono: null },
+]
+
+/** Lo que responde el backend al cargar: el turno del body con el servicio Corte y sin advertencias. */
+export function turnoCargado(body: CargarTurnoRequest, advertencias: AdvertenciaTurno[] = []) {
+  const inicio = new Date(body.inicio)
+  const respuesta: TurnoCargadoResponse = {
+    turno: {
+      id: 99,
+      inicio: body.inicio,
+      fin: new Date(inicio.getTime() + 30 * 60000).toISOString(),
+      estado: 'CONFIRMADO',
+      precio: 8000,
+      servicio: { nombre: 'Corte', duracionMin: 30 },
+      cliente: { nombre: 'Juan Pérez', telefono: null },
+      canceladoPor: null,
+    },
+    advertencias,
+  }
+  return json(201, respuesta)
+}
+
 /**
- * Backend de la agenda: barbería, horarios, la agenda del rango pedido (con `turnos` el jueves 10) y los POST de
- * cambio de estado. `turnos` es mutable: un test puede cambiar el estado para la relectura.
+ * Backend de la agenda: barbería, horarios, servicios, la agenda del rango pedido (con `turnos` el jueves 10), los
+ * POST de cambio de estado, la búsqueda de clientes y la carga de turnos. `turnos` es mutable: un test puede
+ * cambiar el estado para la relectura.
  */
 export function simularAgenda({
   turnos = [turnoJuan(), turnoAna(), turnoPedro()],
   bloqueos = [bloqueoTramite],
   accion = () => json(200, {}),
   agenda,
+  buscar = (q) =>
+    json(
+      200,
+      clientesDePrueba.filter((c) => c.nombre.toLowerCase().includes(q.toLowerCase())),
+    ),
+  cargar = (body) => turnoCargado(body),
 }: {
   turnos?: TurnoAgendaResponse[]
   bloqueos?: DiaAgenda['bloqueos']
   accion?: Responder
   agenda?: () => Response | undefined
+  buscar?: (q: string) => Response
+  cargar?: (body: CargarTurnoRequest) => Response
 } = {}) {
-  return simularFetch((url, metodo) => {
+  return simularFetch((url, metodo, body) => {
     if (url.endsWith('/api/v1/barberia')) return json(200, barberiaDePrueba)
     if (url.endsWith('/api/v1/horarios')) return json(200, franjasDePrueba)
+    if (url.includes('/api/v1/servicios')) return json(200, serviciosDePrueba)
+    const busqueda = /\/api\/v1\/clientes\/buscar\?q=(.*)$/.exec(url)
+    if (busqueda) return buscar(decodeURIComponent(busqueda[1]))
+    if (url.endsWith('/api/v1/turnos') && metodo === 'POST') return cargar(body as CargarTurnoRequest)
     const post = /\/api\/v1\/turnos\/(\d+)\/(\w+)$/.exec(url)
     if (post && metodo === 'POST') return accion(Number(post[1]), post[2])
     const consulta = /\/api\/v1\/agenda\?desde=([\d-]+)&hasta=([\d-]+)/.exec(url)
@@ -86,6 +140,21 @@ export function simularAgenda({
     }
     return json(404)
   })
+}
+
+/** Términos buscados en GET /api/v1/clientes/buscar. */
+export function pedidosBuscar(fetchMock: ReturnType<typeof simularFetch>) {
+  return fetchMock.mock.calls
+    .map(([input]) => /\/api\/v1\/clientes\/buscar\?q=(.*)$/.exec(String(input))?.[1])
+    .filter((q): q is string => q !== undefined)
+    .map(decodeURIComponent)
+}
+
+/** Bodies de los POST /api/v1/turnos. */
+export function pedidosCargar(fetchMock: ReturnType<typeof simularFetch>) {
+  return fetchMock.mock.calls
+    .filter(([input, init]) => String(input).endsWith('/api/v1/turnos') && init?.method === 'POST')
+    .map(([, init]) => JSON.parse(String(init?.body)) as CargarTurnoRequest)
 }
 
 /** URLs de los GET a la agenda. */

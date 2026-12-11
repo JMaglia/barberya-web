@@ -5,6 +5,7 @@ import { RequireRol } from '../auth/RequireRol'
 import { AgendaPage } from '../features/barbero/AgendaPage'
 import { BarberiaCreadaPage } from '../features/barbero/BarberiaCreadaPage'
 import { BloqueosPage } from '../features/barbero/BloqueosPage'
+import { CargarTurnoPage } from '../features/barbero/CargarTurnoPage'
 import { ClientesPage } from '../features/barbero/ClientesPage'
 import { CompartirPage } from '../features/barbero/CompartirPage'
 import { ConfiguracionPage } from '../features/barbero/ConfiguracionPage'
@@ -14,6 +15,7 @@ import { EstadisticasPage } from '../features/barbero/EstadisticasPage'
 import { GastosPage } from '../features/barbero/GastosPage'
 import { HorariosPage } from '../features/barbero/HorariosPage'
 import { IngresarPage } from '../features/barbero/IngresarPage'
+import { LlegoSinTurnoPage } from '../features/barbero/LlegoSinTurnoPage'
 import { PanelInicioPage } from '../features/barbero/PanelInicioPage'
 import { PanelLayout } from '../features/barbero/PanelLayout'
 import { PlanPage } from '../features/barbero/PlanPage'
@@ -64,6 +66,8 @@ export const rutas: RouteObject[] = [
             children: [
               { index: true, element: <PanelInicioPage /> },
               { path: 'agenda', element: <AgendaPage /> },
+              { path: 'agenda/nuevo', element: <CargarTurnoPage /> },
+              { path: 'agenda/sin-turno', element: <LlegoSinTurnoPage /> },
               { path: 'clientes', element: <ClientesPage /> },
               { path: 'gastos', element: <GastosPage /> },
               { path: 'estadisticas', element: <EstadisticasPage /> },

@@ -290,3 +290,40 @@ export interface TurnoClienteResponse {
   barberia: { nombre: string; slug: string; direccion: string | null; telefono: string }
   cancelableHasta: string
 }
+
+// Turno cargado a mano por el barbero (turno/dto y cliente/dto del backend).
+
+/** Avisos que no impidieron guardar: no entra en una franja de atención o se pisa con un bloqueo. */
+export type AdvertenciaTurno = 'FUERA_DE_HORARIO' | 'PISA_BLOQUEO'
+
+/** Ficha que crea el barbero al cargar el turno (queda sin cuenta). Teléfono y mail opcionales para el backend. */
+export interface ClienteNuevoRequest {
+  nombre: string
+  telefono?: string
+  email?: string
+}
+
+/**
+ * POST /api/v1/turnos. Va exactamente uno de `clienteId` o `clienteNuevo` (si no, 400 con `errores.cliente`).
+ * `inicio` con offset; puede haber empezado hasta 24 h antes y ser hasta un año adelante (si no, `errores.inicio`).
+ */
+export interface CargarTurnoRequest {
+  servicioId: number
+  inicio: string
+  clienteId?: number
+  clienteNuevo?: ClienteNuevoRequest
+  notas?: string
+}
+
+/** El turno recién cargado y sus advertencias (lista vacía si no hay). */
+export interface TurnoCargadoResponse {
+  turno: TurnoAgendaResponse
+  advertencias: AdvertenciaTurno[]
+}
+
+/** GET /api/v1/clientes/buscar?q (desde 2 caracteres): hasta 10 fichas activas por nombre o teléfono. */
+export interface ClienteBusquedaResponse {
+  id: number
+  nombre: string
+  telefono: string | null
+}

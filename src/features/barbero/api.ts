@@ -7,6 +7,8 @@ import type {
   BarberiaResponse,
   BloqueoCreadoResponse,
   BloqueoResponse,
+  CargarTurnoRequest,
+  ClienteBusquedaResponse,
   CrearBarberiaRequest,
   CrearBloqueoRequest,
   CrearServicioRequest,
@@ -17,6 +19,7 @@ import type {
   RestablecerRequest,
   ServicioResponse,
   TurnoAgendaResponse,
+  TurnoCargadoResponse,
   TurnoClienteResponse,
   UsuarioResponse,
 } from '../../api/types'
@@ -76,4 +79,12 @@ export const barberoApi = {
   revertirTurno: (id: number) => api.post<TurnoAgendaResponse>(`/api/v1/turnos/${id}/revertir`),
   /** Solo un CONFIRMADO que no empezó; no se puede deshacer. 409 NO_CANCELABLE. */
   cancelarTurno: (id: number) => api.post<TurnoClienteResponse>(`/api/v1/turnos/${id}/cancelar`),
+  /**
+   * 201. Turno cargado a mano, sin las reglas del cliente: 409 HORARIO_OCUPADO si pisa otro turno, y 400 con
+   * `errores.inicio` o `errores.cliente`. Lo que no impide guardar vuelve en `advertencias`.
+   */
+  cargarTurno: (datos: CargarTurnoRequest) => api.post<TurnoCargadoResponse>('/api/v1/turnos', datos),
+  /** Hasta 10 fichas activas por nombre o teléfono. `q` de al menos 2 caracteres (si no, 400). */
+  buscarClientes: (q: string) =>
+    api.get<ClienteBusquedaResponse[]>(`/api/v1/clientes/buscar?q=${encodeURIComponent(q)}`),
 }
