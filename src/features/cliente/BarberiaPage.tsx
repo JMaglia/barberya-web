@@ -53,6 +53,7 @@ type DatosProps = {
 
 function Datos({ barberia, servicios, franjas }: DatosProps) {
   const apertura = franjas ? estadoApertura(franjas, new Date(), zonaDe(barberia)) : null
+  // El más barato (no siempre es un corte).
   const desde = servicios?.length ? Math.min(...servicios.map((s) => s.precio)) : null
 
   return (
@@ -80,7 +81,7 @@ function Datos({ barberia, servicios, franjas }: DatosProps) {
           {apertura && (
             <Chip variant={apertura.abierto ? 'disponible' : 'neutro'}>{textoApertura(apertura)}</Chip>
           )}
-          {desde !== null && <Chip>Corte desde {formatoPrecio(desde)}</Chip>}
+          {desde !== null && <Chip>Desde {formatoPrecio(desde)}</Chip>}
         </div>
       )}
     </div>

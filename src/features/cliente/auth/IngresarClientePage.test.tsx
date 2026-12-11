@@ -100,6 +100,36 @@ describe('IngresarClientePage: paso del mail', () => {
     expect(screen.getByRole('button', { name: 'Probá de nuevo en 2:00' })).toBeDisabled()
   })
 
+  it('después de un 429, con otro mail se puede pedir; al volver al mismo mail, se bloquea otra vez', async () => {
+    const fetchMock = simularFetch((_url, _metodo, body) =>
+      (body as { email: string }).email === MAIL ? demasiadosIntentos(120) : json(200, { mensaje: 'ok' }),
+    )
+    const user = userEvent.setup()
+    renderConRutas(<IngresarClientePage />, { ruta: '/ingresar' })
+    const mail = screen.getByLabelText('Mail')
+    await user.type(mail, MAIL)
+    await user.click(screen.getByRole('button', { name: 'Enviarme un código' }))
+    expect(await screen.findByRole('button', { name: 'Probá de nuevo en 2:00' })).toBeDisabled()
+
+    // Otro mail: el límite es por mail, así que se habilita y el aviso del 429 se va.
+    await user.clear(mail)
+    await user.type(mail, 'otro@example.com')
+    expect(screen.getByRole('button', { name: 'Enviarme un código' })).toBeEnabled()
+    expect(screen.queryByText(/Probá de nuevo en 2 minutos/)).not.toBeInTheDocument()
+
+    // El mismo mail (con mayúsculas y espacios): sigue bloqueado mientras corre la espera.
+    await user.clear(mail)
+    await user.type(mail, ` ${MAIL.toUpperCase()} `)
+    expect(screen.getByRole('button', { name: /Probá de nuevo en / })).toBeDisabled()
+
+    // Y con el otro mail, el pedido sale.
+    await user.clear(mail)
+    await user.type(mail, 'otro@example.com')
+    await user.click(screen.getByRole('button', { name: 'Enviarme un código' }))
+    expect(await screen.findByLabelText('Código')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('si ya tenía sesión, va directo a volver', async () => {
     backendOk()
     renderConRutas(<IngresarClientePage />, {

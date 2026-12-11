@@ -174,6 +174,13 @@ type TiraDeDiasProps = {
 }
 
 function TiraDeDias({ dias, elegido, onElegir }: TiraDeDiasProps) {
+  const chipElegido = useRef<HTMLButtonElement>(null)
+
+  // Al cargar o al cambiar de día (también desde la URL), el día elegido queda a la vista en la tira.
+  useEffect(() => {
+    chipElegido.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [elegido])
+
   return (
     <div role="group" aria-label="Días" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
       {dias.map(({ fecha, conLugar }) => {
@@ -181,6 +188,7 @@ function TiraDeDias({ dias, elegido, onElegir }: TiraDeDiasProps) {
         return (
           <SelectableChip
             key={fecha}
+            ref={fecha === elegido ? chipElegido : undefined}
             selected={fecha === elegido}
             disabled={!conLugar}
             aria-label={textoDia(fecha) + (conLugar ? '' : ', sin horarios')}

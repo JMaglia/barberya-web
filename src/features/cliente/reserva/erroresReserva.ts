@@ -37,7 +37,11 @@ export function interpretarErrorReserva(error: unknown): ErrorReserva {
     }
   }
 
-  // ReservaEnBarberiaPropiaException: 400 sin `codigo`, solo con este title. Si el backend le suma un código, cambiar acá.
+  if (error.codigo === 'RESERVA_EN_BARBERIA_PROPIA') {
+    return { tipo: 'barberia-propia', mensaje: MENSAJE_BARBERIA_PROPIA }
+  }
+  // TODO: sacar cuando todos los back desplegados manden RESERVA_EN_BARBERIA_PROPIA. Los anteriores respondían
+  // 400 sin `codigo`, solo con este title.
   if (error.status === 400 && !error.codigo && error.title === 'Reserva no permitida') {
     return { tipo: 'barberia-propia', mensaje: MENSAJE_BARBERIA_PROPIA }
   }

@@ -1,5 +1,5 @@
 // Fechas y horas de la reserva, siempre en la zona de la barbería (nunca la del navegador).
-import { partesEnZona } from '../../../lib/fechasEnZona'
+import { partesEnZona, sumarDias } from '../../../lib/fechasEnZona'
 import { ZONA_POR_DEFECTO } from '../../../lib/zonasHorarias'
 
 /** Zona de la barbería, o Buenos Aires si no vino. */
@@ -49,6 +49,48 @@ export function textoDiaYHora(instante: string, zona: string): string {
 /** "Jueves 23 de diciembre · 17:00" de un instante, en la zona. */
 export function textoFechaLarga(instante: string, zona: string): string {
   const { fecha, hora } = partesEnZona(instante, zona)
+  return `${textoDia(fecha)} de ${MES.format(comoDiaUtc(fecha))} · ${hora}`
+}
+
+// Instantes de un turno. El backend los manda con el offset de la barbería ("2026-12-17T17:00:00-03:00"): la fecha y
+// la hora escritas ya son las de la barbería, sin pedir su zona. Si llegara uno en UTC ("Z"), se usa Buenos Aires.
+const CON_OFFSET = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?([+-])(\d{2}):(\d{2})$/
+const OFFSET_POR_DEFECTO = -180
+
+/** Fecha, hora y offset (en minutos, Argentina: -180) de un instante de un turno, en la hora de la barbería. */
+export function partesDelTurno(iso: string): { fecha: string; hora: string; offsetMin: number } {
+  const m = CON_OFFSET.exec(iso)
+  if (!m) {
+    const { fecha, hora } = partesEnZona(iso, ZONA_POR_DEFECTO)
+    return { fecha, hora, offsetMin: OFFSET_POR_DEFECTO }
+  }
+  const signo = m[3] === '-' ? -1 : 1
+  return { fecha: m[1], hora: m[2], offsetMin: signo * (Number(m[4]) * 60 + Number(m[5])) }
+}
+
+/** "YYYY-MM-DD" de hoy con ese offset (no depende de la zona del navegador). */
+export function hoyConOffset(offsetMin: number, ahora: Date = new Date()): string {
+  return new Date(ahora.getTime() + offsetMin * 60_000).toISOString().slice(0, 10)
+}
+
+/** "Hoy" o "Mañana" si el turno cae en uno de esos días (en la hora de la barbería); si no, null. */
+export function etiquetaRelativa(iso: string, ahora: Date = new Date()): 'Hoy' | 'Mañana' | null {
+  const { fecha, offsetMin } = partesDelTurno(iso)
+  const hoy = hoyConOffset(offsetMin, ahora)
+  if (fecha === hoy) return 'Hoy'
+  if (fecha === sumarDias(hoy, 1)) return 'Mañana'
+  return null
+}
+
+/** "Jueves 17 · 17:00" de un turno. */
+export function textoTurno(iso: string): string {
+  const { fecha, hora } = partesDelTurno(iso)
+  return `${textoDia(fecha)} · ${hora}`
+}
+
+/** "Jueves 17 de diciembre · 17:00" de un turno. */
+export function textoTurnoLargo(iso: string): string {
+  const { fecha, hora } = partesDelTurno(iso)
   return `${textoDia(fecha)} de ${MES.format(comoDiaUtc(fecha))} · ${hora}`
 }
 

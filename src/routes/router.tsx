@@ -30,6 +30,7 @@ import { CompletarPerfilPage } from '../features/cliente/auth/CompletarPerfilPag
 import { IngresarClientePage } from '../features/cliente/auth/IngresarClientePage'
 import { BarberiaPage } from '../features/cliente/BarberiaPage'
 import { InicioPage } from '../features/cliente/InicioPage'
+import { MiCuentaPage } from '../features/cliente/cuenta/MiCuentaPage'
 import { MisTurnosPage } from '../features/cliente/MisTurnosPage'
 import { ReservarPage } from '../features/cliente/reserva/ReservarPage'
 import { TurnoConfirmadoPage } from '../features/cliente/reserva/TurnoConfirmadoPage'
@@ -54,6 +55,7 @@ export const rutas: RouteObject[] = [
         element: <RequireCliente />,
         children: [
           { path: 'mis-turnos', element: <MisTurnosPage /> },
+          { path: 'mi-cuenta', element: <MiCuentaPage /> },
           // Turno recién reservado.
           { path: ':slug/turno/:turnoId', element: <TurnoConfirmadoPage /> },
         ],
