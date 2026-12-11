@@ -227,3 +227,66 @@ export interface BarberiaPublicaResponse {
   reservaMaxDias: number
   reservaMinMinutos: number
 }
+
+// Agenda y turnos del barbero (agenda/dto y turno/dto del backend).
+
+/** Valores de turnos.estado. AUSENTE = "no vino" (libera el horario). */
+export type EstadoTurno = 'CONFIRMADO' | 'COMPLETADO' | 'CANCELADO' | 'AUSENTE'
+
+export type CanceladoPor = 'CLIENTE' | 'BARBERO'
+
+export interface ServicioTurno {
+  nombre: string
+  duracionMin: number
+}
+
+/** `telefono` null si la ficha no lo tiene: sin él no hay botón de WhatsApp. */
+export interface ClienteTurno {
+  nombre: string
+  telefono: string | null
+}
+
+/** Un turno en la agenda. `inicio` y `fin` con el offset de la barbería. `canceladoPor` solo en los cancelados. */
+export interface TurnoAgendaResponse {
+  id: number
+  inicio: string
+  fin: string
+  estado: EstadoTurno
+  precio: number
+  servicio: ServicioTurno
+  cliente: ClienteTurno
+  canceladoPor: CanceladoPor | null
+}
+
+/** Un bloqueo de varios días aparece en cada día que toca, siempre con su inicio y fin completos (con offset). */
+export interface BloqueoDia {
+  id: number
+  inicio: string
+  fin: string
+  motivo: string | null
+}
+
+/** "YYYY-MM-DD" local de la barbería, con sus turnos (ordenados por inicio) y bloqueos. */
+export interface DiaAgenda {
+  fecha: string
+  turnos: TurnoAgendaResponse[]
+  bloqueos: BloqueoDia[]
+}
+
+/** GET /api/v1/agenda?desde&hasta&incluirCancelados: vienen todos los días del rango (hasta 31), aunque estén vacíos. */
+export interface AgendaResponse {
+  zonaHoraria: string
+  dias: DiaAgenda[]
+}
+
+/** POST /api/v1/turnos/{id}/cancelar: el turno visto por el cliente. */
+export interface TurnoClienteResponse {
+  id: number
+  inicio: string
+  fin: string
+  estado: EstadoTurno
+  precio: number
+  servicio: ServicioTurno
+  barberia: { nombre: string; slug: string; direccion: string | null; telefono: string }
+  cancelableHasta: string
+}

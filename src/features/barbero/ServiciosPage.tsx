@@ -116,6 +116,8 @@ function FilaServicio({ servicio, onEditar }: { servicio: ServicioResponse; onEd
       <button
         type="button"
         onClick={onEditar}
+        // Sin esto el nombre sale pegado ("Corte30 min · $ 8.000"): alcanza con el del servicio.
+        aria-label={servicio.nombre}
         className={cx(
           'flex min-h-16 min-w-0 flex-1 flex-col justify-center px-4 py-3 text-left transition hover:bg-neutro-bg',
           'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-texto',

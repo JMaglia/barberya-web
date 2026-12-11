@@ -2,6 +2,7 @@ import { api } from '../../api/client'
 import type {
   ActualizarBarberiaRequest,
   ActualizarServicioRequest,
+  AgendaResponse,
   BarberiaCreadaResponse,
   BarberiaResponse,
   BloqueoCreadoResponse,
@@ -15,6 +16,8 @@ import type {
   RegistroRequest,
   RestablecerRequest,
   ServicioResponse,
+  TurnoAgendaResponse,
+  TurnoClienteResponse,
   UsuarioResponse,
 } from '../../api/types'
 
@@ -60,4 +63,17 @@ export const barberoApi = {
   crearBloqueo: (datos: CrearBloqueoRequest) => api.post<BloqueoCreadoResponse>('/api/v1/bloqueos', datos),
   /** 204. 404 si no existe (o es de otra barbería). */
   borrarBloqueo: (id: number) => api.delete<void>(`/api/v1/bloqueos/${id}`),
+  /** Días locales de la barbería de `desde` a `hasta` ("YYYY-MM-DD", inclusive, hasta 31 días). */
+  verAgenda: (desde: string, hasta: string, incluirCancelados: boolean) =>
+    api.get<AgendaResponse>(
+      `/api/v1/agenda?desde=${desde}&hasta=${hasta}&incluirCancelados=${incluirCancelados}`,
+    ),
+  /** CONFIRMADO y ya empezado → COMPLETADO, con su cobro. 409 ESTADO_INVALIDO o TODAVIA_NO_EMPEZO. */
+  completarTurno: (id: number) => api.post<TurnoAgendaResponse>(`/api/v1/turnos/${id}/completar`),
+  /** CONFIRMADO y ya empezado → AUSENTE (libera el horario). 409 ESTADO_INVALIDO o TODAVIA_NO_EMPEZO. */
+  marcarAusente: (id: number) => api.post<TurnoAgendaResponse>(`/api/v1/turnos/${id}/ausente`),
+  /** COMPLETADO (borra el cobro) o AUSENTE → CONFIRMADO. 409 ESTADO_INVALIDO u HORARIO_OCUPADO. */
+  revertirTurno: (id: number) => api.post<TurnoAgendaResponse>(`/api/v1/turnos/${id}/revertir`),
+  /** Solo un CONFIRMADO que no empezó; no se puede deshacer. 409 NO_CANCELABLE. */
+  cancelarTurno: (id: number) => api.post<TurnoClienteResponse>(`/api/v1/turnos/${id}/cancelar`),
 }

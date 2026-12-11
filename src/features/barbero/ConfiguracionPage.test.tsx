@@ -59,22 +59,23 @@ describe('ConfiguracionPage (Ajustes)', () => {
       'href',
       '/panel/configuracion/datos',
     )
-    expect(screen.getByRole('link', { name: /Mis servicios y precios/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Mis servicios y precios' })).toHaveAttribute(
       'href',
       '/panel/servicios',
     )
-    expect(screen.getByRole('link', { name: /Mis horarios/ })).toHaveAttribute('href', '/panel/horarios')
+    expect(screen.getByRole('link', { name: 'Mis horarios' })).toHaveAttribute('href', '/panel/horarios')
     expect(await screen.findByText('Lun a sáb 10–20')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Bloquear días/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Bloquear días' })).toHaveAttribute(
       'href',
       '/panel/horarios/bloqueos',
     )
-    expect(screen.getByRole('link', { name: /Reglas de reserva/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Reglas de reserva' })).toHaveAttribute(
       'href',
       '/panel/configuracion/reglas',
     )
     expect(screen.getByText('Cancelan hasta 24 h antes')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Plan BarberYA/ })).toHaveAttribute('href', '/panel/plan')
+    expect(screen.getByRole('link', { name: 'Mis gastos' })).toHaveAttribute('href', '/panel/gastos')
+    expect(screen.getByRole('link', { name: 'Plan BarberYA' })).toHaveAttribute('href', '/panel/plan')
     expect(screen.getByText('2 servicios')).toBeInTheDocument()
     expect(urlsPedidas(fetchMock).sort()).toEqual([
       expect.stringMatching(/\/api\/v1\/barberia$/),

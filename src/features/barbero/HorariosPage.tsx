@@ -49,7 +49,7 @@ export function HorariosPage() {
       )}
 
       <Card padding="none">
-        <Link to="/panel/horarios/bloqueos" className={claseFila}>
+        <Link to="/panel/horarios/bloqueos" aria-label="Bloquear días" className={claseFila}>
           <ContenidoFila
             icono={CalendarOff}
             texto="Bloquear días"
