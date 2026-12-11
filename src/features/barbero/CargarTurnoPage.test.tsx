@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { authDuenio, problema, renderConRutas, rutaActual } from '../../test/renderConRutas'
+import { authDuenio, json, problema, renderConRutas, rutaActual } from '../../test/renderConRutas'
 import {
   AHORA,
   pedidosAgenda,
@@ -122,6 +122,47 @@ describe('CargarTurnoPage: cliente', () => {
         },
       ]),
     )
+  })
+
+  it('con ?cliente (desde la ficha) arranca con esa ficha elegida y vuelve a la ficha', async () => {
+    const fetchMock = simularAgenda({
+      ficha: (id) =>
+        json(200, {
+          id,
+          nombre: 'Juan Pérez',
+          telefono: '11 5555-5555',
+          email: null,
+          notas: null,
+          activo: true,
+          tieneCuenta: false,
+          creadoEn: '2025-10-03T10:00:00-03:00',
+          resumen: { turnosCompletados: 0, ausencias: 0, cancelados: 0, totalGastado: 0, ultimaVisita: null },
+        }),
+    })
+    renderizar('/panel/agenda/nuevo?dia=2026-12-10&cliente=21')
+
+    expect(await screen.findByRole('button', { name: 'Cambiar' })).toBeInTheDocument()
+    expect(screen.getByText('Juan Pérez')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Buscar cliente')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver' })).toHaveAttribute('href', '/panel/clientes/21')
+
+    await siguiente()
+    await elegirCorte()
+    await elegirHora()
+    await reservar()
+
+    await waitFor(() =>
+      expect(pedidosCargar(fetchMock)).toEqual([
+        { servicioId: 1, inicio: '2026-12-10T09:00:00-03:00', clienteId: 21 },
+      ]),
+    )
+  })
+
+  it('si la ficha de ?cliente no carga, se elige el cliente como siempre', async () => {
+    simularAgenda()
+    renderizar('/panel/agenda/nuevo?dia=2026-12-10&cliente=99')
+
+    expect(await screen.findByLabelText('Buscar cliente')).toBeInTheDocument()
   })
 })
 

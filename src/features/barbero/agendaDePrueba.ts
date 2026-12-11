@@ -108,6 +108,7 @@ export function simularAgenda({
       clientesDePrueba.filter((c) => c.nombre.toLowerCase().includes(q.toLowerCase())),
     ),
   cargar = (body) => turnoCargado(body),
+  ficha = () => json(404),
 }: {
   turnos?: TurnoAgendaResponse[]
   bloqueos?: DiaAgenda['bloqueos']
@@ -115,6 +116,8 @@ export function simularAgenda({
   agenda?: () => Response | undefined
   buscar?: (q: string) => Response
   cargar?: (body: CargarTurnoRequest) => Response
+  /** GET /api/v1/clientes/{id} (la ficha de "Reservar turno" desde Clientes). */
+  ficha?: (id: number) => Response
 } = {}) {
   return simularFetch((url, metodo, body) => {
     if (url.endsWith('/api/v1/barberia')) return json(200, barberiaDePrueba)
@@ -122,6 +125,8 @@ export function simularAgenda({
     if (url.includes('/api/v1/servicios')) return json(200, serviciosDePrueba)
     const busqueda = /\/api\/v1\/clientes\/buscar\?q=(.*)$/.exec(url)
     if (busqueda) return buscar(decodeURIComponent(busqueda[1]))
+    const unaFicha = /\/api\/v1\/clientes\/(\d+)$/.exec(url)
+    if (unaFicha) return ficha(Number(unaFicha[1]))
     if (url.endsWith('/api/v1/turnos') && metodo === 'POST') return cargar(body as CargarTurnoRequest)
     const post = /\/api\/v1\/turnos\/(\d+)\/(\w+)$/.exec(url)
     if (post && metodo === 'POST') return accion(Number(post[1]), post[2])

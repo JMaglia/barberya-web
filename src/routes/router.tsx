@@ -12,7 +12,9 @@ import { ConfiguracionPage } from '../features/barbero/ConfiguracionPage'
 import { CrearBarberiaPage } from '../features/barbero/CrearBarberiaPage'
 import { DatosBarberiaPage } from '../features/barbero/DatosBarberiaPage'
 import { EstadisticasPage } from '../features/barbero/EstadisticasPage'
+import { FichaClientePage } from '../features/barbero/FichaClientePage'
 import { GastosPage } from '../features/barbero/GastosPage'
+import { HistorialClientePage } from '../features/barbero/HistorialClientePage'
 import { HorariosPage } from '../features/barbero/HorariosPage'
 import { IngresarPage } from '../features/barbero/IngresarPage'
 import { LlegoSinTurnoPage } from '../features/barbero/LlegoSinTurnoPage'
@@ -69,6 +71,8 @@ export const rutas: RouteObject[] = [
               { path: 'agenda/nuevo', element: <CargarTurnoPage /> },
               { path: 'agenda/sin-turno', element: <LlegoSinTurnoPage /> },
               { path: 'clientes', element: <ClientesPage /> },
+              { path: 'clientes/:id', element: <FichaClientePage /> },
+              { path: 'clientes/:id/historial', element: <HistorialClientePage /> },
               { path: 'gastos', element: <GastosPage /> },
               { path: 'estadisticas', element: <EstadisticasPage /> },
               { path: 'configuracion', element: <ConfiguracionPage /> },
