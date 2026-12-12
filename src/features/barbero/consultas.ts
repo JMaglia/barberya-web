@@ -48,6 +48,8 @@ export const CLAVES = {
    * (`'fijos'`) y proveedores (`'proveedores'`, con su historial). Una mutación de cualquiera relee todo.
    */
   gastos: ['gastos'] as const,
+  /** Plan, estado y días restantes de la suscripción (Mi plan, Elegir plan y el aviso de Inicio). */
+  suscripcion: ['suscripcion'] as const,
 }
 
 /** Desde cuántos caracteres busca el backend (`q` más corto es 400). */
@@ -510,4 +512,9 @@ export function useReactivarProveedor() {
     mutationFn: (id: number) => barberoApi.reactivarProveedor(id),
     onSettled: invalidar,
   })
+}
+
+/** Suscripción de la barbería del token: anda aunque esté vencida (no la corta el 402). */
+export function useSuscripcion() {
+  return useQuery({ queryKey: CLAVES.suscripcion, queryFn: barberoApi.obtenerSuscripcion })
 }

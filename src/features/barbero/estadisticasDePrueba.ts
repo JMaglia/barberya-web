@@ -6,6 +6,7 @@ import type {
   EstadisticasMesResponse,
   FijosDelMesResponse,
   GastoResponse,
+  SuscripcionResponse,
   TurnoAgendaResponse,
 } from '../../api/types'
 import { sumarDias } from '../../lib/fechasEnZona'
@@ -197,7 +198,20 @@ type Opciones = {
   meses?: Record<string, EstadisticasMesResponse | (() => Response)>
   gastos?: GastoResponse[]
   fijos?: FijosDelMesResponse
+  /** GET /suscripcion (el aviso de prueba de Inicio). Por defecto, activa: sin aviso. */
+  suscripcion?: () => Response
 }
+
+/** Suscripción de `barberiaDePrueba`: en prueba con 20 días, salvo lo que se pise. */
+export const suscripcionDePrueba = (datos: Partial<SuscripcionResponse> = {}): SuscripcionResponse => ({
+  plan: 'Independiente',
+  precioMensual: 9900,
+  estado: 'PRUEBA',
+  fechaFin: '2026-12-30',
+  diasRestantes: 20,
+  zonaHoraria: 'America/Argentina/Buenos_Aires',
+  ...datos,
+})
 
 /** Backend de Inicio y Estadísticas: barbería, agenda, /estadisticas, gastos y fijos (de diciembre). */
 export function simularEstadisticas({
@@ -206,9 +220,12 @@ export function simularEstadisticas({
   meses = { '2026-12': mesDiciembre(), '2026-11': mesNoviembre(), '2026-10': mesOctubre() },
   gastos = gastosDeDiciembre(),
   fijos = fijosDeDiciembre(),
+  suscripcion = () =>
+    json(200, suscripcionDePrueba({ estado: 'ACTIVA', fechaFin: '2027-01-10', diasRestantes: 31 })),
 }: Opciones = {}) {
   return simularFetch((url) => {
     if (url.endsWith('/api/v1/barberia')) return json(200, barberiaDePrueba)
+    if (url.endsWith('/api/v1/suscripcion')) return suscripcion()
     if (url.endsWith('/api/v1/estadisticas/hoy')) return hoy()
     const mes = /\/api\/v1\/estadisticas\/mes\?anio=(\d+)&mes=(\d+)$/.exec(url)
     if (mes) {

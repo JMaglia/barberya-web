@@ -687,3 +687,20 @@ export interface EstadisticasMesResponse {
   coberturaFijos: CoberturaFijos
   mesAnterior: MesAnteriorEstadistica
 }
+
+/** Estado efectivo de la suscripción: si `fechaFin` ya pasó, el backend dice VENCIDA aunque no la haya marcado. */
+export type EstadoSuscripcion = 'PRUEBA' | 'ACTIVA' | 'VENCIDA' | 'CANCELADA'
+
+/**
+ * GET /api/v1/suscripcion (rol DUENO; anda aunque esté vencida). 404 si la barbería no tiene suscripción.
+ * `fechaFin` es el último día con acceso, ya en la zona de la barbería (null en una ACTIVA sin fecha). `diasRestantes`
+ * es 0 si está vencida, cancelada o sin fecha, y también el último día de prueba (que sigue en PRUEBA).
+ */
+export interface SuscripcionResponse {
+  plan: string
+  precioMensual: number
+  estado: EstadoSuscripcion
+  fechaFin: string | null
+  diasRestantes: number
+  zonaHoraria: string
+}
