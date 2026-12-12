@@ -39,6 +39,7 @@ import type {
   RegistroRequest,
   RestablecerRequest,
   ServicioResponse,
+  SuscripcionResponse,
   TurnoAgendaResponse,
   TurnoCargadoResponse,
   TurnoClienteResponse,
@@ -189,4 +190,6 @@ export const barberoApi = {
   /** Estadísticas de un mes (`mes` de 1 a 12) en la zona de la barbería. */
   estadisticasMes: (anio: number, mes: number) =>
     api.get<EstadisticasMesResponse>(`/api/v1/estadisticas/mes?anio=${anio}&mes=${mes}`),
+  /** Plan y estado de la suscripción. No lo corta el 402: con él se arma la pantalla de vencida. */
+  obtenerSuscripcion: () => api.get<SuscripcionResponse>('/api/v1/suscripcion'),
 }

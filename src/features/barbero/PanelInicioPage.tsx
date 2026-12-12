@@ -17,6 +17,7 @@ import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import { textoFechaLarga } from '../../lib/textoFechas'
 import { semanaDe } from './agenda'
+import { AvisoPrueba } from './AvisoPrueba'
 import { useAgenda, useBarberia, useEstadisticasHoy } from './consultas'
 import { ErrorDeCargaConEspera } from './ErrorDeCargaConEspera'
 import { proximosTurnos, type TurnoQueQueda } from './inicio'
@@ -61,6 +62,7 @@ function ContenidoInicio({ barberia }: { barberia: BarberiaResponse }) {
 
   return (
     <>
+      <AvisoPrueba />
       <header>
         <h1 className="font-titulo text-titulo font-bold">Hoy</h1>
         <p className="text-texto-suave">{textoFechaLarga(hoy)}</p>

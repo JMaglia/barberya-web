@@ -12,6 +12,7 @@ import { CompartirPage } from '../features/barbero/CompartirPage'
 import { ConfiguracionPage } from '../features/barbero/ConfiguracionPage'
 import { CrearBarberiaPage } from '../features/barbero/CrearBarberiaPage'
 import { DatosBarberiaPage } from '../features/barbero/DatosBarberiaPage'
+import { ElegirPlanPage } from '../features/barbero/ElegirPlanPage'
 import { EstadisticasPage } from '../features/barbero/EstadisticasPage'
 import { FichaClientePage } from '../features/barbero/FichaClientePage'
 import { GastosPage } from '../features/barbero/GastosPage'
@@ -95,6 +96,7 @@ export const rutas: RouteObject[] = [
               { path: 'configuracion/proveedores', element: <ProveedoresPage /> },
               { path: 'configuracion/proveedores/:id', element: <HistorialProveedorPage /> },
               { path: 'plan', element: <PlanPage /> },
+              { path: 'plan/elegir', element: <ElegirPlanPage /> },
               { path: 'servicios', element: <ServiciosPage /> },
               { path: 'horarios', element: <HorariosPage /> },
               { path: 'horarios/bloqueos', element: <BloqueosPage /> },

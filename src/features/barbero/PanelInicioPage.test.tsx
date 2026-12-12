@@ -2,7 +2,14 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authDuenio, json, problema, renderConRutas } from '../../test/renderConRutas'
-import { AHORA, HOY, pedidos, simularEstadisticas, turnoEl } from './estadisticasDePrueba'
+import {
+  AHORA,
+  HOY,
+  pedidos,
+  simularEstadisticas,
+  suscripcionDePrueba,
+  turnoEl,
+} from './estadisticasDePrueba'
 import { PanelInicioPage } from './PanelInicioPage'
 
 beforeEach(() => {
@@ -117,5 +124,38 @@ describe('PanelInicioPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Detalle 429')
     await waitFor(() => expect(screen.getByRole('button', { name: /^Probá de nuevo en 0:\d\d$/ })).toBeDisabled())
+  })
+
+  describe('aviso de la prueba', () => {
+    it('con pocos días de prueba avisa arriba de Inicio y lleva al plan', async () => {
+      simularEstadisticas({ suscripcion: () => json(200, suscripcionDePrueba({ diasRestantes: 3 })) })
+      renderizar()
+
+      const aviso = (await screen.findByText('Te quedan 3 días de prueba')).closest('[role="status"]')
+      expect(aviso).not.toBeNull()
+      expect(within(aviso as HTMLElement).getByRole('link', { name: 'Ver plan' })).toHaveAttribute(
+        'href',
+        '/panel/plan',
+      )
+    })
+
+    it('con muchos días de prueba o la suscripción activa no avisa', async () => {
+      simularEstadisticas({ suscripcion: () => json(200, suscripcionDePrueba({ diasRestantes: 20 })) })
+      renderizar()
+
+      await screen.findByRole('link', { name: /^Ingresos del día/ })
+      expect(screen.queryByText(/días de prueba/)).not.toBeInTheDocument()
+    })
+
+    it('si falla la consulta de la suscripción, Inicio se ve igual y sin aviso', async () => {
+      simularEstadisticas({ suscripcion: () => problema(500) })
+      renderizar()
+
+      await screen.findByRole('link', { name: /^Ingresos del día/ })
+      await screen.findByRole('list', { name: 'Próximos turnos' })
+      expect(screen.queryByText(/prueba/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Ver plan' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
   })
 })
