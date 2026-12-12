@@ -8,11 +8,14 @@ import {
 import type {
   ActualizarBarberiaRequest,
   ActualizarClienteRequest,
+  ActualizarGastoRequest,
   ActualizarServicioRequest,
   BarberiaResponse,
   CargarTurnoRequest,
+  CategoriaGastoRequest,
   CrearBloqueoRequest,
   CrearClienteRequest,
+  CrearGastoRequest,
   CrearServicioRequest,
   FichaClienteResponse,
   FranjaHoraria,
@@ -35,6 +38,8 @@ export const CLAVES = {
   estadisticas: ['estadisticas'] as const,
   /** Prefijo de las fichas de clientes (lista, búsqueda, ficha): cambian al cargar un turno con cliente nuevo. */
   clientes: ['clientes'] as const,
+  /** Prefijo de los gastos: listas por rango (`'lista'`) y categorías (`'categorias'`). */
+  gastos: ['gastos'] as const,
 }
 
 /** Desde cuántos caracteres busca el backend (`q` más corto es 400). */
@@ -292,5 +297,88 @@ export function useCambiarEstadoTurno() {
         queryClient.invalidateQueries({ queryKey: CLAVES.agenda }),
         queryClient.invalidateQueries({ queryKey: CLAVES.estadisticas }),
       ]),
+  })
+}
+
+/** Gastos (variables y fijos pagados) de [desde, hasta], fechas locales de la barbería. */
+export function useGastos(desde: string, hasta: string) {
+  return useQuery({
+    queryKey: [...CLAVES.gastos, 'lista', desde, hasta],
+    queryFn: () => barberoApi.listarGastos(desde, hasta),
+  })
+}
+
+/** Categorías de gasto de la barbería, por nombre. */
+export function useCategoriasGasto() {
+  return useQuery({ queryKey: [...CLAVES.gastos, 'categorias'], queryFn: barberoApi.listarCategoriasGasto })
+}
+
+/**
+ * Relee todo lo de gastos (listas y categorías: renombrar una categoría cambia los gastos) y las estadísticas, que
+ * suman los gastos del mes.
+ */
+function useInvalidarGastos() {
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: CLAVES.gastos }),
+      queryClient.invalidateQueries({ queryKey: CLAVES.estadisticas }),
+    ])
+}
+
+/**
+ * Alta de un gasto variable. Sin esperar la relectura: la pantalla muestra el gasto registrado con la respuesta.
+ * Relee también si falla (un 404 de categoría: alguien la borró).
+ */
+export function useCrearGasto() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: (datos: CrearGastoRequest) => barberoApi.crearGasto(datos),
+    onSettled: () => void invalidar(),
+  })
+}
+
+/** Al terminar, la lista ya está releída (como con los servicios); también si falla, por un 404. */
+export function useActualizarGasto() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: ActualizarGastoRequest }) =>
+      barberoApi.actualizarGasto(id, datos),
+    onSettled: invalidar,
+  })
+}
+
+/** Relee también si falla (ej. 404 porque ya lo habían borrado en otra pestaña). */
+export function useBorrarGasto() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: (id: number) => barberoApi.borrarGasto(id),
+    onSettled: invalidar,
+  })
+}
+
+export function useCrearCategoriaGasto() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: (datos: CategoriaGastoRequest) => barberoApi.crearCategoriaGasto(datos),
+    onSuccess: invalidar,
+  })
+}
+
+export function useRenombrarCategoriaGasto() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: CategoriaGastoRequest }) =>
+      barberoApi.renombrarCategoriaGasto(id, datos),
+    onSuccess: invalidar,
+  })
+}
+
+/** Relee también si falla (409 porque tiene gastos, 404 porque ya no existe). */
+export function useBorrarCategoriaGasto() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: (id: number) => barberoApi.borrarCategoriaGasto(id),
+    onSettled: invalidar,
   })
 }

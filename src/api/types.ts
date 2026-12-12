@@ -437,3 +437,70 @@ export interface ActualizarClienteRequest {
   email?: string
   notas?: string
 }
+
+/** Categoría de un gasto, tal como viene adentro de GastoResponse. */
+export interface CategoriaGastoResumen {
+  id: number
+  nombre: string
+}
+
+/** Proveedor de un gasto (puede estar dado de baja si el gasto es viejo). */
+export interface ProveedorGastoResumen {
+  id: number
+  nombre: string
+  activo: boolean
+}
+
+/**
+ * GET /api/v1/gastos: gasto variable o fijo pagado (`esFijo`). Los fijos se editan y se borran solo desde
+ * /gastos-fijos (por /gastos dan 404). `precioUnitario` = monto / cantidad, null sin cantidad.
+ */
+export interface GastoResponse {
+  id: number
+  descripcion: string
+  monto: number
+  /** "YYYY-MM-DD", fecha local de la barbería (sin hora). */
+  fecha: string
+  cantidad: number | null
+  precioUnitario: number | null
+  categoria: CategoriaGastoResumen | null
+  proveedor: ProveedorGastoResumen | null
+  esFijo: boolean
+  gastoFijoId: number | null
+}
+
+/** POST /api/v1/gastos (201): gasto variable. La categoría es obligatoria. */
+export interface CrearGastoRequest {
+  descripcion: string
+  monto: number
+  fecha: string
+  categoriaId: number
+  proveedorId?: number
+  cantidad?: number
+}
+
+/**
+ * PATCH /api/v1/gastos/{id}: un campo ausente no cambia. Para sacar la cantidad o el proveedor, `quitarCantidad` /
+ * `quitarProveedor` en true (no van junto con el valor: 400).
+ */
+export interface ActualizarGastoRequest {
+  descripcion?: string
+  monto?: number
+  fecha?: string
+  categoriaId?: number
+  proveedorId?: number
+  cantidad?: number
+  quitarProveedor?: boolean
+  quitarCantidad?: boolean
+}
+
+/** GET /api/v1/categorias-gasto: lista por nombre, sin paginar. */
+export interface CategoriaGastoResponse {
+  id: number
+  nombre: string
+}
+
+/** POST y PATCH /api/v1/categorias-gasto: 409 si el nombre ya existe (sin importar mayúsculas). */
+export interface CategoriaGastoRequest {
+  nombre: string
+}

@@ -1,0 +1,160 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { Link } from 'react-router'
+import { esApiError } from '../../api/errors'
+import type { CategoriaGastoResponse, GastoResponse } from '../../api/types'
+import { AvisoError } from '../../components/compartidos/AvisoError'
+import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
+import { Button, SelectField, Spinner, TextField, useToast } from '../../components/ui'
+import { aplicarErrorApi } from '../../lib/errores'
+import { linkTexto } from '../../lib/estilos'
+import { precioParaEditar } from '../../lib/formatoPrecio'
+import { useEsperaReintento } from '../../lib/useEsperaReintento'
+import { useActualizarGasto, useCategoriasGasto, useCrearGasto } from './consultas'
+import { gastoEsquema, type GastoFormulario, type GastoValidado } from './esquemas'
+import { cambiosGasto, pedidoAltaGasto, RUTA_CATEGORIAS_GASTO } from './gastos'
+
+const CAMPOS = ['descripcion', 'monto', 'fecha', 'categoriaId', 'cantidad'] as const
+
+type FormularioGastoProps = {
+  /** null: alta. */
+  gasto: GastoResponse | null
+  /** Fecha por defecto del alta ("YYYY-MM-DD", hoy en la zona de la barbería). */
+  hoy: string
+  onGuardado: (gasto: GastoResponse) => void
+  onCancelar?: () => void
+}
+
+/**
+ * Formulario de gasto variable (alta en Nuevo gasto y edición en el modal del detalle). Espera a tener las
+ * categorías: así el select arranca con la del gasto elegida. Un 404 al editar (el gasto ya no existe) avisa con un
+ * toast: la lista se relee y el modal se cierra solo.
+ */
+export function FormularioGasto(props: FormularioGastoProps) {
+  const categorias = useCategoriasGasto()
+
+  if (categorias.isPending) {
+    return (
+      <div className="flex justify-center py-10">
+        <Spinner size={28} />
+      </div>
+    )
+  }
+  if (categorias.isError) {
+    return <ErrorDeCarga error={categorias.error} onReintentar={() => void categorias.refetch()} />
+  }
+  return <Formulario {...props} categorias={categorias.data} />
+}
+
+function Formulario({
+  gasto,
+  hoy,
+  onGuardado,
+  onCancelar,
+  categorias,
+}: FormularioGastoProps & { categorias: CategoriaGastoResponse[] }) {
+  const { toast } = useToast()
+  const espera = useEsperaReintento()
+  const crear = useCrearGasto()
+  const actualizar = useActualizarGasto()
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<GastoFormulario, unknown, GastoValidado>({
+    resolver: zodResolver(gastoEsquema),
+    defaultValues: gasto
+      ? {
+          descripcion: gasto.descripcion,
+          monto: precioParaEditar(gasto.monto),
+          fecha: gasto.fecha,
+          categoriaId: gasto.categoria ? String(gasto.categoria.id) : '',
+          cantidad: gasto.cantidad === null ? '' : String(gasto.cantidad),
+        }
+      : { descripcion: '', monto: '', fecha: hoy, categoriaId: '', cantidad: '1' },
+  })
+
+  async function enviar(datos: GastoValidado) {
+    try {
+      if (gasto) {
+        const pedido = cambiosGasto(datos, gasto)
+        if (Object.keys(pedido).length === 0) {
+          toast({ tipo: 'info', mensaje: 'No hay cambios para guardar' })
+          return
+        }
+        const guardado = await actualizar.mutateAsync({ id: gasto.id, datos: pedido })
+        toast({ tipo: 'exito', mensaje: 'Guardamos los cambios' })
+        onGuardado(guardado)
+      } else {
+        onGuardado(await crear.mutateAsync(pedidoAltaGasto(datos)))
+      }
+    } catch (e) {
+      if (gasto && esApiError(e) && e.status === 404) {
+        toast({ tipo: 'error', mensaje: e.detail })
+        return
+      }
+      espera.iniciar(aplicarErrorApi(e, setError, CAMPOS))
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit(enviar)} noValidate className="flex flex-col gap-4">
+      <TextField
+        label="Concepto"
+        placeholder="Navajas, shampoo, toallas…"
+        error={errors.descripcion?.message}
+        {...register('descripcion')}
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <TextField
+          label="Monto"
+          inputMode="decimal"
+          prefix="$"
+          placeholder="8000"
+          error={errors.monto?.message}
+          {...register('monto')}
+        />
+        <TextField
+          label="Cantidad (opcional)"
+          inputMode="numeric"
+          error={errors.cantidad?.message}
+          {...register('cantidad')}
+        />
+      </div>
+      <TextField label="Fecha" type="date" error={errors.fecha?.message} {...register('fecha')} />
+      <SelectField label="Categoría" error={errors.categoriaId?.message} {...register('categoriaId')}>
+        <option value="">Elegí una categoría</option>
+        {categorias.map((categoria) => (
+          <option key={categoria.id} value={String(categoria.id)}>
+            {categoria.nombre}
+          </option>
+        ))}
+      </SelectField>
+      {categorias.length === 0 && (
+        <p className="text-detalle">
+          No tenés categorías.{' '}
+          <Link to={RUTA_CATEGORIAS_GASTO} className={linkTexto}>
+            Creá una
+          </Link>
+        </p>
+      )}
+
+      <AvisoError>{errors.root?.message}</AvisoError>
+      <Button
+        type="submit"
+        fullWidth
+        loading={crear.isPending || actualizar.isPending}
+        disabled={espera.esperando}
+      >
+        {espera.esperando ? `Probá de nuevo en ${espera.texto}` : gasto ? 'Guardar cambios' : 'Guardar gasto'}
+      </Button>
+      {onCancelar && (
+        <Button variant="ghost" fullWidth onClick={onCancelar}>
+          Cancelar
+        </Button>
+      )}
+    </form>
+  )
+}

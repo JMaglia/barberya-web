@@ -167,7 +167,10 @@ describe('ClientesPage: nuevo cliente', () => {
   it('marca los campos con los errores del backend', async () => {
     simularClientes({
       crear: () =>
-        problema(400, { detail: 'Revisá los datos ingresados', errores: { telefono: 'El celular no es válido' } }),
+        problema(400, {
+          detail: 'Revisá los datos ingresados',
+          errores: { telefono: 'El celular no es válido' },
+        }),
     })
     renderizar()
     const dialogo = await abrirNuevo()
@@ -182,7 +185,12 @@ describe('ClientesPage: nuevo cliente', () => {
 
   it('un 429 deshabilita el reintento hasta que pasa la espera', async () => {
     simularClientes({
-      crear: () => problema(429, { detail: 'Demasiados intentos', codigo: 'DEMASIADOS_INTENTOS' }, { 'Retry-After': '90' }),
+      crear: () =>
+        problema(
+          429,
+          { detail: 'Demasiados intentos', codigo: 'DEMASIADOS_INTENTOS' },
+          { 'Retry-After': '90' },
+        ),
     })
     renderizar()
     const dialogo = await abrirNuevo()
