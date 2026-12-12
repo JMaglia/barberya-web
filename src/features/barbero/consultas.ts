@@ -8,18 +8,23 @@ import {
 import type {
   ActualizarBarberiaRequest,
   ActualizarClienteRequest,
+  ActualizarGastoFijoRequest,
   ActualizarGastoRequest,
+  ActualizarProveedorRequest,
   ActualizarServicioRequest,
   BarberiaResponse,
   CargarTurnoRequest,
   CategoriaGastoRequest,
   CrearBloqueoRequest,
   CrearClienteRequest,
+  CrearGastoFijoRequest,
   CrearGastoRequest,
+  CrearProveedorRequest,
   CrearServicioRequest,
   FichaClienteResponse,
   FranjaHoraria,
   PaginaResponse,
+  RegistrarPagoFijoRequest,
 } from '../../api/types'
 import { barberoApi } from './api'
 
@@ -38,7 +43,10 @@ export const CLAVES = {
   estadisticas: ['estadisticas'] as const,
   /** Prefijo de las fichas de clientes (lista, búsqueda, ficha): cambian al cargar un turno con cliente nuevo. */
   clientes: ['clientes'] as const,
-  /** Prefijo de los gastos: listas por rango (`'lista'`) y categorías (`'categorias'`). */
+  /**
+   * Prefijo de todo lo de gastos: listas por rango (`'lista'`), categorías (`'categorias'`), fijos del mes
+   * (`'fijos'`) y proveedores (`'proveedores'`, con su historial). Una mutación de cualquiera relee todo.
+   */
   gastos: ['gastos'] as const,
 }
 
@@ -314,8 +322,8 @@ export function useCategoriasGasto() {
 }
 
 /**
- * Relee todo lo de gastos (listas y categorías: renombrar una categoría cambia los gastos) y las estadísticas, que
- * suman los gastos del mes.
+ * Relee todo lo de gastos (listas, categorías, fijos y proveedores: renombrar uno cambia los gastos que lo muestran)
+ * y las estadísticas, que suman los gastos del mes.
  */
 function useInvalidarGastos() {
   const queryClient = useQueryClient()
@@ -379,6 +387,106 @@ export function useBorrarCategoriaGasto() {
   const invalidar = useInvalidarGastos()
   return useMutation({
     mutationFn: (id: number) => barberoApi.borrarCategoriaGasto(id),
+    onSettled: invalidar,
+  })
+}
+
+/** Gastos fijos del mes actual, con su estado y los totales. */
+export function useFijosDelMes() {
+  return useQuery({ queryKey: [...CLAVES.gastos, 'fijos', 'mes'], queryFn: barberoApi.fijosDelMes })
+}
+
+export function useCrearGastoFijo() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: (datos: CrearGastoFijoRequest) => barberoApi.crearGastoFijo(datos),
+    onSuccess: () => void invalidar(),
+  })
+}
+
+/** Relee también si falla (404: lo dieron de baja en otra pestaña). */
+export function useActualizarGastoFijo() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: ActualizarGastoFijoRequest }) =>
+      barberoApi.actualizarGastoFijo(id, datos),
+    onSettled: invalidar,
+  })
+}
+
+export function useBajaGastoFijo() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: (id: number) => barberoApi.bajaGastoFijo(id),
+    onSettled: invalidar,
+  })
+}
+
+/** Relee también si falla: con un 409 (ya estaba pagado) la lista pasa a mostrarlo pagado. */
+export function useRegistrarPagoFijo() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: RegistrarPagoFijoRequest }) =>
+      barberoApi.registrarPagoFijo(id, datos),
+    onSettled: invalidar,
+  })
+}
+
+export function useDeshacerPagoFijo() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: ({ id, gastoId }: { id: number; gastoId: number }) =>
+      barberoApi.deshacerPagoFijo(id, gastoId),
+    onSettled: invalidar,
+  })
+}
+
+/** Proveedores: sin inactivos para elegir en un gasto; con inactivos para administrarlos. */
+export function useProveedores(incluirInactivos: boolean) {
+  return useQuery({
+    queryKey: [...CLAVES.gastos, 'proveedores', incluirInactivos],
+    queryFn: () => barberoApi.listarProveedores(incluirInactivos),
+  })
+}
+
+/** Compras a un proveedor (todo el historial). */
+export function useHistorialProveedor(id: number) {
+  return useQuery({
+    queryKey: [...CLAVES.gastos, 'proveedores', 'historial', id],
+    queryFn: () => barberoApi.historialProveedor(id),
+  })
+}
+
+export function useCrearProveedor() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: (datos: CrearProveedorRequest) => barberoApi.crearProveedor(datos),
+    onSuccess: () => void invalidar(),
+  })
+}
+
+/** Relee también si falla (404: ya no existe). */
+export function useActualizarProveedor() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: ActualizarProveedorRequest }) =>
+      barberoApi.actualizarProveedor(id, datos),
+    onSettled: invalidar,
+  })
+}
+
+export function useBajaProveedor() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: (id: number) => barberoApi.bajaProveedor(id),
+    onSettled: invalidar,
+  })
+}
+
+export function useReactivarProveedor() {
+  const invalidar = useInvalidarGastos()
+  return useMutation({
+    mutationFn: (id: number) => barberoApi.reactivarProveedor(id),
     onSettled: invalidar,
   })
 }

@@ -1,7 +1,7 @@
-import { ChevronDown, ChevronRight, Plus, Receipt, Wallet } from 'lucide-react'
+import { ChevronDown, Plus, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import type { BarberiaResponse, GastoResponse } from '../../api/types'
+import type { BarberiaResponse } from '../../api/types'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { buttonClassName, Card, cx, EmptyState, ICON_PROPS, Label, Spinner } from '../../components/ui'
 import { partesEnZona } from '../../lib/fechasEnZona'
@@ -16,8 +16,13 @@ import {
   totalGastos,
   type Periodo,
 } from './gastos'
+import { FilaGasto } from './FilaGasto'
 import { ModalGasto } from './ModalGasto'
 import { PantallaPanel } from './PantallaPanel'
+import { PestanaGastosFijos } from './PestanaGastosFijos'
+import { PestanaTarjeta } from './PestanaTarjeta'
+
+type Tipo = 'variables' | 'fijos'
 
 /** Mis gastos (diseño D2): total del período, alta, pestañas variables/fijos y la lista agrupada por día. */
 export function GastosPage() {
@@ -41,6 +46,7 @@ export function GastosPage() {
 function ContenidoGastos({ barberia }: { barberia: BarberiaResponse }) {
   const [params, setParams] = useSearchParams()
   const periodo = leerPeriodo(params.get('periodo'))
+  const tipo: Tipo = params.get('tipo') === 'fijos' ? 'fijos' : 'variables'
   const hoy = partesEnZona(new Date(), barberia.zonaHoraria).fecha
   const { desde, hasta } = rangoPeriodo(periodo, hoy)
   const gastos = useGastos(desde, hasta)
@@ -51,17 +57,21 @@ function ContenidoGastos({ barberia }: { barberia: BarberiaResponse }) {
   // Si el gasto abierto ya no está (se borró o se le cambió la fecha fuera del período), el modal se cierra.
   const abierto = variables.find((gasto) => gasto.id === abiertoId)
 
-  function cambiarPeriodo(nuevo: Periodo) {
+  /** Cambia (o borra, con null) un parámetro de la URL sin sumar una entrada al historial. */
+  function cambiarParametro(clave: string, valor: string | null) {
     setParams(
       (anteriores) => {
         const nuevos = new URLSearchParams(anteriores)
-        if (nuevo === 'hoy') nuevos.delete('periodo')
-        else nuevos.set('periodo', nuevo)
+        if (valor === null) nuevos.delete(clave)
+        else nuevos.set(clave, valor)
         return nuevos
       },
       { replace: true },
     )
   }
+
+  const cambiarPeriodo = (nuevo: Periodo) => cambiarParametro('periodo', nuevo === 'hoy' ? null : nuevo)
+  const cambiarTipo = (nuevo: Tipo) => cambiarParametro('tipo', nuevo === 'fijos' ? 'fijos' : null)
 
   const botonRegistrar = (
     <Link to={RUTA_NUEVO_GASTO} className={buttonClassName('primary', true)}>
@@ -85,72 +95,70 @@ function ContenidoGastos({ barberia }: { barberia: BarberiaResponse }) {
       {botonRegistrar}
 
       <div role="tablist" aria-label="Tipo de gasto" className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          role="tab"
-          aria-selected="true"
-          className={cx(
-            'flex flex-col gap-0.5 rounded-tarjeta border-2 border-oro bg-oro-sel-bg p-4 text-left',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-texto',
-          )}
-        >
-          <span className="font-bold text-texto">Gastos variables</span>
-          <span className="text-detalle">Insumos, herramientas</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected="false"
-          disabled
-          className="flex cursor-not-allowed flex-col gap-0.5 rounded-tarjeta border-2 border-dashed border-borde-fuerte bg-superficie p-4 text-left opacity-60"
-        >
-          <span className="font-bold text-texto">Gastos fijos</span>
-          <span className="text-detalle">Próximamente</span>
-        </button>
+        <PestanaTarjeta
+          seleccionada={tipo === 'variables'}
+          titulo="Gastos variables"
+          bajada="Insumos, herramientas"
+          onElegir={() => cambiarTipo('variables')}
+        />
+        <PestanaTarjeta
+          seleccionada={tipo === 'fijos'}
+          titulo="Gastos fijos"
+          bajada="Alquiler, luz, internet"
+          onElegir={() => cambiarTipo('fijos')}
+        />
       </div>
 
-      <div role="tabpanel" aria-label="Gastos variables" className="flex flex-col gap-4">
-        {gastos.isPending ? (
-          <div className="flex justify-center py-10">
-            <Spinner size={28} />
-          </div>
-        ) : gastos.isError ? (
-          <ErrorDeCarga error={gastos.error} onReintentar={() => void gastos.refetch()} />
-        ) : variables.length === 0 ? (
-          <EmptyState
-            icon={<Wallet {...ICON_PROPS} aria-hidden />}
-            title="Todavía no cargaste gastos"
-            text={
-              periodo === 'hoy'
-                ? 'Registrá lo que gastás en insumos y herramientas para saber cuánto te queda.'
-                : 'No hay gastos variables en este período.'
-            }
-            action={
-              <Link to={RUTA_NUEVO_GASTO} className={buttonClassName('secondary')}>
-                Registrar un gasto
-              </Link>
-            }
-          />
-        ) : (
-          agruparPorDia(variables, hoy).map((grupo) => (
-            <section key={grupo.fecha} aria-label={grupo.titulo} className="flex flex-col gap-2">
-              <div className="flex items-baseline justify-between gap-3 px-1">
-                <Label as="h3">{grupo.titulo}</Label>
-                <span className="text-detalle">{formatoPrecio(grupo.total)}</span>
+      {tipo === 'fijos' ? (
+        <div role="tabpanel" aria-label="Gastos fijos" className="flex flex-col gap-4">
+          <PestanaGastosFijos />
+        </div>
+      ) : (
+        <>
+          <div role="tabpanel" aria-label="Gastos variables" className="flex flex-col gap-4">
+            {gastos.isPending ? (
+              <div className="flex justify-center py-10">
+                <Spinner size={28} />
               </div>
-              <Card padding="none">
-                <ul className="divide-y divide-borde">
-                  {grupo.gastos.map((gasto) => (
-                    <FilaGasto key={gasto.id} gasto={gasto} onAbrir={() => setAbiertoId(gasto.id)} />
-                  ))}
-                </ul>
-              </Card>
-            </section>
-          ))
-        )}
-      </div>
+            ) : gastos.isError ? (
+              <ErrorDeCarga error={gastos.error} onReintentar={() => void gastos.refetch()} />
+            ) : variables.length === 0 ? (
+              <EmptyState
+                icon={<Wallet {...ICON_PROPS} aria-hidden />}
+                title="Todavía no cargaste gastos"
+                text={
+                  periodo === 'hoy'
+                    ? 'Registrá lo que gastás en insumos y herramientas para saber cuánto te queda.'
+                    : 'No hay gastos variables en este período.'
+                }
+                action={
+                  <Link to={RUTA_NUEVO_GASTO} className={buttonClassName('secondary')}>
+                    Registrar un gasto
+                  </Link>
+                }
+              />
+            ) : (
+              agruparPorDia(variables, hoy).map((grupo) => (
+                <section key={grupo.fecha} aria-label={grupo.titulo} className="flex flex-col gap-2">
+                  <div className="flex items-baseline justify-between gap-3 px-1">
+                    <Label as="h3">{grupo.titulo}</Label>
+                    <span className="text-detalle">{formatoPrecio(grupo.total)}</span>
+                  </div>
+                  <Card padding="none">
+                    <ul className="divide-y divide-borde">
+                      {grupo.gastos.map((gasto) => (
+                        <FilaGasto key={gasto.id} gasto={gasto} onAbrir={() => setAbiertoId(gasto.id)} />
+                      ))}
+                    </ul>
+                  </Card>
+                </section>
+              ))
+            )}
+          </div>
 
-      <ModalGasto key={abiertoId ?? 0} gasto={abierto} hoy={hoy} onClose={() => setAbiertoId(null)} />
+          <ModalGasto key={abiertoId ?? 0} gasto={abierto} hoy={hoy} onClose={() => setAbiertoId(null)} />
+        </>
+      )}
     </>
   )
 }
@@ -182,35 +190,5 @@ function SelectorPeriodo({ periodo, onCambiar }: { periodo: Periodo; onCambiar: 
         className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-apagado"
       />
     </div>
-  )
-}
-
-function FilaGasto({ gasto, onAbrir }: { gasto: GastoResponse; onAbrir: () => void }) {
-  const categoria = gasto.categoria?.nombre ?? 'Sin categoría'
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onAbrir}
-        aria-label={`${gasto.descripcion}, ${categoria}, ${formatoPrecio(gasto.monto)}`}
-        className={cx(
-          'flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-neutro-bg',
-          'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-texto',
-        )}
-      >
-        <span
-          aria-hidden
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-neutro-bg text-texto"
-        >
-          <Receipt {...ICON_PROPS} size={18} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-medium text-texto">{gasto.descripcion}</span>
-          <span className="truncate text-detalle">{categoria}</span>
-        </span>
-        <span className="font-semibold text-texto">{formatoPrecio(gasto.monto)}</span>
-        <ChevronRight {...ICON_PROPS} size={16} aria-hidden className="shrink-0 text-apagado" />
-      </button>
-    </li>
   )
 }

@@ -82,7 +82,7 @@ export const RUTA_GASTOS = '/panel/gastos'
 export const RUTA_NUEVO_GASTO = '/panel/gastos/nuevo'
 export const RUTA_CATEGORIAS_GASTO = '/panel/configuracion/categorias-gasto'
 
-/** Lo que cambió respecto del gasto guardado (el PATCH es parcial). Vaciar la cantidad la quita. */
+/** Lo que cambió respecto del gasto guardado (el PATCH es parcial). Vaciar la cantidad o el proveedor los quita. */
 export function cambiosGasto(datos: GastoValidado, gasto: GastoResponse): ActualizarGastoRequest {
   const pedido: ActualizarGastoRequest = {}
   if (datos.descripcion !== gasto.descripcion) pedido.descripcion = datos.descripcion
@@ -94,11 +94,20 @@ export function cambiosGasto(datos: GastoValidado, gasto: GastoResponse): Actual
   } else if (datos.cantidad !== gasto.cantidad) {
     pedido.cantidad = datos.cantidad
   }
+  if (datos.proveedorId === null) {
+    if (gasto.proveedor !== null) pedido.quitarProveedor = true
+  } else if (datos.proveedorId !== gasto.proveedor?.id) {
+    pedido.proveedorId = datos.proveedorId
+  }
   return pedido
 }
 
-/** POST del alta: sin cantidad si la dejó vacía. */
+/** POST del alta: sin cantidad ni proveedor si los dejó vacíos. */
 export function pedidoAltaGasto(datos: GastoValidado): CrearGastoRequest {
-  const { cantidad, ...resto } = datos
-  return cantidad === null ? resto : { ...resto, cantidad }
+  const { cantidad, proveedorId, ...resto } = datos
+  return {
+    ...resto,
+    ...(cantidad === null ? {} : { cantidad }),
+    ...(proveedorId === null ? {} : { proveedorId }),
+  }
 }

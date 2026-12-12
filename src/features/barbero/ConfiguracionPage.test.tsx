@@ -75,6 +75,14 @@ describe('ConfiguracionPage (Ajustes)', () => {
     )
     expect(screen.getByText('Cancelan hasta 24 h antes')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mis gastos' })).toHaveAttribute('href', '/panel/gastos')
+    expect(screen.getByRole('link', { name: 'Categorías de gastos' })).toHaveAttribute(
+      'href',
+      '/panel/configuracion/categorias-gasto',
+    )
+    expect(screen.getByRole('link', { name: 'Proveedores' })).toHaveAttribute(
+      'href',
+      '/panel/configuracion/proveedores',
+    )
     expect(screen.getByRole('link', { name: 'Plan BarberYA' })).toHaveAttribute('href', '/panel/plan')
     expect(screen.getByText('2 servicios')).toBeInTheDocument()
     expect(urlsPedidas(fetchMock).sort()).toEqual([

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { esApiError } from '../../api/errors'
-import type { CategoriaGastoResponse, GastoResponse } from '../../api/types'
+import type { CategoriaGastoResponse, GastoResponse, ProveedorResponse } from '../../api/types'
 import { AvisoError } from '../../components/compartidos/AvisoError'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { Button, SelectField, Spinner, TextField, useToast } from '../../components/ui'
@@ -10,11 +10,12 @@ import { aplicarErrorApi } from '../../lib/errores'
 import { linkTexto } from '../../lib/estilos'
 import { precioParaEditar } from '../../lib/formatoPrecio'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
-import { useActualizarGasto, useCategoriasGasto, useCrearGasto } from './consultas'
+import { useActualizarGasto, useCategoriasGasto, useCrearGasto, useProveedores } from './consultas'
 import { gastoEsquema, type GastoFormulario, type GastoValidado } from './esquemas'
 import { cambiosGasto, pedidoAltaGasto, RUTA_CATEGORIAS_GASTO } from './gastos'
+import { RUTA_PROVEEDORES } from './proveedores'
 
-const CAMPOS = ['descripcion', 'monto', 'fecha', 'categoriaId', 'cantidad'] as const
+const CAMPOS = ['descripcion', 'monto', 'fecha', 'categoriaId', 'cantidad', 'proveedorId'] as const
 
 type FormularioGastoProps = {
   /** null: alta. */
@@ -27,13 +28,14 @@ type FormularioGastoProps = {
 
 /**
  * Formulario de gasto variable (alta en Nuevo gasto y edición en el modal del detalle). Espera a tener las
- * categorías: así el select arranca con la del gasto elegida. Un 404 al editar (el gasto ya no existe) avisa con un
+ * categorías y los proveedores activos: así los selects arrancan con los del gasto elegidos. Un 404 al editar (el gasto ya no existe) avisa con un
  * toast: la lista se relee y el modal se cierra solo.
  */
 export function FormularioGasto(props: FormularioGastoProps) {
   const categorias = useCategoriasGasto()
+  const proveedores = useProveedores(false)
 
-  if (categorias.isPending) {
+  if (categorias.isPending || proveedores.isPending) {
     return (
       <div className="flex justify-center py-10">
         <Spinner size={28} />
@@ -43,7 +45,10 @@ export function FormularioGasto(props: FormularioGastoProps) {
   if (categorias.isError) {
     return <ErrorDeCarga error={categorias.error} onReintentar={() => void categorias.refetch()} />
   }
-  return <Formulario {...props} categorias={categorias.data} />
+  if (proveedores.isError) {
+    return <ErrorDeCarga error={proveedores.error} onReintentar={() => void proveedores.refetch()} />
+  }
+  return <Formulario {...props} categorias={categorias.data} proveedores={proveedores.data} />
 }
 
 function Formulario({
@@ -52,7 +57,8 @@ function Formulario({
   onGuardado,
   onCancelar,
   categorias,
-}: FormularioGastoProps & { categorias: CategoriaGastoResponse[] }) {
+  proveedores,
+}: FormularioGastoProps & { categorias: CategoriaGastoResponse[]; proveedores: ProveedorResponse[] }) {
   const { toast } = useToast()
   const espera = useEsperaReintento()
   const crear = useCrearGasto()
@@ -72,9 +78,14 @@ function Formulario({
           fecha: gasto.fecha,
           categoriaId: gasto.categoria ? String(gasto.categoria.id) : '',
           cantidad: gasto.cantidad === null ? '' : String(gasto.cantidad),
+          proveedorId: gasto.proveedor ? String(gasto.proveedor.id) : '',
         }
-      : { descripcion: '', monto: '', fecha: hoy, categoriaId: '', cantidad: '1' },
+      : { descripcion: '', monto: '', fecha: hoy, categoriaId: '', cantidad: '1', proveedorId: '' },
   })
+
+  // Un gasto viejo puede tener un proveedor dado de baja: se puede dejar, pero no elegir para otro gasto.
+  const proveedorDeBaja =
+    gasto?.proveedor && !proveedores.some((p) => p.id === gasto.proveedor?.id) ? gasto.proveedor : null
 
   async function enviar(datos: GastoValidado) {
     try {
@@ -137,6 +148,29 @@ function Formulario({
           No tenés categorías.{' '}
           <Link to={RUTA_CATEGORIAS_GASTO} className={linkTexto}>
             Creá una
+          </Link>
+        </p>
+      )}
+      <SelectField
+        label="Proveedor (opcional)"
+        error={errors.proveedorId?.message}
+        {...register('proveedorId')}
+      >
+        <option value="">Sin proveedor</option>
+        {proveedores.map((proveedor) => (
+          <option key={proveedor.id} value={String(proveedor.id)}>
+            {proveedor.nombre}
+          </option>
+        ))}
+        {proveedorDeBaja && (
+          <option value={String(proveedorDeBaja.id)}>{proveedorDeBaja.nombre} (dado de baja)</option>
+        )}
+      </SelectField>
+      {proveedores.length === 0 && !proveedorDeBaja && (
+        <p className="text-detalle">
+          No tenés proveedores.{' '}
+          <Link to={RUTA_PROVEEDORES} className={linkTexto}>
+            Cargá uno
           </Link>
         </p>
       )}

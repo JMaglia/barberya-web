@@ -84,7 +84,14 @@ describe('textoRegistrado', () => {
 })
 
 describe('pedidos', () => {
-  const datos = { descripcion: 'Navajas', monto: 1000, fecha: '2026-12-15', categoriaId: 1, cantidad: null }
+  const datos = {
+    descripcion: 'Navajas',
+    monto: 1000,
+    fecha: '2026-12-15',
+    categoriaId: 1,
+    cantidad: null,
+    proveedorId: null,
+  }
 
   it('el alta no manda la cantidad vacía', () => {
     expect(pedidoAltaGasto(datos)).toEqual({
@@ -96,6 +103,11 @@ describe('pedidos', () => {
     expect(pedidoAltaGasto({ ...datos, cantidad: 3 })).toMatchObject({ cantidad: 3 })
   })
 
+  it('el alta manda el proveedor solo si eligió uno', () => {
+    expect(pedidoAltaGasto(datos)).not.toHaveProperty('proveedorId')
+    expect(pedidoAltaGasto({ ...datos, proveedorId: 7 })).toMatchObject({ proveedorId: 7 })
+  })
+
   it('la edición manda solo lo que cambió y quita la cantidad si se vació', () => {
     const guardado = gasto({ cantidad: 2, precioUnitario: 500 })
     expect(cambiosGasto({ ...datos, cantidad: 2 }, guardado)).toEqual({})
@@ -105,5 +117,14 @@ describe('pedidos', () => {
       quitarCantidad: true,
     })
     expect(cambiosGasto({ ...datos, cantidad: 4 }, gasto({}))).toEqual({ cantidad: 4 })
+  })
+
+  it('la edición cambia el proveedor o lo quita con quitarProveedor', () => {
+    const conProveedor = gasto({ proveedor: { id: 7, nombre: 'Distribuidora Sur', activo: false } })
+    expect(cambiosGasto({ ...datos, proveedorId: 7 }, conProveedor)).toEqual({})
+    expect(cambiosGasto({ ...datos, proveedorId: 8 }, conProveedor)).toEqual({ proveedorId: 8 })
+    expect(cambiosGasto(datos, conProveedor)).toEqual({ quitarProveedor: true })
+    expect(cambiosGasto({ ...datos, proveedorId: 8 }, gasto({}))).toEqual({ proveedorId: 8 })
+    expect(cambiosGasto(datos, gasto({}))).toEqual({})
   })
 })

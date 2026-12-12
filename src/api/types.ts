@@ -504,3 +504,110 @@ export interface CategoriaGastoResponse {
 export interface CategoriaGastoRequest {
   nombre: string
 }
+
+/** GET, POST y PATCH /api/v1/gastos-fijos: plantilla de un gasto mensual (alquiler, luz, internet). */
+export interface GastoFijoResponse {
+  id: number
+  concepto: string
+  monto: number
+  /** 1 a 28, para que exista en todos los meses. */
+  diaDelMes: number
+  activo: boolean
+}
+
+/** POST /api/v1/gastos-fijos (201). */
+export interface CrearGastoFijoRequest {
+  concepto: string
+  monto: number
+  diaDelMes: number
+}
+
+/** PATCH /api/v1/gastos-fijos/{id}: un campo ausente no cambia. 404 si no existe o está dado de baja. */
+export interface ActualizarGastoFijoRequest {
+  concepto?: string
+  monto?: number
+  diaDelMes?: number
+}
+
+export type EstadoGastoFijo = 'PAGADO' | 'PENDIENTE'
+
+/** Pago de un fijo en el mes (es un gasto con `esFijo`). */
+export interface PagoGastoFijo {
+  gastoId: number
+  monto: number
+  /** "YYYY-MM-DD". */
+  fecha: string
+}
+
+/** Un fijo en un mes. `monto` y `diaDelMes` son los de la plantilla; `pago` es null si está pendiente. */
+export interface GastoFijoDelMes {
+  gastoFijoId: number
+  concepto: string
+  monto: number
+  diaDelMes: number
+  /** false: dado de baja, pero con un pago en ese mes. */
+  activo: boolean
+  estado: EstadoGastoFijo
+  pago: PagoGastoFijo | null
+}
+
+/**
+ * GET /api/v1/gastos-fijos/mes?anio&mes (sin parámetros, el mes actual de la barbería). `totalPagado` suma lo
+ * pagado; `totalPendiente`, el monto de la plantilla de los que faltan.
+ */
+export interface FijosDelMesResponse {
+  anio: number
+  mes: number
+  totalPagado: number
+  totalPendiente: number
+  fijos: GastoFijoDelMes[]
+}
+
+/**
+ * POST /api/v1/gastos-fijos/{id}/pagos (201, devuelve el GastoResponse). Sin `monto`, el de la plantilla; sin
+ * `fecha`, el día del mes de la plantilla. La fecha tiene que caer en `anio`/`mes` (400). 409 (sin codigo) si ya
+ * está pagado ese mes.
+ */
+export interface RegistrarPagoFijoRequest {
+  anio: number
+  mes: number
+  monto?: number
+  fecha?: string
+}
+
+/** GET /api/v1/proveedores (`incluirInactivos`): por nombre, sin paginar; con inactivos, los activos primero. */
+export interface ProveedorResponse {
+  id: number
+  nombre: string
+  rubro: string | null
+  telefono: string | null
+  email: string | null
+  notas: string | null
+  activo: boolean
+}
+
+/** POST /api/v1/proveedores (201). */
+export interface CrearProveedorRequest {
+  nombre: string
+  rubro?: string
+  telefono?: string
+  email?: string
+  notas?: string
+}
+
+/** PATCH /api/v1/proveedores/{id}: un campo ausente no cambia; un opcional en "" se borra. */
+export interface ActualizarProveedorRequest {
+  nombre?: string
+  rubro?: string
+  telefono?: string
+  email?: string
+  notas?: string
+}
+
+/** GET /api/v1/proveedores/{id}/gastos: compras al proveedor, más recientes primero (también si está dado de baja). */
+export interface HistorialProveedorResponse {
+  proveedor: ProveedorGastoResumen
+  totalGastado: number
+  cantidadCompras: number
+  gastos: GastoResponse[]
+}
