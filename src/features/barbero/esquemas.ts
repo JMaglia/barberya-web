@@ -50,6 +50,30 @@ export const telefonoBarberiaCampo = z
   .min(1, 'Ingresá el teléfono de la barbería')
   .regex(TELEFONO_FORMATO, 'El teléfono no es válido')
 
+/**
+ * Importe en pesos escrito por el barbero (texto) → número > 0 con hasta 2 decimales. Acepta coma decimal y punto
+ * de miles (ver normalizarPrecio). `nombre` va en minúscula en "Ingresá el precio" y con mayúscula al empezar.
+ */
+function importeCampo(nombre: string, Nombre: string) {
+  return z
+    .string()
+    .trim()
+    .min(1, `Ingresá ${nombre}`)
+    .transform((texto, ctx) => {
+      const normal = normalizarPrecio(texto)
+      if (normal === null) {
+        ctx.addIssue({ code: 'custom', message: `${Nombre} no es válido` })
+        return z.NEVER
+      }
+      if ((normal.split('.')[1] ?? '').length > 2) {
+        ctx.addIssue({ code: 'custom', message: `${Nombre} puede tener hasta 2 decimales` })
+        return z.NEVER
+      }
+      return Number(normal)
+    })
+    .pipe(z.number().gt(0, `${Nombre} tiene que ser mayor a 0`))
+}
+
 /** Duración de un servicio: 5 a 480, múltiplo de 5 (CrearServicioRequest). */
 export const DURACION_MIN = 5
 export const DURACION_MAX = 480
@@ -79,23 +103,7 @@ export const servicioEsquema = z.object({
         .max(DURACION_MAX, MENSAJE_RANGO_DURACION)
         .refine((minutos) => minutos % 5 === 0, 'La duración tiene que ser múltiplo de 5'),
     ),
-  precio: z
-    .string()
-    .trim()
-    .min(1, 'Ingresá el precio')
-    .transform((texto, ctx) => {
-      const normal = normalizarPrecio(texto)
-      if (normal === null) {
-        ctx.addIssue({ code: 'custom', message: 'El precio no es válido' })
-        return z.NEVER
-      }
-      if ((normal.split('.')[1] ?? '').length > 2) {
-        ctx.addIssue({ code: 'custom', message: 'El precio puede tener hasta 2 decimales' })
-        return z.NEVER
-      }
-      return Number(normal)
-    })
-    .pipe(z.number().gt(0, 'El precio tiene que ser mayor a 0')),
+  precio: importeCampo('el precio', 'El precio'),
 })
 
 /** Lo que escribe el barbero (texto). */
@@ -227,3 +235,46 @@ export function bloqueoEsquema(zona: string, ahora: () => Date = () => new Date(
         error('fin', `Un bloqueo puede durar hasta ${BLOQUEO_DURACION_MAX_DIAS} días`)
     })
 }
+
+export const GASTO_DESCRIPCION_MAX = 200
+/** @Digits(integer = 10) del backend. */
+const MONTO_MAX = 9_999_999_999.99
+
+/**
+ * Gasto variable (alta y edición): mismos mensajes que CrearGastoRequest. Los campos son texto y salen como números;
+ * la cantidad es opcional (vacía → null).
+ */
+export const gastoEsquema = z.object({
+  descripcion: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá qué se compró')
+    .max(GASTO_DESCRIPCION_MAX, `La descripción puede tener hasta ${GASTO_DESCRIPCION_MAX} caracteres`),
+  monto: importeCampo('el monto', 'El monto').pipe(
+    z.number().max(MONTO_MAX, 'El monto puede tener hasta 10 cifras enteras'),
+  ),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ingresá la fecha'),
+  categoriaId: z.string().min(1, 'Elegí una categoría').transform(Number),
+  cantidad: z
+    .string()
+    .trim()
+    .regex(/^\d*$/, 'Ingresá la cantidad sin decimales')
+    .transform((texto) => (texto === '' ? null : Number(texto)))
+    .refine((cantidad) => cantidad === null || cantidad > 0, 'La cantidad tiene que ser mayor a 0'),
+})
+
+export type GastoFormulario = z.input<typeof gastoEsquema>
+export type GastoValidado = z.output<typeof gastoEsquema>
+
+export const CATEGORIA_GASTO_MAX = 60
+
+/** Categoría de gasto (alta y renombrar): mismos mensajes que CategoriaGastoRequest. */
+export const categoriaGastoEsquema = z.object({
+  nombre: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el nombre de la categoría')
+    .max(CATEGORIA_GASTO_MAX, `El nombre puede tener hasta ${CATEGORIA_GASTO_MAX} caracteres`),
+})
+
+export type CategoriaGastoFormulario = z.infer<typeof categoriaGastoEsquema>

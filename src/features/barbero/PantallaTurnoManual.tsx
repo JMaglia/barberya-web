@@ -51,7 +51,9 @@ export function PantallaTurnoManual({ modo }: { modo: ModoTurno }) {
             esFecha(parametroDia) ? parametroDia : partesEnZona(new Date(), barberia.data.zonaHoraria).fecha
           }
           clienteInicial={
-            ficha.data ? { id: ficha.data.id, nombre: ficha.data.nombre, telefono: ficha.data.telefono } : null
+            ficha.data
+              ? { id: ficha.data.id, nombre: ficha.data.nombre, telefono: ficha.data.telefono }
+              : null
           }
         />
       )}

@@ -1,4 +1,4 @@
-import { CalendarOff, Clock, CreditCard, LogOut, Pencil, ScrollText, Tag, Wallet } from 'lucide-react'
+import { CalendarOff, Clock, CreditCard, LogOut, Pencil, ScrollText, Tag, Tags, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { ServicioResponse } from '../../api/types'
@@ -9,6 +9,7 @@ import { claseFila } from '../../lib/estilos'
 import { nombreZona } from '../../lib/zonasHorarias'
 import { useBarberia, useHorarios, useServicios } from './consultas'
 import { ContenidoFila } from './ContenidoFila'
+import { RUTA_CATEGORIAS_GASTO } from './gastos'
 import { resumenHorarios } from './horarios'
 import { PantallaPanel } from './PantallaPanel'
 import { resumenCancelacion } from './reglasReserva'
@@ -104,6 +105,11 @@ export function ConfiguracionPage() {
               <li>
                 <Link to="/panel/gastos" aria-label="Mis gastos" className={claseFila}>
                   <ContenidoFila icono={Wallet} texto="Mis gastos" />
+                </Link>
+              </li>
+              <li>
+                <Link to={RUTA_CATEGORIAS_GASTO} aria-label="Categorías de gastos" className={claseFila}>
+                  <ContenidoFila icono={Tags} texto="Categorías de gastos" />
                 </Link>
               </li>
             </ul>

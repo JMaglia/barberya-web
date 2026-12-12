@@ -6,6 +6,7 @@ import { AgendaPage } from '../features/barbero/AgendaPage'
 import { BarberiaCreadaPage } from '../features/barbero/BarberiaCreadaPage'
 import { BloqueosPage } from '../features/barbero/BloqueosPage'
 import { CargarTurnoPage } from '../features/barbero/CargarTurnoPage'
+import { CategoriasGastoPage } from '../features/barbero/CategoriasGastoPage'
 import { ClientesPage } from '../features/barbero/ClientesPage'
 import { CompartirPage } from '../features/barbero/CompartirPage'
 import { ConfiguracionPage } from '../features/barbero/ConfiguracionPage'
@@ -18,6 +19,7 @@ import { HistorialClientePage } from '../features/barbero/HistorialClientePage'
 import { HorariosPage } from '../features/barbero/HorariosPage'
 import { IngresarPage } from '../features/barbero/IngresarPage'
 import { LlegoSinTurnoPage } from '../features/barbero/LlegoSinTurnoPage'
+import { NuevoGastoPage } from '../features/barbero/NuevoGastoPage'
 import { PanelInicioPage } from '../features/barbero/PanelInicioPage'
 import { PanelLayout } from '../features/barbero/PanelLayout'
 import { PlanPage } from '../features/barbero/PlanPage'
@@ -82,10 +84,12 @@ export const rutas: RouteObject[] = [
               { path: 'clientes/:id', element: <FichaClientePage /> },
               { path: 'clientes/:id/historial', element: <HistorialClientePage /> },
               { path: 'gastos', element: <GastosPage /> },
+              { path: 'gastos/nuevo', element: <NuevoGastoPage /> },
               { path: 'estadisticas', element: <EstadisticasPage /> },
               { path: 'configuracion', element: <ConfiguracionPage /> },
               { path: 'configuracion/datos', element: <DatosBarberiaPage /> },
               { path: 'configuracion/reglas', element: <ReglasReservaPage /> },
+              { path: 'configuracion/categorias-gasto', element: <CategoriasGastoPage /> },
               { path: 'plan', element: <PlanPage /> },
               { path: 'servicios', element: <ServiciosPage /> },
               { path: 'horarios', element: <HorariosPage /> },

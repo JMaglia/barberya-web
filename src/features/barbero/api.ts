@@ -2,6 +2,7 @@ import { api } from '../../api/client'
 import type {
   ActualizarBarberiaRequest,
   ActualizarClienteRequest,
+  ActualizarGastoRequest,
   ActualizarServicioRequest,
   AgendaResponse,
   BarberiaCreadaResponse,
@@ -9,14 +10,18 @@ import type {
   BloqueoCreadoResponse,
   BloqueoResponse,
   CargarTurnoRequest,
+  CategoriaGastoRequest,
+  CategoriaGastoResponse,
   ClienteBusquedaResponse,
   ClienteListadoResponse,
   CrearBarberiaRequest,
   CrearBloqueoRequest,
   CrearClienteRequest,
+  CrearGastoRequest,
   CrearServicioRequest,
   FichaClienteResponse,
   FranjaHoraria,
+  GastoResponse,
   MensajeResponse,
   PaginaResponse,
   RecuperarRequest,
@@ -116,4 +121,24 @@ export const barberoApi = {
   /** 204. Baja lógica: el historial queda y la ficha se puede reactivar. */
   darDeBajaCliente: (id: number) => api.delete<void>(`/api/v1/clientes/${id}`),
   reactivarCliente: (id: number) => api.post<FichaClienteResponse>(`/api/v1/clientes/${id}/reactivar`),
+  /** Gastos de `desde` a `hasta` ("YYYY-MM-DD", inclusive, hasta 366 días), más recientes primero. Incluye fijos pagados. */
+  listarGastos: (desde: string, hasta: string) =>
+    api.get<GastoResponse[]>(`/api/v1/gastos?desde=${desde}&hasta=${hasta}`),
+  /** 201. 400 con `errores` por campo; 404 si la categoría no es de la barbería. */
+  crearGasto: (datos: CrearGastoRequest) => api.post<GastoResponse>('/api/v1/gastos', datos),
+  /** Edición parcial. 404 si no existe, es de otra barbería o es un gasto fijo. */
+  actualizarGasto: (id: number, datos: ActualizarGastoRequest) =>
+    api.patch<GastoResponse>(`/api/v1/gastos/${id}`, datos),
+  /** 204. Borrado definitivo; 404 como en la edición. */
+  borrarGasto: (id: number) => api.delete<void>(`/api/v1/gastos/${id}`),
+  /** Categorías de gasto de la barbería, por nombre. */
+  listarCategoriasGasto: () => api.get<CategoriaGastoResponse[]>('/api/v1/categorias-gasto'),
+  /** 201. 409 (sin codigo) si ya hay una con ese nombre. */
+  crearCategoriaGasto: (datos: CategoriaGastoRequest) =>
+    api.post<CategoriaGastoResponse>('/api/v1/categorias-gasto', datos),
+  /** 409 (sin codigo) si el nombre nuevo choca con otra categoría. */
+  renombrarCategoriaGasto: (id: number, datos: CategoriaGastoRequest) =>
+    api.patch<CategoriaGastoResponse>(`/api/v1/categorias-gasto/${id}`, datos),
+  /** 204. 409 (sin codigo) si la categoría tiene gastos. */
+  borrarCategoriaGasto: (id: number) => api.delete<void>(`/api/v1/categorias-gasto/${id}`),
 }

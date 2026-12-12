@@ -37,10 +37,9 @@ describe('FichaClientePage: datos', () => {
     expect(screen.getByText('Último').nextElementSibling).toHaveTextContent('vie 27 nov')
 
     // El confirmado futuro más cercano (15/12), con link al día en la agenda.
-    expect(await screen.findByRole('link', { name: /^Próximo turno: Corte, mar 15 dic, 10:00/ })).toHaveAttribute(
-      'href',
-      '/panel/agenda?dia=2026-12-15',
-    )
+    expect(
+      await screen.findByRole('link', { name: /^Próximo turno: Corte, mar 15 dic, 10:00/ }),
+    ).toHaveAttribute('href', '/panel/agenda?dia=2026-12-15')
     const cortes = within(screen.getByRole('list', { name: 'Últimos cortes' })).getAllByRole('listitem')
     expect(cortes.map((c) => c.textContent)).toEqual([
       'vie 27 nov · Corte',

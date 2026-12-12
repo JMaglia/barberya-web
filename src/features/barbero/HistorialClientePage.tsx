@@ -115,7 +115,9 @@ function TurnosPorAnio({ turnos, zona }: { turnos: TurnoHistorialResponse[]; zon
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="truncate font-semibold">{turno.servicio.nombre}</span>
                   <span className="text-detalle">{turno.servicio.duracionMin} min</span>
-                  {turno.estado !== 'COMPLETADO' && <Chip className="self-start">{estadoDe(turno).texto}</Chip>}
+                  {turno.estado !== 'COMPLETADO' && (
+                    <Chip className="self-start">{estadoDe(turno).texto}</Chip>
+                  )}
                 </span>
                 <span className="shrink-0 font-semibold">{formatoPrecio(turno.precio)}</span>
               </li>

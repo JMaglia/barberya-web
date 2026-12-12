@@ -301,7 +301,12 @@ function BajaCliente({ cliente }: { cliente: FichaClienteResponse }) {
 
   if (!cliente.activo) {
     return (
-      <Button variant="secondary" fullWidth loading={reactivar.isPending} onClick={() => void volverAActivar()}>
+      <Button
+        variant="secondary"
+        fullWidth
+        loading={reactivar.isPending}
+        onClick={() => void volverAActivar()}
+      >
         Reactivar cliente
       </Button>
     )
@@ -309,7 +314,7 @@ function BajaCliente({ cliente }: { cliente: FichaClienteResponse }) {
 
   return (
     <>
-      <Button variant="ghost" fullWidth className="text-aviso" onClick={() => setConfirmando(true)}>
+      <Button variant="ghost" fullWidth className="text-aviso!" onClick={() => setConfirmando(true)}>
         Eliminar cliente
       </Button>
       <Modal
@@ -321,7 +326,7 @@ function BajaCliente({ cliente }: { cliente: FichaClienteResponse }) {
             <Button
               variant="secondary"
               fullWidth
-              className="text-aviso"
+              className="text-aviso!"
               loading={baja.isPending}
               onClick={() => void darDeBaja()}
             >

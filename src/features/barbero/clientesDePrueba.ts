@@ -10,7 +10,12 @@ import { barberiaDePrueba, json, simularFetch } from '../../test/renderConRutas'
 
 export { AHORA } from './agendaDePrueba'
 
-export function pagina<T>(contenido: T[], numero = 0, totalPaginas = 1, totalElementos?: number): PaginaResponse<T> {
+export function pagina<T>(
+  contenido: T[],
+  numero = 0,
+  totalPaginas = 1,
+  totalElementos?: number,
+): PaginaResponse<T> {
   return {
     contenido,
     pagina: numero,
@@ -30,7 +35,14 @@ export const listadoDePrueba: ClienteListadoResponse[] = [
     turnosCompletados: 10,
     ultimaVisita: '2026-11-27T10:00:00-03:00',
   },
-  { id: 6, nombre: 'Ana Gómez', telefono: null, tieneCuenta: false, turnosCompletados: 0, ultimaVisita: null },
+  {
+    id: 6,
+    nombre: 'Ana Gómez',
+    telefono: null,
+    tieneCuenta: false,
+    turnosCompletados: 0,
+    ultimaVisita: null,
+  },
 ]
 
 export const fichaJuan = (datos: Partial<FichaClienteResponse> = {}): FichaClienteResponse => ({

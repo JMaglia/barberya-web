@@ -6,12 +6,7 @@ import { Button, Modal, TextField, useToast } from '../../components/ui'
 import { aplicarErrorApi } from '../../lib/errores'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
 import { useActualizarCliente, useCrearCliente } from './consultas'
-import {
-  clienteEsquema,
-  NOTAS_CLIENTE_MAX,
-  type ClienteFormulario,
-  type ClienteValidado,
-} from './esquemas'
+import { clienteEsquema, NOTAS_CLIENTE_MAX, type ClienteFormulario, type ClienteValidado } from './esquemas'
 
 const CAMPOS = ['nombre', 'telefono', 'email', 'notas'] as const
 
