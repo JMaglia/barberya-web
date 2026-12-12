@@ -396,6 +396,27 @@ export function useFijosDelMes() {
   return useQuery({ queryKey: [...CLAVES.gastos, 'fijos', 'mes'], queryFn: barberoApi.fijosDelMes })
 }
 
+/** Gastos fijos de un mes cualquiera (`mes` de 1 a 12): las mutaciones de gastos lo releen por el prefijo. */
+export function useFijosDeMes(anio: number, mes: number) {
+  return useQuery({
+    queryKey: [...CLAVES.gastos, 'fijos', anio, mes],
+    queryFn: () => barberoApi.fijosDeMes(anio, mes),
+  })
+}
+
+/** Resumen de hoy: lo invalidan los cambios de estado y la carga de turnos (prefijo `estadisticas`). */
+export function useEstadisticasHoy() {
+  return useQuery({ queryKey: [...CLAVES.estadisticas, 'hoy'], queryFn: barberoApi.estadisticasHoy })
+}
+
+/** Estadísticas de un mes (`mes` de 1 a 12). Las invalidan los turnos y los gastos (prefijo `estadisticas`). */
+export function useEstadisticasMes(anio: number, mes: number) {
+  return useQuery({
+    queryKey: [...CLAVES.estadisticas, 'mes', anio, mes],
+    queryFn: () => barberoApi.estadisticasMes(anio, mes),
+  })
+}
+
 export function useCrearGastoFijo() {
   const invalidar = useInvalidarGastos()
   return useMutation({

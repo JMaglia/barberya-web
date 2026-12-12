@@ -611,3 +611,79 @@ export interface HistorialProveedorResponse {
   cantidadCompras: number
   gastos: GastoResponse[]
 }
+
+/** Turnos de hoy. `total` no cuenta los cancelados; `pendientes` son los CONFIRMADO. */
+export interface TurnosHoy {
+  total: number
+  completados: number
+  pendientes: number
+}
+
+/** Próximo turno confirmado de hoy. `inicio` con el offset de la barbería. */
+export interface ProximoTurnoHoy {
+  inicio: string
+  cliente: string
+  servicio: string
+}
+
+/** GET /api/v1/estadisticas/hoy: el día local de la barbería. `proximoTurno` es null si no queda ninguno hoy. */
+export interface EstadisticasHoyResponse {
+  /** "YYYY-MM-DD". */
+  fecha: string
+  turnos: TurnosHoy
+  facturado: number
+  proximoTurno: ProximoTurnoHoy | null
+}
+
+/** Turnos completados en un día de la semana (0 = domingo). */
+export interface DiaSemanaEstadistica {
+  diaSemana: number
+  completados: number
+}
+
+/** `pagado` suma lo pagado; `pendiente`, el monto de la plantilla de los que faltan. */
+export interface FijosEstadistica {
+  total: number
+  pagado: number
+  pendiente: number
+}
+
+/** `total` = fijos + variables. */
+export interface GastosEstadistica {
+  fijos: FijosEstadistica
+  variables: number
+  total: number
+}
+
+/** Cortes al ticket promedio para cubrir los fijos. `cortesParaCubrir` es null sin ticket promedio. */
+export interface CoberturaFijos {
+  cortesParaCubrir: number | null
+  cortesRealizados: number
+}
+
+export interface MesAnteriorEstadistica {
+  anio: number
+  mes: number
+  facturacion: number
+  cortes: number
+}
+
+/**
+ * GET /api/v1/estadisticas/mes?anio&mes (sin parámetros, el mes actual; los dos juntos o 400), en la zona de la
+ * barbería. `ticketPromedio` es null sin cortes; `diasConMasTurnos` trae siempre los 7 días (0 = domingo).
+ * `resultado` = facturación − gastos.
+ */
+export interface EstadisticasMesResponse {
+  anio: number
+  mes: number
+  facturacion: number
+  cortes: number
+  ticketPromedio: number | null
+  cancelados: number
+  noVinieron: number
+  diasConMasTurnos: DiaSemanaEstadistica[]
+  gastos: GastosEstadistica
+  resultado: number
+  coberturaFijos: CoberturaFijos
+  mesAnterior: MesAnteriorEstadistica
+}

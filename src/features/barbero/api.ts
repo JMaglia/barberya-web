@@ -23,6 +23,8 @@ import type {
   CrearGastoRequest,
   CrearProveedorRequest,
   CrearServicioRequest,
+  EstadisticasHoyResponse,
+  EstadisticasMesResponse,
   FichaClienteResponse,
   FijosDelMesResponse,
   FranjaHoraria,
@@ -152,6 +154,9 @@ export const barberoApi = {
   borrarCategoriaGasto: (id: number) => api.delete<void>(`/api/v1/categorias-gasto/${id}`),
   /** Fijos del mes actual de la barbería, con su estado (PAGADO / PENDIENTE) y los totales. */
   fijosDelMes: () => api.get<FijosDelMesResponse>('/api/v1/gastos-fijos/mes'),
+  /** Fijos de un mes (`mes` de 1 a 12), con su estado y los totales. */
+  fijosDeMes: (anio: number, mes: number) =>
+    api.get<FijosDelMesResponse>(`/api/v1/gastos-fijos/mes?anio=${anio}&mes=${mes}`),
   /** 201. 400 con `errores` por campo. */
   crearGastoFijo: (datos: CrearGastoFijoRequest) =>
     api.post<GastoFijoResponse>('/api/v1/gastos-fijos', datos),
@@ -179,4 +184,9 @@ export const barberoApi = {
   reactivarProveedor: (id: number) => api.post<ProveedorResponse>(`/api/v1/proveedores/${id}/reactivar`),
   /** Todas las compras al proveedor, más recientes primero (también si está dado de baja). 404 si no existe. */
   historialProveedor: (id: number) => api.get<HistorialProveedorResponse>(`/api/v1/proveedores/${id}/gastos`),
+  /** Turnos de hoy (total, completados, pendientes), lo facturado hoy y el próximo turno. */
+  estadisticasHoy: () => api.get<EstadisticasHoyResponse>('/api/v1/estadisticas/hoy'),
+  /** Estadísticas de un mes (`mes` de 1 a 12) en la zona de la barbería. */
+  estadisticasMes: (anio: number, mes: number) =>
+    api.get<EstadisticasMesResponse>(`/api/v1/estadisticas/mes?anio=${anio}&mes=${mes}`),
 }

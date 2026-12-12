@@ -242,6 +242,7 @@ export function ComponentesPage() {
         <div className="flex flex-wrap gap-2">
           <Chip variant="disponible">Disponible hoy</Chip>
           <Chip variant="aviso">Sin turnos</Chip>
+          <Chip variant="oro">En curso</Chip>
           <Chip variant="neutro" icon={<Scissors size={14} strokeWidth={1.8} aria-hidden />}>
             Corte
           </Chip>

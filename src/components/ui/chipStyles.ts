@@ -1,9 +1,11 @@
-export type ChipVariant = 'disponible' | 'aviso' | 'neutro'
+export type ChipVariant = 'disponible' | 'aviso' | 'neutro' | 'oro'
 
 export const chipVariants: Record<ChipVariant, string> = {
   disponible: 'bg-disponible-bg text-disponible',
   aviso: 'bg-aviso-bg text-aviso',
   neutro: 'bg-neutro-bg text-texto',
+  /** Lo que está pasando ahora (ej. "En curso"): el dorado de lo seleccionado. */
+  oro: 'bg-oro text-sobre-oro',
 }
 
 export const chipBase =
