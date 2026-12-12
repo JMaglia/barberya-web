@@ -242,7 +242,7 @@ const MONTO_MAX = 9_999_999_999.99
 
 /**
  * Gasto variable (alta y edición): mismos mensajes que CrearGastoRequest. Los campos son texto y salen como números;
- * la cantidad es opcional (vacía → null).
+ * la cantidad y el proveedor son opcionales (vacíos → null).
  */
 export const gastoEsquema = z.object({
   descripcion: z
@@ -261,6 +261,7 @@ export const gastoEsquema = z.object({
     .regex(/^\d*$/, 'Ingresá la cantidad sin decimales')
     .transform((texto) => (texto === '' ? null : Number(texto)))
     .refine((cantidad) => cantidad === null || cantidad > 0, 'La cantidad tiene que ser mayor a 0'),
+  proveedorId: z.string().transform((texto) => (texto === '' ? null : Number(texto))),
 })
 
 export type GastoFormulario = z.input<typeof gastoEsquema>
@@ -278,3 +279,75 @@ export const categoriaGastoEsquema = z.object({
 })
 
 export type CategoriaGastoFormulario = z.infer<typeof categoriaGastoEsquema>
+
+const montoGastoCampo = importeCampo('el monto', 'El monto').pipe(
+  z.number().max(MONTO_MAX, 'El monto puede tener hasta 10 cifras enteras'),
+)
+
+/** Día del mes de un fijo: 1 a 28, para que exista en todos los meses (CrearGastoFijoRequest). */
+export const DIA_FIJO_MIN = 1
+export const DIA_FIJO_MAX = 28
+const MENSAJE_DIA_FIJO = `El día del mes tiene que ser entre ${DIA_FIJO_MIN} y ${DIA_FIJO_MAX}`
+
+/** Gasto fijo (alta y edición): mismos mensajes que CrearGastoFijoRequest. */
+export const gastoFijoEsquema = z.object({
+  concepto: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el concepto')
+    .max(GASTO_DESCRIPCION_MAX, `El concepto puede tener hasta ${GASTO_DESCRIPCION_MAX} caracteres`),
+  monto: montoGastoCampo,
+  diaDelMes: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el día del mes')
+    .regex(/^\d+$/, MENSAJE_DIA_FIJO)
+    .transform(Number)
+    .pipe(z.number().min(DIA_FIJO_MIN, MENSAJE_DIA_FIJO).max(DIA_FIJO_MAX, MENSAJE_DIA_FIJO)),
+})
+
+export type GastoFijoFormulario = z.input<typeof gastoFijoEsquema>
+export type GastoFijoValidado = z.output<typeof gastoFijoEsquema>
+
+/** Pago de un fijo: monto y fecha (que el mes sea el que se paga lo valida el backend, 400 en `fecha`). */
+export const pagoFijoEsquema = z.object({
+  monto: montoGastoCampo,
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ingresá la fecha'),
+})
+
+export type PagoFijoFormulario = z.input<typeof pagoFijoEsquema>
+export type PagoFijoValidado = z.output<typeof pagoFijoEsquema>
+
+export const PROVEEDOR_NOMBRE_MAX = 120
+export const PROVEEDOR_RUBRO_MAX = 80
+export const PROVEEDOR_TELEFONO_MAX = 30
+export const PROVEEDOR_EMAIL_MAX = 255
+export const PROVEEDOR_NOTAS_MAX = 1000
+
+/** Proveedor (alta y edición): mismos mensajes que CrearProveedorRequest. Los opcionales vacíos quedan en "". */
+export const proveedorEsquema = z.object({
+  nombre: z
+    .string()
+    .trim()
+    .min(1, 'Ingresá el nombre del proveedor')
+    .max(PROVEEDOR_NOMBRE_MAX, `El nombre puede tener hasta ${PROVEEDOR_NOMBRE_MAX} caracteres`),
+  rubro: z
+    .string()
+    .trim()
+    .max(PROVEEDOR_RUBRO_MAX, `El rubro puede tener hasta ${PROVEEDOR_RUBRO_MAX} caracteres`),
+  telefono: z
+    .string()
+    .trim()
+    .max(PROVEEDOR_TELEFONO_MAX, `El teléfono puede tener hasta ${PROVEEDOR_TELEFONO_MAX} caracteres`),
+  email: z
+    .string()
+    .trim()
+    .max(PROVEEDOR_EMAIL_MAX, `El mail puede tener hasta ${PROVEEDOR_EMAIL_MAX} caracteres`)
+    .refine((mail) => mail === '' || z.email().safeParse(mail).success, 'El mail no es válido'),
+  notas: z
+    .string()
+    .trim()
+    .max(PROVEEDOR_NOTAS_MAX, `Las notas pueden tener hasta ${PROVEEDOR_NOTAS_MAX} caracteres`),
+})
+
+export type ProveedorFormulario = z.infer<typeof proveedorEsquema>

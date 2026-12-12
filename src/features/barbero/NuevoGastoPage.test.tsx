@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { authDuenio, problema, renderConRutas } from '../../test/renderConRutas'
+import { authDuenio, problema, renderConRutas, rutaActual } from '../../test/renderConRutas'
 import { AHORA, pedidos, simularGastos } from './gastosDePrueba'
 import { NuevoGastoPage } from './NuevoGastoPage'
 
@@ -14,8 +14,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderizar() {
-  return renderConRutas(<NuevoGastoPage />, { ruta: '/panel/gastos/nuevo', auth: authDuenio() })
+function renderizar(ruta = '/panel/gastos/nuevo') {
+  return renderConRutas(<NuevoGastoPage />, { ruta, path: '/panel/gastos/nuevo', auth: authDuenio() })
 }
 
 async function escribir(etiqueta: string, texto: string) {
@@ -188,5 +188,160 @@ describe('NuevoGastoPage: gasto registrado', () => {
     expect(await screen.findByLabelText('Concepto')).toHaveValue('')
     expect(screen.getByLabelText('Monto')).toHaveValue('')
     expect(screen.getByLabelText('Categoría')).toHaveValue('')
+  })
+})
+
+describe('NuevoGastoPage: proveedor', () => {
+  it('ofrece solo los activos y sin proveedor no lo manda', async () => {
+    const fetchMock = simularGastos()
+    renderizar()
+    await llenar()
+
+    const proveedor = screen.getByLabelText('Proveedor (opcional)')
+    expect(proveedor).toHaveValue('')
+    expect(
+      within(proveedor)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Sin proveedor', 'Distribuidora Sur'])
+    await guardar()
+
+    expect(await screen.findByRole('heading', { name: 'Gasto registrado' })).toBeInTheDocument()
+    expect(pedidos(fetchMock, 'POST')[0].body).not.toHaveProperty('proveedorId')
+    expect(
+      pedidos(fetchMock, 'GET').some((p) => p.url.endsWith('/api/v1/proveedores?incluirInactivos=false')),
+    ).toBe(true)
+  })
+
+  it('con proveedor manda su id', async () => {
+    const fetchMock = simularGastos()
+    renderizar()
+    await llenar()
+    await userEvent.selectOptions(screen.getByLabelText('Proveedor (opcional)'), 'Distribuidora Sur')
+    await guardar()
+
+    expect(await screen.findByRole('heading', { name: 'Gasto registrado' })).toBeInTheDocument()
+    expect(pedidos(fetchMock, 'POST')[0].body).toMatchObject({ proveedorId: 7 })
+  })
+
+  it('404 del proveedor (lo dieron de baja): muestra el detail', async () => {
+    simularGastos({
+      responder: (url, metodo) =>
+        metodo === 'POST' && url.endsWith('/api/v1/gastos')
+          ? problema(404, { detail: 'No encontramos ese proveedor' })
+          : undefined,
+    })
+    renderizar()
+    await llenar()
+    await userEvent.selectOptions(screen.getByLabelText('Proveedor (opcional)'), 'Distribuidora Sur')
+    await guardar()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No encontramos ese proveedor')
+  })
+
+  it('sin proveedores deja ir a cargarlos', async () => {
+    simularGastos({ proveedores: [] })
+    renderizar()
+
+    expect(await screen.findByRole('link', { name: 'Cargá uno' })).toHaveAttribute(
+      'href',
+      '/panel/configuracion/proveedores',
+    )
+  })
+})
+
+describe('NuevoGastoPage: gasto fijo', () => {
+  async function llenarFijo({ concepto = 'Luz', monto = '30.000', dia = '10' } = {}) {
+    await screen.findByLabelText('Día del mes')
+    await escribir('Concepto', concepto)
+    await escribir('Monto', monto)
+    await escribir('Día del mes', dia)
+  }
+  const guardarFijo = () => userEvent.click(screen.getByRole('button', { name: 'Guardar gasto fijo' }))
+
+  it('las pestañas cambian el formulario y quedan en la URL', async () => {
+    simularGastos()
+    const { router } = renderizar()
+
+    expect(await screen.findByRole('tab', { name: /Gasto diario/ })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.click(screen.getByRole('tab', { name: /Gasto fijo/ }))
+    expect(screen.getByRole('tab', { name: /Gasto fijo/ })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByLabelText('Día del mes')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Categoría')).not.toBeInTheDocument()
+    expect(router.state.location.search).toBe('?tipo=fijo')
+
+    await userEvent.click(screen.getByRole('tab', { name: /Gasto diario/ }))
+    expect(await screen.findByLabelText('Categoría')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('')
+  })
+
+  it('crea el fijo, avisa y vuelve a la pestaña de fijos', async () => {
+    const fetchMock = simularGastos()
+    renderizar('/panel/gastos/nuevo?tipo=fijo')
+    await llenarFijo({ concepto: ' Luz ', monto: '30.000,50' })
+    await guardarFijo()
+
+    expect(await rutaActual()).toBe('/panel/gastos?tipo=fijos')
+    expect(screen.getByText('Agregamos Luz a tus gastos fijos')).toBeInTheDocument()
+    expect(pedidos(fetchMock, 'POST')).toEqual([
+      {
+        url: expect.stringMatching(/\/api\/v1\/gastos-fijos$/),
+        body: { concepto: 'Luz', monto: 30000.5, diaDelMes: 10 },
+      },
+    ])
+  })
+
+  it.each([
+    ['concepto vacío', { concepto: '' }, 'Ingresá el concepto'],
+    ['monto vacío', { monto: '' }, 'Ingresá el monto'],
+    ['día vacío', { dia: '' }, 'Ingresá el día del mes'],
+    ['día 0', { dia: '0' }, 'El día del mes tiene que ser entre 1 y 28'],
+    ['día 29', { dia: '29' }, 'El día del mes tiene que ser entre 1 y 28'],
+    ['día con decimales', { dia: '1,5' }, 'El día del mes tiene que ser entre 1 y 28'],
+  ])('rechaza %s sin pedir nada', async (_, datos, mensaje) => {
+    const fetchMock = simularGastos()
+    renderizar('/panel/gastos/nuevo?tipo=fijo')
+    await llenarFijo(datos)
+    await guardarFijo()
+
+    expect(await screen.findByText(mensaje)).toBeInTheDocument()
+    expect(pedidos(fetchMock, 'POST')).toHaveLength(0)
+  })
+
+  it('400 del backend: marca los campos de errores', async () => {
+    simularGastos({
+      responder: (_, metodo) =>
+        metodo === 'POST'
+          ? problema(400, {
+              detail: 'Revisá los datos ingresados',
+              errores: { diaDelMes: 'El día del mes tiene que ser entre 1 y 28' },
+            })
+          : undefined,
+    })
+    renderizar('/panel/gastos/nuevo?tipo=fijo')
+    await llenarFijo()
+    await guardarFijo()
+
+    expect(await screen.findByText('El día del mes tiene que ser entre 1 y 28')).toBeInTheDocument()
+    expect(screen.getByLabelText('Día del mes')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('429: deshabilita el botón con la cuenta regresiva', async () => {
+    simularGastos({
+      responder: (_, metodo) =>
+        metodo === 'POST'
+          ? problema(
+              429,
+              { codigo: 'DEMASIADOS_INTENTOS', detail: 'Hiciste demasiados intentos' },
+              { 'Retry-After': '90' },
+            )
+          : undefined,
+    })
+    renderizar('/panel/gastos/nuevo?tipo=fijo')
+    await llenarFijo()
+    await guardarFijo()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Hiciste demasiados intentos')
+    expect(screen.getByRole('button', { name: /^Probá de nuevo en 1:(30|29)$/ })).toBeDisabled()
   })
 })

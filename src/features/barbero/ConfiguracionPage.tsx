@@ -1,4 +1,15 @@
-import { CalendarOff, Clock, CreditCard, LogOut, Pencil, ScrollText, Tag, Tags, Wallet } from 'lucide-react'
+import {
+  CalendarOff,
+  Clock,
+  CreditCard,
+  LogOut,
+  Pencil,
+  ScrollText,
+  Tag,
+  Tags,
+  Truck,
+  Wallet,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { ServicioResponse } from '../../api/types'
@@ -12,6 +23,7 @@ import { ContenidoFila } from './ContenidoFila'
 import { RUTA_CATEGORIAS_GASTO } from './gastos'
 import { resumenHorarios } from './horarios'
 import { PantallaPanel } from './PantallaPanel'
+import { RUTA_PROVEEDORES } from './proveedores'
 import { resumenCancelacion } from './reglasReserva'
 import { TarjetaLink } from './TarjetaLink'
 
@@ -110,6 +122,11 @@ export function ConfiguracionPage() {
               <li>
                 <Link to={RUTA_CATEGORIAS_GASTO} aria-label="Categorías de gastos" className={claseFila}>
                   <ContenidoFila icono={Tags} texto="Categorías de gastos" />
+                </Link>
+              </li>
+              <li>
+                <Link to={RUTA_PROVEEDORES} aria-label="Proveedores" className={claseFila}>
+                  <ContenidoFila icono={Truck} texto="Proveedores" />
                 </Link>
               </li>
             </ul>

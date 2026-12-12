@@ -2,7 +2,9 @@ import { api } from '../../api/client'
 import type {
   ActualizarBarberiaRequest,
   ActualizarClienteRequest,
+  ActualizarGastoFijoRequest,
   ActualizarGastoRequest,
+  ActualizarProveedorRequest,
   ActualizarServicioRequest,
   AgendaResponse,
   BarberiaCreadaResponse,
@@ -17,14 +19,21 @@ import type {
   CrearBarberiaRequest,
   CrearBloqueoRequest,
   CrearClienteRequest,
+  CrearGastoFijoRequest,
   CrearGastoRequest,
+  CrearProveedorRequest,
   CrearServicioRequest,
   FichaClienteResponse,
+  FijosDelMesResponse,
   FranjaHoraria,
+  GastoFijoResponse,
   GastoResponse,
+  HistorialProveedorResponse,
   MensajeResponse,
   PaginaResponse,
+  ProveedorResponse,
   RecuperarRequest,
+  RegistrarPagoFijoRequest,
   RegistroRequest,
   RestablecerRequest,
   ServicioResponse,
@@ -141,4 +150,33 @@ export const barberoApi = {
     api.patch<CategoriaGastoResponse>(`/api/v1/categorias-gasto/${id}`, datos),
   /** 204. 409 (sin codigo) si la categoría tiene gastos. */
   borrarCategoriaGasto: (id: number) => api.delete<void>(`/api/v1/categorias-gasto/${id}`),
+  /** Fijos del mes actual de la barbería, con su estado (PAGADO / PENDIENTE) y los totales. */
+  fijosDelMes: () => api.get<FijosDelMesResponse>('/api/v1/gastos-fijos/mes'),
+  /** 201. 400 con `errores` por campo. */
+  crearGastoFijo: (datos: CrearGastoFijoRequest) =>
+    api.post<GastoFijoResponse>('/api/v1/gastos-fijos', datos),
+  /** Edición parcial (no toca los pagos ya registrados). 404 si no existe o está dado de baja. */
+  actualizarGastoFijo: (id: number, datos: ActualizarGastoFijoRequest) =>
+    api.patch<GastoFijoResponse>(`/api/v1/gastos-fijos/${id}`, datos),
+  /** 204. Baja lógica: los pagos ya registrados quedan. 404 como en la edición. */
+  bajaGastoFijo: (id: number) => api.delete<void>(`/api/v1/gastos-fijos/${id}`),
+  /** 201. 409 (sin codigo) si ya está pagado ese mes; 400 si la fecha no es de ese mes; 404 si no existe. */
+  registrarPagoFijo: (id: number, datos: RegistrarPagoFijoRequest) =>
+    api.post<GastoResponse>(`/api/v1/gastos-fijos/${id}/pagos`, datos),
+  /** 204. El fijo vuelve a quedar pendiente en ese mes. 404 si el pago ya no existe. */
+  deshacerPagoFijo: (id: number, gastoId: number) =>
+    api.delete<void>(`/api/v1/gastos-fijos/${id}/pagos/${gastoId}`),
+  /** Sin inactivos: los que se ofrecen al cargar un gasto. Con inactivos: los activos primero. */
+  listarProveedores: (incluirInactivos: boolean) =>
+    api.get<ProveedorResponse[]>(`/api/v1/proveedores?incluirInactivos=${incluirInactivos}`),
+  /** 201. 400 con `errores` por campo. */
+  crearProveedor: (datos: CrearProveedorRequest) => api.post<ProveedorResponse>('/api/v1/proveedores', datos),
+  /** Edición parcial: un opcional en "" se borra. 404 si no es de la barbería. */
+  actualizarProveedor: (id: number, datos: ActualizarProveedorRequest) =>
+    api.patch<ProveedorResponse>(`/api/v1/proveedores/${id}`, datos),
+  /** 204. Baja lógica: sus gastos quedan, pero no se ofrece para gastos nuevos. */
+  bajaProveedor: (id: number) => api.delete<void>(`/api/v1/proveedores/${id}`),
+  reactivarProveedor: (id: number) => api.post<ProveedorResponse>(`/api/v1/proveedores/${id}/reactivar`),
+  /** Todas las compras al proveedor, más recientes primero (también si está dado de baja). 404 si no existe. */
+  historialProveedor: (id: number) => api.get<HistorialProveedorResponse>(`/api/v1/proveedores/${id}/gastos`),
 }

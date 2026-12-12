@@ -1,18 +1,24 @@
 import { Check } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { BarberiaResponse, GastoResponse } from '../../api/types'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { PantallaAcceso } from '../../components/compartidos/PantallaAcceso'
-import { Button, buttonClassName, Card, ICON_PROPS, Spinner } from '../../components/ui'
+import { Button, buttonClassName, Card, ICON_PROPS, Spinner, useToast } from '../../components/ui'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { useBarberia } from './consultas'
 import { DatosGasto } from './DatosGasto'
 import { FormularioGasto } from './FormularioGasto'
+import { FormularioGastoFijo } from './FormularioGastoFijo'
 import { RUTA_GASTOS, textoRegistrado } from './gastos'
+import { RUTA_GASTOS_FIJOS } from './gastosFijos'
 import { PantallaPanel } from './PantallaPanel'
+import { PestanaTarjeta } from './PestanaTarjeta'
 
-/** Nuevo gasto (diseño D2b) y, al guardarlo, "Gasto registrado" (D3) en la misma ruta. */
+/**
+ * Nuevo gasto (diseño D2b), con las pestañas "Gasto diario" y "Gasto fijo" (`?tipo=fijo`). El diario, al guardarlo,
+ * muestra "Gasto registrado" (D3) en la misma ruta; el fijo vuelve a la pestaña de fijos de Mis gastos.
+ */
 export function NuevoGastoPage() {
   const barberia = useBarberia()
 
@@ -32,6 +38,10 @@ export function NuevoGastoPage() {
 }
 
 function NuevoGasto({ barberia }: { barberia: BarberiaResponse }) {
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { toast } = useToast()
+  const esFijo = params.get('tipo') === 'fijo'
   const hoy = partesEnZona(new Date(), barberia.zonaHoraria).fecha
   // Lo que se acaba de registrar (la respuesta del POST), para la pantalla D3.
   const [registrado, setRegistrado] = useState<GastoResponse | null>(null)
@@ -72,7 +82,33 @@ function NuevoGasto({ barberia }: { barberia: BarberiaResponse }) {
 
   return (
     <PantallaPanel titulo="Nuevo gasto" bajada="Registrá un gasto de la barbería" volverA={RUTA_GASTOS}>
-      <FormularioGasto key={intento} gasto={null} hoy={hoy} onGuardado={setRegistrado} />
+      <div role="tablist" aria-label="Tipo de gasto" className="grid grid-cols-2 gap-3">
+        <PestanaTarjeta
+          seleccionada={!esFijo}
+          titulo="Gasto diario"
+          bajada="Insumos, herramientas"
+          onElegir={() => setParams({}, { replace: true })}
+        />
+        <PestanaTarjeta
+          seleccionada={esFijo}
+          titulo="Gasto fijo"
+          bajada="Se repite todos los meses"
+          onElegir={() => setParams({ tipo: 'fijo' }, { replace: true })}
+        />
+      </div>
+      <div role="tabpanel" aria-label={esFijo ? 'Gasto fijo' : 'Gasto diario'}>
+        {esFijo ? (
+          <FormularioGastoFijo
+            fijo={null}
+            onGuardado={(fijo) => {
+              toast({ tipo: 'exito', mensaje: `Agregamos ${fijo.concepto} a tus gastos fijos` })
+              navigate(RUTA_GASTOS_FIJOS)
+            }}
+          />
+        ) : (
+          <FormularioGasto key={intento} gasto={null} hoy={hoy} onGuardado={setRegistrado} />
+        )}
+      </div>
     </PantallaPanel>
   )
 }
