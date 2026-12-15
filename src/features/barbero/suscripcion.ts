@@ -1,11 +1,43 @@
-import type { SuscripcionResponse } from '../../api/types'
+import type { CodigoPlan, FuncionPlan, PlanResponse, SuscripcionResponse } from '../../api/types'
 import { textoFechaLarga } from '../../lib/textoFechas'
 
 export const RUTA_PLAN = '/panel/plan'
 export const RUTA_ELEGIR_PLAN = '/panel/plan/elegir'
 
+/** Lo que dura la prueba gratis (lo define el backend en SuscripcionService). */
+export const DIAS_PRUEBA = 14
+
 /** Desde cuántos días de prueba restantes Inicio muestra el aviso. */
-export const DIAS_AVISO_PRUEBA = 7
+export const DIAS_AVISO_PRUEBA = 3
+
+const NOMBRES_PLAN: Record<CodigoPlan, string> = { BASICO: 'Básico', PRO: 'Pro' }
+
+/** Texto de cada función que puede incluir un plan. */
+const TEXTOS_FUNCION: Record<FuncionPlan, string> = {
+  RESERVAS_ONLINE: 'Reservas online',
+  AGENDA: 'Agenda',
+  TURNOS: 'Gestión de turnos',
+  CLIENTES: 'Fichas de clientes',
+  GASTOS: 'Gastos fijos y variables',
+  PROVEEDORES: 'Proveedores',
+  CATEGORIAS_GASTO: 'Categorías de gastos',
+  ESTADISTICAS_MES: 'Estadísticas del mes',
+}
+
+/** Nombre del plan según su código. Sin código (o con uno que el front no conoce), el que manda el backend. */
+export function nombrePlan(suscripcion: Pick<SuscripcionResponse, 'plan' | 'codigoPlan'>) {
+  return (suscripcion.codigoPlan && NOMBRES_PLAN[suscripcion.codigoPlan]) ?? suscripcion.plan
+}
+
+/** Lo que incluye un plan, en español. Saltea los códigos que el front todavía no conoce. */
+export function textosFunciones(funciones: readonly FuncionPlan[]) {
+  return funciones.map((funcion) => TEXTOS_FUNCION[funcion]).filter(Boolean)
+}
+
+/** Pro (el recomendado) primero; el resto, en el orden del backend. */
+export function ordenarPlanes(planes: readonly PlanResponse[]) {
+  return [...planes].sort((a, b) => Number(b.codigo === 'PRO') - Number(a.codigo === 'PRO'))
+}
 
 /** Lo que pasa con las reservas mientras está vencida: el backend corta disponibilidad y reservas por el link. */
 export const TEXTO_CLIENTES_VENCIDA =

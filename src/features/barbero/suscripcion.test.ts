@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { suscripcionDePrueba } from './estadisticasDePrueba'
-import { estaVencida, mostrarAvisoPrueba, textoDiasPrueba, textoFechaFin } from './suscripcion'
+import type { FuncionPlan } from '../../api/types'
+import { planesDePrueba, suscripcionDePrueba } from './estadisticasDePrueba'
+import {
+  estaVencida,
+  mostrarAvisoPrueba,
+  nombrePlan,
+  ordenarPlanes,
+  textoDiasPrueba,
+  textoFechaFin,
+  textosFunciones,
+} from './suscripcion'
 
 describe('suscripcion', () => {
   it('vencida o cancelada cortan el panel; prueba y activa no', () => {
@@ -29,10 +38,27 @@ describe('suscripcion', () => {
     expect(textoFechaFin(suscripcionDePrueba({ estado: 'ACTIVA', fechaFin: null }))).toBeNull()
   })
 
-  it('el aviso aparece solo en prueba y con 7 días o menos', () => {
-    expect(mostrarAvisoPrueba({ estado: 'PRUEBA', diasRestantes: 7 })).toBe(true)
+  it('el aviso aparece solo en prueba y con 3 días o menos', () => {
+    expect(mostrarAvisoPrueba({ estado: 'PRUEBA', diasRestantes: 3 })).toBe(true)
     expect(mostrarAvisoPrueba({ estado: 'PRUEBA', diasRestantes: 0 })).toBe(true)
-    expect(mostrarAvisoPrueba({ estado: 'PRUEBA', diasRestantes: 8 })).toBe(false)
+    expect(mostrarAvisoPrueba({ estado: 'PRUEBA', diasRestantes: 4 })).toBe(false)
     expect(mostrarAvisoPrueba({ estado: 'ACTIVA', diasRestantes: 3 })).toBe(false)
+  })
+
+  it('nombre del plan: sale del código y, si no viene, del nombre del backend', () => {
+    expect(nombrePlan({ plan: 'x', codigoPlan: 'BASICO' })).toBe('Básico')
+    expect(nombrePlan({ plan: 'x', codigoPlan: 'PRO' })).toBe('Pro')
+    expect(nombrePlan({ plan: 'Otro' })).toBe('Otro')
+  })
+
+  it('funciones en español, salteando las que no conoce', () => {
+    expect(textosFunciones(['GASTOS', 'NUEVA' as FuncionPlan, 'ESTADISTICAS_MES'])).toEqual([
+      'Gastos fijos y variables',
+      'Estadísticas del mes',
+    ])
+  })
+
+  it('ordena los planes con Pro primero', () => {
+    expect(ordenarPlanes(planesDePrueba()).map((plan) => plan.codigo)).toEqual(['PRO', 'BASICO'])
   })
 })

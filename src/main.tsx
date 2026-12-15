@@ -10,10 +10,14 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { ToastProvider } from './components/ui'
+import { esPlanInsuficiente } from './lib/errores'
 import { router } from './routes/router'
 import './styles/index.css'
 
-const queryClient = new QueryClient()
+// Los 3 reintentos por defecto, salvo si el plan no incluye la función: así el aviso aparece enseguida.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: (fallos, error) => !esPlanInsuficiente(error) && fallos < 3 } },
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

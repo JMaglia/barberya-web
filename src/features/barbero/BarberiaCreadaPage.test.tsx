@@ -24,6 +24,11 @@ describe('BarberiaCreadaPage', () => {
     expect(await screen.findByText('Link copiado')).toBeInTheDocument()
   })
 
+  it('avisa que arrancó la prueba de 14 días', () => {
+    renderizar()
+    expect(screen.getByText(/^Ya arrancó tu prueba gratis de 14 días\./)).toBeInTheDocument()
+  })
+
   it('los tres pasos y "Lo hago después" llevan a su pantalla', () => {
     renderizar()
     expect(screen.getByRole('link', { name: /Cargá tus servicios/ })).toHaveAttribute(

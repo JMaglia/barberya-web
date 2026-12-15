@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -15,7 +15,7 @@ import {
   simularFetch,
   urlsPedidas,
 } from '../../test/renderConRutas'
-import { suscripcionDePrueba } from './estadisticasDePrueba'
+import { planesDePrueba, suscripcionDePrueba } from './estadisticasDePrueba'
 import { PanelInicioPage } from './PanelInicioPage'
 import { PlanPage } from './PlanPage'
 
@@ -34,16 +34,42 @@ describe('PlanPage', () => {
     simular(() => json(200, suscripcionDePrueba({ fechaFin: '2026-12-16', diasRestantes: 4 })))
     renderizar()
 
-    expect(await screen.findByText('Independiente')).toBeInTheDocument()
+    expect(await screen.findByText('Pro')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Mi plan' })).toBeInTheDocument()
     expect(screen.getByText('En prueba')).toBeInTheDocument()
-    expect(screen.getByText('$ 9.900')).toBeInTheDocument()
+    expect(screen.getByText('$ 40.000')).toBeInTheDocument()
     expect(screen.getByText('/ mes')).toBeInTheDocument()
     expect(screen.getByText('Te quedan 4 días de prueba')).toBeInTheDocument()
     expect(screen.getByText('Tu prueba termina el miércoles 16 de diciembre')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('link', { name: 'Elegir plan' }))
     expect(await rutaActual()).toBe('/panel/plan/elegir')
+  })
+
+  it('muestra el nombre del plan según codigoPlan y lo que incluye', async () => {
+    const [basico] = planesDePrueba()
+    simular(() =>
+      json(
+        200,
+        suscripcionDePrueba({
+          plan: 'Nombre viejo',
+          precioMensual: basico.precioMensual,
+          codigoPlan: 'BASICO',
+          funciones: basico.funciones,
+        }),
+      ),
+    )
+    renderizar()
+
+    expect(await screen.findByText('Básico')).toBeInTheDocument()
+    expect(screen.queryByText('Nombre viejo')).not.toBeInTheDocument()
+    const incluye = within(screen.getByRole('list', { name: 'Qué incluye' })).getAllByRole('listitem')
+    expect(incluye.map((li) => li.textContent)).toEqual([
+      'Reservas online',
+      'Agenda',
+      'Gestión de turnos',
+      'Fichas de clientes',
+    ])
   })
 
   it('el último día de prueba lo dice así', async () => {
@@ -84,7 +110,7 @@ describe('PlanPage', () => {
       screen.getByText('Mientras tanto, tus clientes no pueden reservar online. Tu página sigue visible.'),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Elegir plan' })).toHaveAttribute('href', '/panel/plan/elegir')
-    expect(screen.queryByText('Independiente')).not.toBeInTheDocument()
+    expect(screen.queryByText('Pro')).not.toBeInTheDocument()
   })
 
   it('cancelada: también la pantalla de vencida', async () => {
@@ -105,7 +131,7 @@ describe('PlanPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Se cayó algo')
     fallar = false
     await userEvent.click(screen.getByRole('button', { name: 'Probá de nuevo' }))
-    expect(await screen.findByText('Independiente')).toBeInTheDocument()
+    expect(await screen.findByText('Pro')).toBeInTheDocument()
     expect(urlsPedidas(fetchMock).filter((url) => url.endsWith('/api/v1/suscripcion'))).toHaveLength(2)
   })
 

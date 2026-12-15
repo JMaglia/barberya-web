@@ -4,8 +4,10 @@ import { Link, useSearchParams } from 'react-router'
 import type { BarberiaResponse } from '../../api/types'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { buttonClassName, Card, cx, EmptyState, ICON_PROPS, Label, Spinner } from '../../components/ui'
+import { esPlanInsuficiente } from '../../lib/errores'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
+import { AvisoPlanPro } from './AvisoPlanPro'
 import { useBarberia, useGastos } from './consultas'
 import {
   agruparPorDia,
@@ -72,6 +74,9 @@ function ContenidoGastos({ barberia }: { barberia: BarberiaResponse }) {
 
   const cambiarPeriodo = (nuevo: Periodo) => cambiarParametro('periodo', nuevo === 'hoy' ? null : nuevo)
   const cambiarTipo = (nuevo: Tipo) => cambiarParametro('tipo', nuevo === 'fijos' ? 'fijos' : null)
+
+  // Los fijos son de la misma función del plan: el aviso reemplaza las dos pestañas.
+  if (esPlanInsuficiente(gastos.error)) return <AvisoPlanPro />
 
   const botonRegistrar = (
     <Link to={RUTA_NUEVO_GASTO} className={buttonClassName('primary', true)}>

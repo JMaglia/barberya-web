@@ -17,8 +17,9 @@ import {
   TextField,
   useToast,
 } from '../../components/ui'
-import { aplicarErrorApi } from '../../lib/errores'
+import { aplicarErrorApi, esPlanInsuficiente } from '../../lib/errores'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
+import { AvisoPlanPro } from './AvisoPlanPro'
 import {
   useBorrarCategoriaGasto,
   useCategoriasGasto,
@@ -44,12 +45,22 @@ export function CategoriasGastoPage() {
   const [enModal, setEnModal] = useState<EnModal>(null)
   const cerrar = () => setEnModal(null)
 
+  const encabezado = {
+    titulo: 'Categorías de gastos',
+    bajada: 'Para ordenar lo que gastás',
+    volverA: '/panel/configuracion',
+  }
+
+  if (esPlanInsuficiente(categorias.error)) {
+    return (
+      <PantallaPanel {...encabezado}>
+        <AvisoPlanPro />
+      </PantallaPanel>
+    )
+  }
+
   return (
-    <PantallaPanel
-      titulo="Categorías de gastos"
-      bajada="Para ordenar lo que gastás"
-      volverA="/panel/configuracion"
-    >
+    <PantallaPanel {...encabezado}>
       <FormularioNuevaCategoria />
 
       {categorias.isPending ? (
