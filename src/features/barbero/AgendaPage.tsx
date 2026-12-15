@@ -1,14 +1,12 @@
-import { CalendarDays, CalendarOff, CalendarPlus, ChevronLeft, ChevronRight, UserPlus } from 'lucide-react'
+import { CalendarOff } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { BarberiaResponse, DiaAgenda, FranjaHoraria, TurnoAgendaResponse } from '../../api/types'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import {
-  Button,
   buttonClassName,
   Caption,
   Card,
-  Chip,
   cx,
   EmptyState,
   ICON_PROPS,
@@ -22,7 +20,6 @@ import { claseFila } from '../../lib/estilos'
 import { partesEnZona, sumarDias } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import {
-  estadoDe,
   esFecha,
   huecosDelDia,
   minutoEnDia,
@@ -32,12 +29,24 @@ import {
   textoCantidad,
   textoDia,
   textoDiaRelativo,
+  textoDuracion,
   textoSemana,
+  aHora,
   aMinutos,
 } from './agenda'
 import { useAgenda, useBarberia, useHorarios } from './consultas'
 import { DetalleTurno } from './DetalleTurno'
+import { FilaTurno } from './FilaTurno'
+import {
+  IconoAgenda,
+  IconoChevronDerecha,
+  IconoChevronIzquierda,
+  IconoMas,
+  IconoNuevoTurno,
+  IconoTijeras,
+} from './iconos'
 import { PantallaPanel } from './PantallaPanel'
+import { TiraSemana } from './TiraSemana'
 
 /**
  * Agenda (diseño B2): el día (por defecto hoy, en la zona de la barbería) o la semana, con turnos, huecos libres y
@@ -49,7 +58,10 @@ export function AgendaPage() {
   const horarios = useHorarios()
 
   return (
-    <PantallaPanel titulo="Agenda">
+    <PantallaPanel
+      titulo="Agenda"
+      acciones={barberia.data && <NavegacionSemana zona={barberia.data.zonaHoraria} />}
+    >
       {barberia.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />
@@ -65,24 +77,12 @@ export function AgendaPage() {
 
 type Cambios = Record<string, string | null>
 
-function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; franjas: FranjaHoraria[] }) {
-  const zona = barberia.zonaHoraria
+/** Lo elegido en la agenda, que vive en la URL, y cómo cambiarlo. */
+function useParametrosAgenda(zona: string) {
   const [params, setParams] = useSearchParams()
   const hoy = partesEnZona(new Date(), zona).fecha
   const parametroDia = params.get('dia')
   const dia = esFecha(parametroDia) ? parametroDia : hoy
-  const enSemana = params.get('vista') === 'semana'
-  const cancelados = params.get('cancelados') === '1'
-  const turnoId = Number(params.get('turno')) || null
-
-  // Siempre se pide la semana entera: pasar de día a semana (o a otro día de la misma semana) no vuelve a pedir.
-  const semana = semanaDe(dia)
-  const agenda = useAgenda(semana.desde, semana.hasta, cancelados)
-  const diaAgenda = agenda.data?.dias.find((d) => d.fecha === dia)
-  const turnoAbierto =
-    turnoId === null
-      ? undefined
-      : agenda.data?.dias.flatMap((d) => d.turnos).find((turno) => turno.id === turnoId)
 
   /** Cambia parámetros de la URL; `null` los saca. Con `reemplazar`, no suma una entrada al historial. */
   function cambiar(cambios: Cambios, reemplazar = false) {
@@ -99,6 +99,66 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
     )
   }
 
+  return {
+    hoy,
+    dia,
+    enSemana: params.get('vista') === 'semana',
+    cancelados: params.get('cancelados') === '1',
+    turnoId: Number(params.get('turno')) || null,
+    cambiar,
+    irA: (fecha: string) => cambiar({ dia: fecha === hoy ? null : fecha, turno: null }),
+  }
+}
+
+const botonSemana =
+  'inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-borde-fuerte bg-superficie ' +
+  'text-texto transition hover:bg-neutro-bg focus-visible:outline-2 focus-visible:outline-texto'
+
+/** Semana anterior, hoy y semana siguiente, a la derecha del título. */
+function NavegacionSemana({ zona }: { zona: string }) {
+  const { dia, hoy, irA } = useParametrosAgenda(zona)
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        aria-label="Semana anterior"
+        onClick={() => irA(sumarDias(dia, -7))}
+        className={cx(botonSemana, 'w-10')}
+      >
+        <IconoChevronIzquierda />
+      </button>
+      <button
+        type="button"
+        onClick={() => irA(hoy)}
+        className={cx(botonSemana, 'px-4 text-[13px] font-semibold')}
+      >
+        Hoy
+      </button>
+      <button
+        type="button"
+        aria-label="Semana siguiente"
+        onClick={() => irA(sumarDias(dia, 7))}
+        className={cx(botonSemana, 'w-10')}
+      >
+        <IconoChevronDerecha />
+      </button>
+    </div>
+  )
+}
+
+function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; franjas: FranjaHoraria[] }) {
+  const zona = barberia.zonaHoraria
+  const { hoy, dia, enSemana, cancelados, turnoId, cambiar, irA } = useParametrosAgenda(zona)
+
+  // Siempre se pide la semana entera: pasar de día a semana (o a otro día de la misma semana) no vuelve a pedir.
+  const semana = semanaDe(dia)
+  const agenda = useAgenda(semana.desde, semana.hasta, cancelados)
+  const diaAgenda = agenda.data?.dias.find((d) => d.fecha === dia)
+  const turnoAbierto =
+    turnoId === null
+      ? undefined
+      : agenda.data?.dias.flatMap((d) => d.turnos).find((turno) => turno.id === turnoId)
+
   // El turno de la URL ya no está en lo cargado (ej. se canceló sin ver cancelados): se cierra el detalle.
   const turnoPerdido = turnoId !== null && agenda.isSuccess && !agenda.isFetching && !turnoAbierto
   useEffect(() => {
@@ -107,68 +167,36 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnoPerdido])
 
-  const paso = enSemana ? 7 : 1
-  const irA = (fecha: string) => cambiar({ dia: fecha === hoy ? null : fecha, turno: null })
+  const resumen = diaAgenda && resumenTurnos(diaAgenda.turnos)
 
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            aria-label={enSemana ? 'Semana anterior' : 'Día anterior'}
-            onClick={() => irA(sumarDias(dia, -paso))}
-            className="size-11 shrink-0 px-0"
-          >
-            <ChevronLeft {...ICON_PROPS} aria-hidden />
-          </Button>
-          <h2 className="min-w-0 flex-1 text-center font-titulo text-xl font-bold" aria-live="polite">
-            {enSemana ? textoSemana(semana.desde, semana.hasta) : textoDiaRelativo(dia, hoy)}
-          </h2>
-          <Button
-            variant="secondary"
-            aria-label={enSemana ? 'Semana siguiente' : 'Día siguiente'}
-            onClick={() => irA(sumarDias(dia, paso))}
-            className="size-11 shrink-0 px-0"
-          >
-            <ChevronRight {...ICON_PROPS} aria-hidden />
-          </Button>
+      {!enSemana && <TiraSemana dias={semana.dias} elegido={dia} hoy={hoy} onElegir={irA} />}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Vista" className="flex gap-2">
+          <SelectableChip selected={!enSemana} onClick={() => cambiar({ vista: null, turno: null })}>
+            Día
+          </SelectableChip>
+          <SelectableChip selected={enSemana} onClick={() => cambiar({ vista: 'semana', turno: null })}>
+            Semana
+          </SelectableChip>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Vista" className="flex gap-2">
-            <SelectableChip selected={!enSemana} onClick={() => cambiar({ vista: null, turno: null })}>
-              Día
-            </SelectableChip>
-            <SelectableChip selected={enSemana} onClick={() => cambiar({ vista: 'semana', turno: null })}>
-              Semana
-            </SelectableChip>
-          </div>
-          {dia !== hoy && (
-            <Button variant="ghost" className="min-h-9 px-3 text-[13px]" onClick={() => irA(hoy)}>
-              Hoy
-            </Button>
-          )}
-          <div className="ml-auto">
-            <Switch
-              label="Ver cancelados"
-              checked={cancelados}
-              onCheckedChange={(ver) => cambiar({ cancelados: ver ? '1' : null }, true)}
-            />
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <Link to={`/panel/agenda/nuevo?dia=${dia}`} className={buttonClassName('primary', true, 'px-4')}>
-            <CalendarPlus {...ICON_PROPS} aria-hidden />
-            Cargar turno
-          </Link>
-          <Link
-            to="/panel/agenda/sin-turno"
-            className={buttonClassName('secondary', true, 'min-h-[54px] px-4')}
-          >
-            <UserPlus {...ICON_PROPS} aria-hidden />
-            Llegó sin turno
-          </Link>
-        </div>
+        <Switch
+          label="Ver cancelados"
+          checked={cancelados}
+          onCheckedChange={(ver) => cambiar({ cancelados: ver ? '1' : null }, true)}
+        />
+      </div>
+      <div className="flex items-baseline gap-2">
+        <h2 className="text-base font-bold" aria-live="polite">
+          {enSemana ? textoSemana(semana.desde, semana.hasta) : textoDiaRelativo(dia, hoy)}
+        </h2>
+        {!enSemana && resumen && (
+          <Caption>
+            {textoCantidad(resumen.cantidad)}
+            {resumen.cantidad > 0 && ` · ${formatoPrecio(resumen.total)}`}
+          </Caption>
+        )}
       </div>
 
       {agenda.isPending ? (
@@ -192,6 +220,20 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
           onAbrir={(turno) => cambiar({ turno: String(turno.id) })}
         />
       )}
+
+      <div className="grid grid-cols-2 gap-2">
+        <Link to="/panel/agenda/sin-turno" className={buttonClassName('secondary', true, 'min-h-14! px-3!')}>
+          <IconoTijeras className="shrink-0" />
+          Llegó sin turno
+        </Link>
+        <Link
+          to={`/panel/agenda/nuevo?dia=${dia}`}
+          className={buttonClassName('primary', true, 'min-h-14! px-3! text-[15px]!')}
+        >
+          <IconoNuevoTurno className="shrink-0" />
+          Nuevo turno
+        </Link>
+      </div>
 
       <Modal open={turnoAbierto !== undefined} onClose={() => cambiar({ turno: null }, true)} title="Turno">
         {turnoAbierto && (
@@ -222,6 +264,7 @@ type VistaDiaProps = {
 
 /** Turnos, huecos libres y bloqueos del día, en orden de hora. */
 function VistaDia({ dia, zona, franjas, pausaEntreTurnosMin, onAbrir }: VistaDiaProps) {
+  const ahora = new Date()
   const huecos = huecosDelDia({
     fecha: dia.fecha,
     zona,
@@ -229,7 +272,7 @@ function VistaDia({ dia, zona, franjas, pausaEntreTurnosMin, onAbrir }: VistaDia
     turnos: dia.turnos,
     bloqueos: dia.bloqueos,
     pausaEntreTurnosMin,
-    ahora: new Date(),
+    ahora,
   })
   const items: Item[] = [
     ...dia.turnos.map((turno): Item => ({
@@ -250,93 +293,69 @@ function VistaDia({ dia, zona, franjas, pausaEntreTurnosMin, onAbrir }: VistaDia
   if (items.length === 0) {
     return (
       <EmptyState
-        icon={<CalendarDays {...ICON_PROPS} aria-hidden />}
+        icon={<IconoAgenda />}
         title="No hay turnos este día"
         text="Ni horarios libres: revisá Mis horarios si atendés este día."
       />
     )
   }
 
-  const { cantidad, total } = resumenTurnos(dia.turnos)
-
   return (
-    <div className="flex flex-col gap-3">
-      <Caption>
-        {textoCantidad(cantidad)}
-        {cantidad > 0 && ` · ${formatoPrecio(total)}`}
-      </Caption>
-      <ul className="flex flex-col gap-2" aria-label="Turnos del día">
-        {items.map((item) => {
-          if (item.tipo === 'turno') {
-            return (
-              <li key={`t${item.turno.id}`}>
-                <FilaTurno turno={item.turno} zona={zona} onAbrir={() => onAbrir(item.turno)} />
-              </li>
-            )
-          }
-          if (item.tipo === 'hueco') {
-            return (
-              <li
-                key={`h${item.inicio}`}
-                className="rounded-tarjeta border border-dashed border-borde px-4 py-3 text-detalle text-apagado"
-              >
-                Libre · {item.inicio} a {item.fin}
-              </li>
-            )
-          }
+    <ul className="flex flex-col gap-2" aria-label="Turnos del día">
+      {items.map((item) => {
+        if (item.tipo === 'turno') {
           return (
-            <li
-              key={`b${item.id}`}
-              className="flex items-center gap-3 rounded-tarjeta bg-neutro-bg px-4 py-3 text-detalle"
-            >
-              <CalendarOff {...ICON_PROPS} size={18} aria-hidden className="shrink-0 text-apagado" />
+            <li key={`t${item.turno.id}`}>
+              <FilaTurno turno={item.turno} zona={zona} ahora={ahora} onAbrir={() => onAbrir(item.turno)} />
+            </li>
+          )
+        }
+        if (item.tipo === 'hueco') {
+          return (
+            <li key={`h${item.inicio}`}>
+              <FilaHueco fecha={dia.fecha} inicio={item.inicio} fin={item.fin} />
+            </li>
+          )
+        }
+        return (
+          <li key={`b${item.id}`} className="flex items-center gap-2">
+            {/* Un bloqueo de todo el día (o que viene de antes) no tiene una hora de inicio para mostrar. */}
+            <span className="w-10 shrink-0 font-titulo text-sm font-semibold text-apagado">
+              {item.minuto > 0 && aHora(item.minuto)}
+            </span>
+            <span className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-tarjeta bg-neutro-bg px-3.5 py-2 text-detalle">
+              <CalendarOff {...ICON_PROPS} size={18} aria-hidden className="shrink-0" />
               <span>
                 <span className="font-semibold text-texto">Bloqueado</span> · {item.texto}
                 {item.motivo && ` · ${item.motivo}`}
               </span>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+            </span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
-function FilaTurno({
-  turno,
-  zona,
-  onAbrir,
-}: {
-  turno: TurnoAgendaResponse
-  zona: string
-  onAbrir: () => void
-}) {
-  const hora = partesEnZona(turno.inicio, zona).hora
-  const estado = estadoDe(turno)
-  const apagado = turno.estado === 'CANCELADO' || turno.estado === 'AUSENTE'
-  const precio = formatoPrecio(turno.precio)
+/** Horario libre: lleva a Cargar turno con el día y la hora ya puestos. */
+function FilaHueco({ fecha, inicio, fin }: { fecha: string; inicio: string; fin: string }) {
+  const duracion = textoDuracion(aMinutos(fin) - aMinutos(inicio))
   return (
-    <Card
-      interactive
-      onClick={onAbrir}
-      aria-label={`${hora}, ${turno.cliente.nombre}, ${turno.servicio.nombre}, ${precio}, ${estado.texto}`}
-      className="flex items-center gap-3"
-    >
-      <span className={cx('w-12 shrink-0 font-titulo text-lg font-bold', apagado && 'text-apagado')}>
-        {hora}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cx('truncate font-semibold', apagado && 'text-apagado line-through')}>
-          {turno.cliente.nombre}
-        </span>
-        <span className="truncate text-detalle">
-          {turno.servicio.nombre} · {precio}
-        </span>
-      </span>
-      <Chip variant={estado.variante} className="shrink-0">
-        {estado.texto}
-      </Chip>
-    </Card>
+    <div className="flex items-center gap-2">
+      <span className="w-10 shrink-0 font-titulo text-sm font-semibold text-apagado">{inicio}</span>
+      <Link
+        to={`/panel/agenda/nuevo?dia=${fecha}&hora=${inicio}`}
+        aria-label={`Cargar turno a las ${inicio}, libre ${duracion}`}
+        className={cx(
+          'flex min-h-12 min-w-0 flex-1 items-center justify-between rounded-tarjeta px-3.5 text-detalle',
+          'border-[1.5px] border-dashed border-linea-pendiente transition hover:bg-neutro-bg',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-texto',
+        )}
+      >
+        Libre · {duracion}
+        <IconoMas className="shrink-0" />
+      </Link>
+    </div>
   )
 }
 
@@ -375,7 +394,7 @@ function VistaSemana({
                   {bloqueado && <span className="text-detalle">Con bloqueos</span>}
                 </span>
                 <span className="text-right text-detalle">{detalle}</span>
-                <ChevronRight {...ICON_PROPS} size={16} aria-hidden className="shrink-0 text-apagado" />
+                <IconoChevronDerecha size={16} className="shrink-0 text-apagado" />
               </button>
             </li>
           )

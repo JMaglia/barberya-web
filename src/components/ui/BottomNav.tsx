@@ -12,9 +12,11 @@ export function BottomNav({ label, children }: BottomNavProps) {
   return (
     <nav
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-borde bg-superficie-solida pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-borde bg-fondo/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-[8px]"
     >
-      <ul className="mx-auto flex max-w-[480px] items-stretch justify-around px-2">{children}</ul>
+      <ul className="mx-auto flex max-w-[480px] items-stretch justify-around px-1 pt-1.5 pb-[18px]">
+        {children}
+      </ul>
     </nav>
   )
 }

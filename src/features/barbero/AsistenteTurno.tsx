@@ -72,6 +72,8 @@ type AsistenteTurnoProps = {
   franjas: FranjaHoraria[]
   /** Día con el que arranca (el que se veía en la agenda), "YYYY-MM-DD". */
   diaInicial: string
+  /** Hora ya elegida (al tocar un hueco libre de la agenda), "HH:mm". */
+  horaInicial?: string
   /** Ficha ya elegida (al reservar desde la ficha del cliente). */
   clienteInicial?: ClienteBusquedaResponse | null
 }
@@ -85,6 +87,7 @@ export function AsistenteTurno({
   barberia,
   franjas,
   diaInicial,
+  horaInicial = '',
   clienteInicial = null,
 }: AsistenteTurnoProps) {
   const zona = barberia.zonaHoraria
@@ -107,7 +110,7 @@ export function AsistenteTurno({
       clienteNuevo: null,
       servicioId: null,
       dia: diaInicial,
-      hora: '',
+      hora: horaInicial,
       notas: '',
     },
   })

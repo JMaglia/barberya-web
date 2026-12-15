@@ -49,8 +49,11 @@ export function PasoHorario({ zona, hoy, franjas, pausaEntreTurnosMin, duracionM
       )
     : []
 
-  // "Otra hora" queda abierta si la hora elegida no es uno de los chips (ej. al volver a este paso).
-  const [otraHora, setOtraHora] = useState(() => hora.value !== '' && !horarios.includes(hora.value))
+  // Hasta que el barbero elija, "Otra hora" se abre sola si la hora que ya venía (al volver a este paso o desde un
+  // hueco de la agenda) no es uno de los chips. Se sabe recién con la agenda cargada.
+  const [otraHoraElegida, setOtraHora] = useState<boolean | null>(null)
+  const otraHora =
+    otraHoraElegida ?? (hora.value !== '' && !agenda.isPending && !horarios.includes(hora.value))
 
   function cambiarDia(fecha: string) {
     dia.onChange(fecha)
@@ -137,7 +140,10 @@ export function PasoHorario({ zona, hoy, franjas, pausaEntreTurnosMin, duracionM
             step={300}
             hint="Podés cargarlo aunque quede fuera de tu horario."
             value={hora.value}
-            onChange={(e) => elegirHora(e.target.value)}
+            onChange={(e) => {
+              setOtraHora(true)
+              elegirHora(e.target.value)
+            }}
           />
         )}
         <AvisoError>{fieldState.error?.message}</AvisoError>

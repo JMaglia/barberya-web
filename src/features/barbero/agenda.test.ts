@@ -6,6 +6,8 @@ import {
   accionesDe,
   cierraDetalle,
   esFecha,
+  esHora,
+  estadoEnAgenda,
   estadoDe,
   huecosDelDia,
   mensajeWhatsApp,
@@ -13,6 +15,7 @@ import {
   semanaDe,
   textoBloqueoEnDia,
   textoDiaRelativo,
+  textoDuracion,
   textoSemana,
 } from './agenda'
 
@@ -93,6 +96,21 @@ describe('textos de fechas', () => {
     expect(esFecha(null)).toBe(false)
   })
 
+  it('esHora solo acepta "HH:mm" reales', () => {
+    expect(esHora('09:30')).toBe(true)
+    expect(esHora('23:59')).toBe(true)
+    expect(esHora('24:00')).toBe(false)
+    expect(esHora('9:30')).toBe(false)
+    expect(esHora(null)).toBe(false)
+  })
+
+  it('la duración', () => {
+    expect(textoDuracion(45)).toBe('45 min')
+    expect(textoDuracion(60)).toBe('1 h')
+    expect(textoDuracion(90)).toBe('1 h 30 min')
+    expect(textoDuracion(180)).toBe('3 h')
+  })
+
   it('el día relativo a hoy', () => {
     expect(textoDiaRelativo('2026-12-10', '2026-12-10')).toBe('Hoy')
     expect(textoDiaRelativo('2026-12-11', '2026-12-10')).toBe('Mañana')
@@ -151,6 +169,27 @@ describe('huecosDelDia', () => {
     expect(huecosDelDia({ ...base, ahora: mediodia })[0]).toEqual({ inicio: '12:00', fin: '13:00' })
     expect(huecosDelDia({ ...base, ahora: new Date('2026-12-16T15:00:00Z') })).toEqual([])
   })
+
+  it('la hora actual se redondea hacia arriba a 15 minutos', () => {
+    const alas = (hora: string) => new Date(`2026-12-15T${hora}:00-03:00`)
+    const primero = (hora: string) => huecosDelDia({ ...base, ahora: alas(hora) })[0]
+    expect(primero('12:19')).toEqual({ inicio: '12:30', fin: '13:00' })
+    expect(primero('12:01')).toEqual({ inicio: '12:15', fin: '13:00' })
+    expect(primero('12:15')).toEqual({ inicio: '12:15', fin: '13:00' })
+    // Redondeado llega al cierre de la franja: el primero es el de la tarde.
+    expect(primero('12:50')).toEqual({ inicio: '14:00', fin: '15:00' })
+    // Cerca de la medianoche no se pasa de día.
+    expect(huecosDelDia({ ...base, ahora: alas('23:55') })).toEqual([])
+  })
+
+  it('un hueco que arranca al terminar un turno conserva su hora', () => {
+    const huecos = huecosDelDia({
+      ...base,
+      pausaEntreTurnosMin: 10,
+      ahora: new Date('2026-12-15T10:20:00-03:00'),
+    })
+    expect(huecos[0]).toEqual({ inicio: '10:40', fin: '13:00' })
+  })
 })
 
 describe('textoBloqueoEnDia', () => {
@@ -178,6 +217,34 @@ describe('accionesDe', () => {
     expect(accionesDe(turno('10:00', '10:30', 'COMPLETADO'), despues)).toEqual(['revertir'])
     expect(accionesDe(turno('10:00', '10:30', 'AUSENTE'), despues)).toEqual(['revertir'])
     expect(accionesDe(turno('10:00', '10:30', 'CANCELADO'), antes)).toEqual([])
+  })
+})
+
+describe('estadoEnAgenda', () => {
+  const alas = (hora: string) => new Date(`2026-12-15T${hora}:00-03:00`)
+
+  it('un confirmado es próximo, está en curso o quedó sin completar según la hora', () => {
+    const t = turno('10:00', '10:30')
+    expect(estadoEnAgenda(t, alas('09:59'))).toEqual({ texto: 'Próximo', variante: 'neutro' })
+    expect(estadoEnAgenda(t, alas('10:00'))).toEqual({ texto: 'En curso', variante: 'oro' })
+    expect(estadoEnAgenda(t, alas('10:29'))).toEqual({ texto: 'En curso', variante: 'oro' })
+    expect(estadoEnAgenda(t, alas('10:30'))).toEqual({ texto: 'Sin completar', variante: 'aviso' })
+  })
+
+  it('los demás estados no dependen de la hora', () => {
+    const durante = alas('10:10')
+    expect(estadoEnAgenda(turno('10:00', '10:30', 'COMPLETADO'), durante)).toEqual({
+      texto: 'Completado',
+      variante: 'disponible',
+    })
+    expect(estadoEnAgenda(turno('10:00', '10:30', 'AUSENTE'), durante)).toEqual({
+      texto: 'No vino',
+      variante: 'aviso',
+    })
+    expect(estadoEnAgenda(turno('10:00', '10:30', 'CANCELADO'), durante)).toEqual({
+      texto: 'Cancelado',
+      variante: 'aviso',
+    })
   })
 })
 

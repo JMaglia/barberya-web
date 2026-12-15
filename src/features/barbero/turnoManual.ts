@@ -1,12 +1,9 @@
 import type { AdvertenciaTurno, CargarTurnoRequest, ServicioResponse } from '../../api/types'
 import { instanteEnZona, partesEnZona } from '../../lib/fechasEnZona'
-import { aHora, aMinutos, type Hueco } from './agenda'
+import { aHora, aMinutos, PASO_HORARIOS_MIN, type Hueco } from './agenda'
 import type { TurnoManualValidado } from './esquemas'
 
 // Lógica de "Cargar turno" y "Llegó sin turno", sin React.
-
-/** Cada cuántos minutos se ofrecen horarios en los chips. */
-export const PASO_HORARIOS_MIN = 15
 
 /**
  * Horarios "HH:mm" (múltiplos de `paso`) en los que el servicio entra entero dentro de algún hueco libre.

@@ -1,18 +1,8 @@
-import { CalendarDays, CalendarPlus, UserPlus } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { BarberiaResponse } from '../../api/types'
-import {
-  Avatar,
-  buttonClassName,
-  Caption,
-  Chip,
-  cx,
-  EmptyState,
-  ICON_PROPS,
-  Label,
-  Spinner,
-} from '../../components/ui'
-import { linkTexto } from '../../lib/estilos'
+import { Avatar, buttonClassName, Card, Chip, cx, EmptyState, Label, Spinner } from '../../components/ui'
+import { claseFila, linkTexto } from '../../lib/estilos'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import { textoFechaLarga } from '../../lib/textoFechas'
@@ -20,11 +10,20 @@ import { semanaDe } from './agenda'
 import { AvisoPrueba } from './AvisoPrueba'
 import { useAgenda, useBarberia, useEstadisticasHoy } from './consultas'
 import { ErrorDeCargaConEspera } from './ErrorDeCargaConEspera'
+import {
+  IconoAgenda,
+  IconoChevronDerecha,
+  IconoCortes,
+  IconoIngresos,
+  IconoNuevoTurno,
+  IconoTijeras,
+  IconoTurnosPendientes,
+} from './iconos'
 import { proximosTurnos, type TurnoQueQueda } from './inicio'
 
-const tarjeta =
-  'block rounded-tarjeta border border-borde bg-superficie p-4 transition hover:border-borde-fuerte ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-texto'
+const foco = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-texto'
+
+const mosaico = 'inline-flex shrink-0 items-center justify-center rounded-xl'
 
 function Cargando() {
   return (
@@ -38,7 +37,7 @@ function Cargando() {
 export function PanelInicioPage() {
   const barberia = useBarberia()
   return (
-    <section className="mx-auto flex max-w-[480px] flex-col gap-5 px-5 pt-4 pb-8">
+    <section className="flex flex-col gap-5 pt-3">
       {barberia.isPending ? (
         <Cargando />
       ) : barberia.isError ? (
@@ -63,9 +62,9 @@ function ContenidoInicio({ barberia }: { barberia: BarberiaResponse }) {
   return (
     <>
       <AvisoPrueba />
-      <header>
-        <h1 className="font-titulo text-titulo font-bold">Hoy</h1>
-        <p className="text-texto-suave">{textoFechaLarga(hoy)}</p>
+      <header className="flex items-baseline justify-between gap-3">
+        <h1 className="text-[22px] leading-tight font-bold">Hoy</h1>
+        <p className="text-right text-detalle">{textoFechaLarga(hoy)}</p>
       </header>
 
       {resumen.isPending ? (
@@ -73,35 +72,41 @@ function ContenidoInicio({ barberia }: { barberia: BarberiaResponse }) {
       ) : resumen.isError ? (
         <ErrorDeCargaConEspera error={resumen.error} onReintentar={() => void resumen.refetch()} />
       ) : (
-        <div className="flex flex-col gap-2">
-          <Link to="/panel/estadisticas" className={tarjeta}>
-            <Label>Ingresos del día</Label>
-            <span className="mt-1 block font-titulo text-titulo-grande font-bold">
-              {formatoPrecio(resumen.data.facturado)}
+        <Card padding="none" className="flex flex-col gap-3.5 p-[18px]">
+          <Link to="/panel/estadisticas" className={cx('flex items-center gap-3.5 rounded-xl', foco)}>
+            <span className={cx(mosaico, 'size-12 bg-disponible-bg text-disponible')}>
+              <IconoIngresos size={24} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-detalle">Ingresos del día</span>
+              <span className="block font-titulo text-[34px] leading-tight font-bold tracking-tight">
+                {formatoPrecio(resumen.data.facturado)}
+              </span>
             </span>
           </Link>
-          <div className="grid grid-cols-2 gap-2">
-            <Link to="/panel/agenda" className={tarjeta}>
-              <Label>Cortes realizados</Label>
-              <span className="mt-1 block font-titulo text-titulo font-bold">
-                {resumen.data.turnos.completados}
-              </span>
-            </Link>
-            <Link to="/panel/agenda" className={tarjeta}>
-              <Label>Turnos pendientes</Label>
-              <span className="mt-1 block font-titulo text-titulo font-bold">
-                {resumen.data.turnos.pendientes}
-              </span>
-            </Link>
+          <div className="grid grid-cols-2 gap-2.5">
+            <MiniDato
+              icono={<IconoCortes />}
+              fondoIcono="bg-neutro-bg"
+              numero={resumen.data.turnos.completados}
+              texto="Cortes realizados"
+            />
+            <MiniDato
+              icono={<IconoTurnosPendientes />}
+              fondoIcono="bg-borde-fuerte/70"
+              numero={resumen.data.turnos.pendientes}
+              texto="Turnos pendientes"
+            />
           </div>
-        </div>
+        </Card>
       )}
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <Label as="h2">Próximos turnos</Label>
-          <Link to="/panel/agenda" className={cx(linkTexto, 'text-detalle')}>
+          <Link to="/panel/agenda" className={cx(linkTexto, 'inline-flex items-center gap-0.5 text-[13px]')}>
             Ver agenda
+            <IconoChevronDerecha size={16} />
           </Link>
         </div>
         {agenda.isPending ? (
@@ -118,12 +123,15 @@ function ContenidoInicio({ barberia }: { barberia: BarberiaResponse }) {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <Link to="/panel/agenda/sin-turno" className={buttonClassName('secondary', true, 'min-h-[54px] px-4')}>
-          <UserPlus {...ICON_PROPS} aria-hidden />
+        <Link to="/panel/agenda/sin-turno" className={buttonClassName('secondary', true, 'min-h-14! px-3!')}>
+          <IconoTijeras className="shrink-0" />
           Llegó sin turno
         </Link>
-        <Link to="/panel/agenda/nuevo" className={buttonClassName('primary', true, 'px-4')}>
-          <CalendarPlus {...ICON_PROPS} aria-hidden />
+        <Link
+          to="/panel/agenda/nuevo"
+          className={buttonClassName('primary', true, 'min-h-14! px-3! text-[15px]!')}
+        >
+          <IconoNuevoTurno className="shrink-0" />
           Nuevo turno
         </Link>
       </div>
@@ -145,7 +153,7 @@ function ListaProximos({
     return (
       <EmptyState
         className="py-6"
-        icon={<CalendarDays {...ICON_PROPS} aria-hidden />}
+        icon={<IconoAgenda />}
         title={huboTurnos ? 'No te quedan turnos por hoy' : 'No tenés turnos hoy'}
         text={
           huboTurnos
@@ -155,37 +163,58 @@ function ListaProximos({
       />
     )
   }
-  // "Próximo" marca solo el siguiente que todavía no empezó.
-  const siguiente = proximos.findIndex((p) => !p.enCurso)
   return (
-    <ul className="flex flex-col gap-2" aria-label="Próximos turnos">
-      {proximos.map(({ turno, enCurso }, i) => {
-        const hora = partesEnZona(turno.inicio, zona).hora
-        const chip = enCurso ? 'En curso' : i === siguiente ? 'Próximo' : null
-        return (
-          <li key={turno.id}>
-            <Link
-              to={`/panel/agenda?turno=${turno.id}`}
-              aria-label={[hora, turno.cliente.nombre, turno.servicio.nombre, chip].filter(Boolean).join(', ')}
-              className={cx(tarjeta, 'flex items-center gap-3')}
-            >
-              <span className="w-12 shrink-0 font-titulo text-lg font-bold">{hora}</span>
-              <Avatar name={turno.cliente.nombre} size="sm" />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-semibold">{turno.cliente.nombre}</span>
-                <Caption as="span" className="truncate">
-                  {turno.servicio.nombre}
-                </Caption>
-              </span>
-              {chip && (
-                <Chip variant={enCurso ? 'oro' : 'neutro'} className="shrink-0">
+    <Card padding="none" className="overflow-hidden">
+      <ul className="divide-y divide-borde" aria-label="Próximos turnos">
+        {proximos.map(({ turno, enCurso }) => {
+          const hora = partesEnZona(turno.inicio, zona).hora
+          const chip = enCurso ? 'En curso' : 'Próximo'
+          return (
+            <li key={turno.id}>
+              <Link
+                to={`/panel/agenda?turno=${turno.id}`}
+                aria-label={[hora, turno.cliente.nombre, turno.servicio.nombre, chip].join(', ')}
+                className={cx(claseFila, 'gap-2.5! px-3.5!')}
+              >
+                <span className="w-11 shrink-0 font-titulo text-[15px] font-bold">{hora}</span>
+                <Avatar name={turno.cliente.nombre} size="sm" tone="neutro" className="text-xs!" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-semibold">{turno.cliente.nombre}</span>
+                  <span className="truncate text-xs text-apagado">{turno.servicio.nombre}</span>
+                </span>
+                <Chip variant={enCurso ? 'oro' : 'neutro'} size="sm" className="shrink-0">
                   {chip}
                 </Chip>
-              )}
-            </Link>
-          </li>
-        )
-      })}
-    </ul>
+                <IconoChevronDerecha size={16} className="shrink-0 text-apagado" />
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
+  )
+}
+
+type MiniDatoProps = {
+  icono: ReactNode
+  fondoIcono: string
+  numero: number
+  texto: string
+}
+
+/** Un número del día con su ícono; lleva a la agenda. */
+function MiniDato({ icono, fondoIcono, numero, texto }: MiniDatoProps) {
+  return (
+    <Link
+      to="/panel/agenda"
+      aria-label={`${texto} ${numero}`}
+      className={cx('rounded-xl bg-neutro-bg/60 px-3 py-2.5 transition hover:bg-neutro-bg', foco)}
+    >
+      <span className="flex items-center gap-2.5">
+        <span className={cx(mosaico, 'size-9 text-crema', fondoIcono)}>{icono}</span>
+        <span className="font-titulo text-[22px] leading-none font-bold">{numero}</span>
+      </span>
+      <span className="mt-1.5 block text-xs text-apagado">{texto}</span>
+    </Link>
   )
 }

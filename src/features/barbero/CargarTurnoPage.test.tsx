@@ -200,6 +200,44 @@ describe('CargarTurnoPage: servicio y horario', () => {
     expect(horarios.at(-1)).toBe('17:30')
   })
 
+  it('con ?hora (desde un hueco de la agenda) llega con ese horario elegido', async () => {
+    const fetchMock = simularAgenda()
+    renderizar('/panel/agenda/nuevo?dia=2026-12-10&hora=11:45')
+
+    await elegirJuan()
+    await elegirCorte()
+    expect(await screen.findByRole('button', { name: '11:45' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Otra hora' })).toHaveAttribute('aria-pressed', 'false')
+    await siguiente()
+    await reservar()
+
+    await waitFor(() =>
+      expect(pedidosCargar(fetchMock)).toEqual([
+        { servicioId: 1, inicio: '2026-12-10T11:45:00-03:00', clienteId: 21 },
+      ]),
+    )
+  })
+
+  it('si el servicio no entra en el hueco, la hora queda en "Otra hora" para corregirla', async () => {
+    simularAgenda()
+    renderizar('/panel/agenda/nuevo?dia=2026-12-10&hora=10:45')
+
+    await elegirJuan()
+    await elegirCorte()
+    expect(await screen.findByLabelText('Hora')).toHaveValue('10:45')
+  })
+
+  it('ignora una ?hora inválida', async () => {
+    simularAgenda()
+    renderizar('/panel/agenda/nuevo?dia=2026-12-10&hora=25:99')
+
+    await elegirJuan()
+    await elegirCorte()
+    await screen.findByRole('button', { name: '10:00' })
+    await siguiente()
+    expect(await screen.findByText('Elegí un horario')).toBeInTheDocument()
+  })
+
   it('no avanza sin horario; al cambiar de día se borra la hora', async () => {
     simularAgenda()
     renderizar()

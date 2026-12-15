@@ -63,12 +63,12 @@ Se ve todo junto en la vitrina **`/dev/componentes`** (solo en `npm run dev`), c
 - **Tipografía**: Inter para todo y Space Grotesk para títulos (`font-titulo`), self-hosted con @fontsource. Escala: `text-titulo-grande` (40px, portadas), `text-titulo` (28px), contenido 16px (default), `text-detalle` (13px apagado), `text-etiqueta` (11px mayúsculas, o el componente `Label`).
 - **Radios**: tarjetas `rounded-tarjeta` (18px), botones y chips `rounded-full`, campos y swatches `rounded-swatch` (14px).
 - **Reglas**:
-  - El dorado es **solo** para el botón principal y lo seleccionado. Nunca en precios, links, íconos ni etiquetas.
+  - El dorado es **solo** para el botón principal, lo seleccionado (incluido el ítem activo de la barra de abajo) y el logo (tijeras y "YA"). Nunca en precios, links, íconos ni etiquetas.
   - Jerarquía por contraste: `text-texto` para lo importante y `text-apagado` para lo secundario.
   - Todo redondo y plano: tarjetas con borde finito, sin sombras de color.
   - El foco se marca con el color del texto, no con dorado.
 - **Componentes** (`src/components/ui`, importar desde `../components/ui`): `Button` (primary/secondary/ghost, `loading`), `buttonClassName` (para darle aspecto de botón a un `Link`), `TextField` (con `{...register('campo')}` y `error`; `multiline` para textarea), `Card` (`interactive`), `SelectableCardGroup` + `SelectableCard`, `Chip` + `SelectableChip` (horarios), `Avatar`, `Steps`, `Modal` (bottom sheet en celular), `ToastProvider` / `useToast()` (ya montado en `main.tsx`), `Spinner`, `EmptyState`, `Label`, `Caption`, `AppShell` + `AppHeader` + `BottomNav` / `BottomNavItem`.
-- **Íconos**: lucide-react, 20px y trazo 1.8 con `ICON_PROPS` (`<Calendar {...ICON_PROPS} aria-hidden />`). En color texto, nunca dorados.
+- **Íconos**: lucide-react, 20px y trazo 1.8 con `ICON_PROPS` (`<Calendar {...ICON_PROPS} aria-hidden />`). En color texto, nunca dorados (salvo los dos casos de arriba). En el panel del barbero van primero los del diseño, en `src/features/barbero/iconos.tsx`.
 
 ## Cómo trabajamos
 

@@ -8,5 +8,13 @@ export const chipVariants: Record<ChipVariant, string> = {
   oro: 'bg-oro text-sobre-oro',
 }
 
-export const chipBase =
-  'inline-flex items-center gap-1.5 rounded-full px-3 py-[7px] text-[13px] font-semibold leading-none'
+export type ChipSize = 'sm' | 'md'
+
+const chipForma = 'inline-flex items-center gap-1.5 rounded-full font-semibold leading-none'
+
+export const chipSizes: Record<ChipSize, string> = {
+  sm: `${chipForma} px-2.5 py-1.5 text-xs/none`,
+  md: `${chipForma} px-3 py-[7px] text-[13px]`,
+}
+
+export const chipBase = chipSizes.md
