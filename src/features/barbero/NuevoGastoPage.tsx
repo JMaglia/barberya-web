@@ -5,8 +5,10 @@ import type { BarberiaResponse, GastoResponse } from '../../api/types'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { PantallaAcceso } from '../../components/compartidos/PantallaAcceso'
 import { Button, buttonClassName, Card, ICON_PROPS, Spinner, useToast } from '../../components/ui'
+import { esPlanInsuficiente } from '../../lib/errores'
 import { partesEnZona } from '../../lib/fechasEnZona'
-import { useBarberia } from './consultas'
+import { AvisoPlanPro } from './AvisoPlanPro'
+import { useBarberia, useCategoriasGasto } from './consultas'
 import { DatosGasto } from './DatosGasto'
 import { FormularioGasto } from './FormularioGasto'
 import { FormularioGastoFijo } from './FormularioGastoFijo'
@@ -47,6 +49,8 @@ function NuevoGasto({ barberia }: { barberia: BarberiaResponse }) {
   const [registrado, setRegistrado] = useState<GastoResponse | null>(null)
   // Cambia con "Registrar otro gasto": el formulario vuelve a arrancar limpio.
   const [intento, setIntento] = useState(0)
+  // La misma consulta que usa el formulario diario: acá avisa también en el fijo, que no pide nada al abrir.
+  const categorias = useCategoriasGasto()
 
   if (registrado) {
     return (
@@ -77,6 +81,14 @@ function NuevoGasto({ barberia }: { barberia: BarberiaResponse }) {
           </Link>
         </div>
       </PantallaAcceso>
+    )
+  }
+
+  if (esPlanInsuficiente(categorias.error)) {
+    return (
+      <PantallaPanel titulo="Nuevo gasto" bajada="Registrá un gasto de la barbería" volverA={RUTA_GASTOS}>
+        <AvisoPlanPro />
+      </PantallaPanel>
     )
   }
 

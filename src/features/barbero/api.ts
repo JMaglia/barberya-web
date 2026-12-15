@@ -33,6 +33,7 @@ import type {
   HistorialProveedorResponse,
   MensajeResponse,
   PaginaResponse,
+  PlanResponse,
   ProveedorResponse,
   RecuperarRequest,
   RegistrarPagoFijoRequest,
@@ -192,4 +193,6 @@ export const barberoApi = {
     api.get<EstadisticasMesResponse>(`/api/v1/estadisticas/mes?anio=${anio}&mes=${mes}`),
   /** Plan y estado de la suscripción. No lo corta el 402: con él se arma la pantalla de vencida. */
   obtenerSuscripcion: () => api.get<SuscripcionResponse>('/api/v1/suscripcion'),
+  /** Planes activos, del más barato al más caro. Tampoco lo corta el 402. */
+  listarPlanes: () => api.get<PlanResponse[]>('/api/v1/planes'),
 }

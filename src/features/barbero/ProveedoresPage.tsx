@@ -3,6 +3,8 @@ import { useState } from 'react'
 import type { ProveedorResponse } from '../../api/types'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { Button, Card, Chip, cx, EmptyState, ICON_PROPS, Modal, Spinner } from '../../components/ui'
+import { esPlanInsuficiente } from '../../lib/errores'
+import { AvisoPlanPro } from './AvisoPlanPro'
 import { useProveedores } from './consultas'
 import { FormularioProveedor } from './FormularioProveedor'
 import { ModalProveedor } from './ModalProveedor'
@@ -16,8 +18,22 @@ export function ProveedoresPage() {
   // Si el abierto ya no está en la lista releída, el modal se cierra.
   const abierto = proveedores.data?.find((p) => p.id === abiertoId)
 
+  const encabezado = {
+    titulo: 'Proveedores',
+    bajada: 'A quién le comprás',
+    volverA: '/panel/configuracion',
+  }
+
+  if (esPlanInsuficiente(proveedores.error)) {
+    return (
+      <PantallaPanel {...encabezado}>
+        <AvisoPlanPro />
+      </PantallaPanel>
+    )
+  }
+
   return (
-    <PantallaPanel titulo="Proveedores" bajada="A quién le comprás" volverA="/panel/configuracion">
+    <PantallaPanel {...encabezado}>
       <Button
         variant="secondary"
         fullWidth

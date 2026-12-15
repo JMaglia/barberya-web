@@ -48,7 +48,10 @@ export const CLAVES = {
    * (`'fijos'`) y proveedores (`'proveedores'`, con su historial). Una mutación de cualquiera relee todo.
    */
   gastos: ['gastos'] as const,
-  /** Plan, estado y días restantes de la suscripción (Mi plan, Elegir plan y el aviso de Inicio). */
+  /**
+   * Plan, estado y días restantes de la suscripción (Mi plan, Elegir plan y el aviso de Inicio). También es el
+   * prefijo de los planes para elegir (`'planes'`).
+   */
   suscripcion: ['suscripcion'] as const,
 }
 
@@ -517,4 +520,9 @@ export function useReactivarProveedor() {
 /** Suscripción de la barbería del token: anda aunque esté vencida (no la corta el 402). */
 export function useSuscripcion() {
   return useQuery({ queryKey: CLAVES.suscripcion, queryFn: barberoApi.obtenerSuscripcion })
+}
+
+/** Planes que se pueden contratar, con su precio y lo que incluyen. */
+export function usePlanes() {
+  return useQuery({ queryKey: [...CLAVES.suscripcion, 'planes'], queryFn: barberoApi.listarPlanes })
 }

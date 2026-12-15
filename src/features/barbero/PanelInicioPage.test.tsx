@@ -139,11 +139,12 @@ describe('PanelInicioPage', () => {
       )
     })
 
-    it('con muchos días de prueba o la suscripción activa no avisa', async () => {
-      simularEstadisticas({ suscripcion: () => json(200, suscripcionDePrueba({ diasRestantes: 20 })) })
+    it('con 4 días de prueba todavía no avisa', async () => {
+      simularEstadisticas({ suscripcion: () => json(200, suscripcionDePrueba({ diasRestantes: 4 })) })
       renderizar()
 
       await screen.findByRole('link', { name: /^Ingresos del día/ })
+      await screen.findByRole('list', { name: 'Próximos turnos' })
       expect(screen.queryByText(/días de prueba/)).not.toBeInTheDocument()
     })
 

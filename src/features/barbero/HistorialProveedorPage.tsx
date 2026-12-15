@@ -5,8 +5,10 @@ import { esApiError } from '../../api/errors'
 import type { BarberiaResponse } from '../../api/types'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { buttonClassName, Card, Chip, EmptyState, ICON_PROPS, Label, Spinner } from '../../components/ui'
+import { esPlanInsuficiente } from '../../lib/errores'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
+import { AvisoPlanPro } from './AvisoPlanPro'
 import { idDeRuta } from './clientes'
 import { useBarberia, useHistorialProveedor } from './consultas'
 import { FilaGasto } from './FilaGasto'
@@ -63,6 +65,7 @@ function Historial({ id, barberia }: { id: number; barberia: BarberiaResponse })
   const hoy = partesEnZona(new Date(), barberia.zonaHoraria).fecha
 
   if (historial.isPending) return cargando
+  if (esPlanInsuficiente(historial.error)) return <AvisoPlanPro />
   if (historial.isError) {
     return esApiError(historial.error) && historial.error.status === 404 ? (
       <ProveedorNoEncontrado />

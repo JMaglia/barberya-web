@@ -17,6 +17,7 @@ import { IDS_ZONAS, ZONA_POR_DEFECTO, ZONAS_HORARIAS } from '../../lib/zonasHora
 import { barberoApi } from './api'
 import { nombreBarberiaCampo, slugCampo, telefonoBarberiaCampo } from './esquemas'
 import { slugDesdeNombre } from './slugDesdeNombre'
+import { DIAS_PRUEBA } from './suscripcion'
 
 const esquema = z.object({
   nombre: nombreBarberiaCampo,
@@ -138,7 +139,7 @@ export function CrearBarberiaPage() {
         <Card className="flex items-center gap-3">
           <Gift {...ICON_PROPS} aria-hidden className="shrink-0" />
           <div>
-            <p className="text-[15px] font-bold">30 días gratis</p>
+            <p className="text-[15px] font-bold">{DIAS_PRUEBA} días gratis</p>
             <Caption>No te pedimos tarjeta para empezar.</Caption>
           </div>
         </Card>

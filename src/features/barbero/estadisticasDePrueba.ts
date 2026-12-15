@@ -6,6 +6,7 @@ import type {
   EstadisticasMesResponse,
   FijosDelMesResponse,
   GastoResponse,
+  PlanResponse,
   SuscripcionResponse,
   TurnoAgendaResponse,
 } from '../../api/types'
@@ -202,14 +203,32 @@ type Opciones = {
   suscripcion?: () => Response
 }
 
-/** Suscripción de `barberiaDePrueba`: en prueba con 20 días, salvo lo que se pise. */
+const planBasico: PlanResponse = {
+  codigo: 'BASICO',
+  nombre: 'Básico',
+  precioMensual: 24000,
+  funciones: ['RESERVAS_ONLINE', 'AGENDA', 'TURNOS', 'CLIENTES'],
+}
+const planPro: PlanResponse = {
+  codigo: 'PRO',
+  nombre: 'Pro',
+  precioMensual: 40000,
+  funciones: [...planBasico.funciones, 'GASTOS', 'PROVEEDORES', 'CATEGORIAS_GASTO', 'ESTADISTICAS_MES'],
+}
+
+/** GET /planes, en el orden del backend (del más barato al más caro). */
+export const planesDePrueba = (): PlanResponse[] => [planBasico, planPro]
+
+/** Suscripción de `barberiaDePrueba`: en prueba de Pro con 14 días, salvo lo que se pise. */
 export const suscripcionDePrueba = (datos: Partial<SuscripcionResponse> = {}): SuscripcionResponse => ({
-  plan: 'Independiente',
-  precioMensual: 9900,
+  plan: planPro.nombre,
+  precioMensual: planPro.precioMensual,
   estado: 'PRUEBA',
-  fechaFin: '2026-12-30',
-  diasRestantes: 20,
+  fechaFin: '2026-12-24',
+  diasRestantes: 14,
   zonaHoraria: 'America/Argentina/Buenos_Aires',
+  codigoPlan: planPro.codigo,
+  funciones: planPro.funciones,
   ...datos,
 })
 

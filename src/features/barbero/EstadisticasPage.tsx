@@ -13,10 +13,12 @@ import {
   SelectField,
   Spinner,
 } from '../../components/ui'
+import { esPlanInsuficiente } from '../../lib/errores'
 import { linkTexto } from '../../lib/estilos'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import { diaSemanaCorto, nombreMes } from '../../lib/textoFechas'
+import { AvisoPlanPro } from './AvisoPlanPro'
 import { BarraPartes } from './BarraPartes'
 import { BarrasColumnas } from './BarrasColumnas'
 import { BarrasHorizontales } from './BarrasHorizontales'
@@ -94,6 +96,8 @@ function ContenidoEstadisticas({ zona }: { zona: string }) {
       { replace: true },
     )
   }
+
+  if (esPlanInsuficiente(mes.error)) return <AvisoPlanPro />
 
   return (
     <>

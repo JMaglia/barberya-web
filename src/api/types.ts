@@ -703,4 +703,28 @@ export interface SuscripcionResponse {
   fechaFin: string | null
   diasRestantes: number
   zonaHoraria: string
+  /** Para decidir (`plan` es solo el nombre para mostrar). */
+  codigoPlan?: CodigoPlan
+  funciones?: FuncionPlan[]
+}
+
+export type CodigoPlan = 'BASICO' | 'PRO'
+
+/** Lo que puede incluir un plan. GASTOS son los variables y los fijos. */
+export type FuncionPlan =
+  | 'RESERVAS_ONLINE'
+  | 'AGENDA'
+  | 'TURNOS'
+  | 'CLIENTES'
+  | 'GASTOS'
+  | 'PROVEEDORES'
+  | 'CATEGORIAS_GASTO'
+  | 'ESTADISTICAS_MES'
+
+/** GET /api/v1/planes (rol DUENO; anda aunque esté vencida): los activos, del más barato al más caro. */
+export interface PlanResponse {
+  codigo: CodigoPlan
+  nombre: string
+  precioMensual: number
+  funciones: FuncionPlan[]
 }

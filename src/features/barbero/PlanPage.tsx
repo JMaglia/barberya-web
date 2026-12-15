@@ -4,8 +4,9 @@ import { buttonClassName, Caption, Card, Chip, Label, Spinner } from '../../comp
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import { useSuscripcion } from './consultas'
 import { ErrorDeCargaConEspera } from './ErrorDeCargaConEspera'
+import { ListaFunciones } from './ListaFunciones'
 import { PantallaPanel } from './PantallaPanel'
-import { estaVencida, RUTA_ELEGIR_PLAN, textoDiasPrueba, textoFechaFin } from './suscripcion'
+import { estaVencida, nombrePlan, RUTA_ELEGIR_PLAN, textoDiasPrueba, textoFechaFin } from './suscripcion'
 import { SuscripcionVencida } from './SuscripcionVencida'
 
 /**
@@ -40,7 +41,7 @@ function MiPlan({ suscripcion }: { suscripcion: SuscripcionResponse }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <Label>Tu plan</Label>
-            <p className="mt-1 font-titulo text-titulo font-bold">{suscripcion.plan}</p>
+            <p className="mt-1 font-titulo text-titulo font-bold">{nombrePlan(suscripcion)}</p>
           </div>
           <Chip variant={enPrueba ? 'neutro' : 'disponible'} className="shrink-0">
             {enPrueba ? 'En prueba' : 'Activa'}
@@ -52,6 +53,7 @@ function MiPlan({ suscripcion }: { suscripcion: SuscripcionResponse }) {
         </p>
         {enPrueba && <p className="font-semibold">{textoDiasPrueba(suscripcion.diasRestantes)}</p>}
         {fecha && <Caption>{fecha}</Caption>}
+        {suscripcion.funciones && <ListaFunciones funciones={suscripcion.funciones} />}
       </Card>
       <Link to={RUTA_ELEGIR_PLAN} className={buttonClassName('primary', true)}>
         {enPrueba ? 'Elegir plan' : 'Cambiar plan'}

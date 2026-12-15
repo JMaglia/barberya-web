@@ -14,7 +14,9 @@ import {
   Label,
   Spinner,
 } from '../../components/ui'
+import { esPlanInsuficiente } from '../../lib/errores'
 import { formatoPrecio } from '../../lib/formatoPrecio'
+import { AvisoPlanPro } from './AvisoPlanPro'
 import { useFijosDelMes } from './consultas'
 import { RUTA_NUEVO_GASTO_FIJO, textoMes, textoVencimiento } from './gastosFijos'
 import { EstadoFijo, ModalGastoFijo, type ModoFijo } from './ModalGastoFijo'
@@ -31,6 +33,7 @@ export function PestanaGastosFijos() {
       </div>
     )
   }
+  if (esPlanInsuficiente(delMes.error)) return <AvisoPlanPro />
   if (delMes.isError) {
     return <ErrorDeCarga error={delMes.error} onReintentar={() => void delMes.refetch()} />
   }

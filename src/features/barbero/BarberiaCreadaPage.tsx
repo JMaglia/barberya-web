@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { PantallaAcceso } from '../../components/compartidos/PantallaAcceso'
 import { buttonClassName, Caption, Card, ICON_PROPS, Label, Steps } from '../../components/ui'
 import type { EstadoBarberiaCreada } from './CrearBarberiaPage'
+import { DIAS_PRUEBA } from './suscripcion'
 import { TarjetaLink } from './TarjetaLink'
 
 const PASOS = [
@@ -37,7 +38,7 @@ export function BarberiaCreadaPage() {
   return (
     <PantallaAcceso
       titulo="¡Tu barbería está creada!"
-      bajada="Ya arrancó tu prueba gratis de 30 días. Te faltan dos cosas para recibir turnos."
+      bajada={`Ya arrancó tu prueba gratis de ${DIAS_PRUEBA} días. Te faltan dos cosas para recibir turnos.`}
       encabezado={
         <div className="flex flex-col items-start gap-3">
           <span className="inline-flex size-[52px] items-center justify-center rounded-full bg-disponible-bg text-disponible">

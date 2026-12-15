@@ -54,6 +54,12 @@ const campo = {
 const crear = () => userEvent.click(screen.getByRole('button', { name: 'Crear mi barbería' }))
 
 describe('CrearBarberiaPage: formulario', () => {
+  it('ofrece 14 días gratis', () => {
+    simularFetch(() => json(404))
+    renderizar()
+    expect(screen.getByText('14 días gratis')).toBeInTheDocument()
+  })
+
   it('arma el link con el nombre hasta que se edita a mano', async () => {
     simularFetch(() => json(404))
     renderizar()
