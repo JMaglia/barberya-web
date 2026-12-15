@@ -59,7 +59,7 @@ TypeScript queda en 6.0.x porque typescript-eslint todavía no soporta la 7.
 
 Se ve todo junto en la vitrina **`/dev/componentes`** (solo en `npm run dev`), con un selector de tema claro/oscuro.
 
-- **Tokens** (`src/styles/index.css`, tema oscuro por defecto; claro con `prefers-color-scheme: light` o `<html data-tema="claro">`). Como clases: `bg-fondo`, `bg-superficie`, `bg-superficie-solida`, `text-texto`, `text-texto-suave` (párrafos), `text-apagado` (etiquetas y detalles), `border-borde`, `border-borde-fuerte`, `bg-neutro-bg`, `bg-oro`, `text-sobre-oro`, `bg-oro-sel-bg`, `text-disponible` / `bg-disponible-bg`, `text-aviso` / `bg-aviso-bg` (errores y avisos), `border-control-vacio`, `bg-linea-pendiente`, `bg-velo`.
+- **Tokens** (`src/styles/index.css`, tema oscuro por defecto; claro con `prefers-color-scheme: light` o `<html data-tema="claro">`). Como clases: `bg-fondo`, `bg-superficie`, `bg-superficie-solida`, `text-texto`, `text-texto-suave` (párrafos), `text-apagado` (etiquetas y detalles), `border-borde`, `border-borde-fuerte`, `bg-neutro-bg`, `bg-oro`, `text-sobre-oro`, `text-oro-texto` (dorado como texto o ícono: logo e ítem activo de la barra), `bg-oro-sel-bg`, `text-disponible` / `bg-disponible-bg`, `text-aviso` / `bg-aviso-bg` (errores y avisos), `border-control-vacio`, `bg-linea-pendiente`, `bg-velo`.
 - **Tipografía**: Inter para todo y Space Grotesk para títulos (`font-titulo`), self-hosted con @fontsource. Escala: `text-titulo-grande` (40px, portadas), `text-titulo` (28px), contenido 16px (default), `text-detalle` (13px apagado), `text-etiqueta` (11px mayúsculas, o el componente `Label`).
 - **Radios**: tarjetas `rounded-tarjeta` (18px), botones y chips `rounded-full`, campos y swatches `rounded-swatch` (14px).
 - **Reglas**:

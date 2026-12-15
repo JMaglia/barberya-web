@@ -21,10 +21,10 @@ export function EncabezadoPanel() {
         </Link>
       </div>
       <div className="flex items-center gap-2">
-        <IconoTijeras size={28} strokeWidth={2} className="shrink-0 text-oro" />
+        <IconoTijeras size={28} strokeWidth={2} className="shrink-0 text-oro-texto" />
         <div>
           <p className="font-titulo text-[22px] leading-tight font-bold tracking-tight whitespace-nowrap">
-            Barber <span className="text-oro">YA</span>
+            Barber <span className="text-oro-texto">YA</span>
           </p>
           <p className="text-[11px] leading-tight text-apagado">Barbero</p>
         </div>

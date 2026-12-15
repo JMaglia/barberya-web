@@ -15,7 +15,7 @@ describe('PanelLayout: encabezado', () => {
     )
 
     const encabezado = within(screen.getByRole('banner'))
-    expect(encabezado.getByText('YA')).toHaveClass('text-oro')
+    expect(encabezado.getByText('YA')).toHaveClass('text-oro-texto')
     expect(encabezado.getByText('Barbero')).toBeInTheDocument()
     expect(encabezado.getByRole('link', { name: 'Menú' })).toHaveAttribute('href', '/panel/configuracion')
     expect(encabezado.getByRole('button', { name: /^Avisos/ })).toBeDisabled()
@@ -56,7 +56,9 @@ describe('PanelLayout: barra de abajo', () => {
     expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual([
       activo,
     ])
-    expect(links.filter((l) => l.classList.contains('text-oro')).map((l) => l.textContent)).toEqual([activo])
+    expect(links.filter((l) => l.classList.contains('text-oro-texto')).map((l) => l.textContent)).toEqual([
+      activo,
+    ])
   })
 
   it.each([

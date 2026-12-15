@@ -22,7 +22,7 @@ export function BottomNavItem({ to, label, icon, end }: BottomNavItemProps) {
           cx(
             'flex min-h-12 min-w-[62px] flex-col items-center justify-center gap-1 rounded-tarjeta text-[11px] font-semibold',
             'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-texto',
-            isActive ? 'text-oro' : 'text-apagado',
+            isActive ? 'text-oro-texto' : 'text-apagado',
           )
         }
       >
