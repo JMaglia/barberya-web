@@ -26,10 +26,10 @@ Para ver todos los componentes del diseño y sus estados, entrá a [`/dev/compon
 
 Copiá `.env.example` a `.env.local` si necesitás cambiar algo. Las `VITE_*` se fijan al buildear y quedan públicas en el JS.
 
-| Variable                | Para qué                                                                                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_URL`          | Base de la API. Vacía significa mismo origen (en desarrollo, el proxy). En producción, la URL https de la API (ej. `https://api.barberya.com.ar`). |
-| `VITE_GOOGLE_CLIENT_ID` | Client id de OAuth de Google para "Continuar con Google" en `/ingresar`. Vacía: el botón aparece deshabilitado y se entra con el código por mail.  |
+| Variable                | Para qué                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_API_URL`          | Base de la API. Vacía significa mismo origen (en desarrollo, el proxy). En producción (Cloudflare Pages) va vacía: `/api` pasa por el proxy (ver `docs/deploy-cloudflare-pages.md`). |
+| `VITE_GOOGLE_CLIENT_ID` | Client id de OAuth de Google para "Continuar con Google" en `/ingresar`. Vacía: el botón aparece deshabilitado y se entra con el código por mail.                                    |
 
 ## Deploy
 
