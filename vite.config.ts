@@ -4,14 +4,14 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// En Cloudflare Pages (CF_PAGES=1) la API está en otro dominio: sin VITE_API_URL los pedidos irían a /api del
-// mismo sitio, _redirects devolvería el index.html y la app fallaría sin decir por qué. Mejor cortar el build.
+// En Cloudflare Pages (CF_PAGES=1) /api/* lo reenvía al back la Function functions/api/[[path]].js, así que
+// VITE_API_URL va vacía (mismo origen). Si se carga una URL, tiene que ser https: si no, cortamos el build.
 if (process.env.CF_PAGES) {
   const { VITE_API_URL = '' } = loadEnv('production', process.cwd(), 'VITE_')
-  if (!VITE_API_URL.startsWith('https://')) {
+  if (VITE_API_URL !== '' && !VITE_API_URL.startsWith('https://')) {
     throw new Error(
-      `VITE_API_URL tiene que ser la URL https de la API (ej. https://api.barberya.com.ar) y vino "${VITE_API_URL}". ` +
-        'Configurala en Cloudflare Pages > Settings > Variables and Secrets (Production y Preview).',
+      `VITE_API_URL tiene que estar vacía (proxy de Pages en /api) o ser una URL https, y vino "${VITE_API_URL}". ` +
+        'Revisala en Cloudflare Pages > Settings > Variables and Secrets (Production y Preview).',
     )
   }
 }
