@@ -24,12 +24,16 @@ Para ver todos los componentes del diseño y sus estados, entrá a [`/dev/compon
 
 ## Variables de entorno
 
-Copiá `.env.example` a `.env.local` si necesitás cambiar algo.
+Copiá `.env.example` a `.env.local` si necesitás cambiar algo. Las `VITE_*` se fijan al buildear y quedan públicas en el JS.
 
-| Variable                | Para qué                                                                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_URL`          | Base de la API. Vacía significa mismo origen (en desarrollo, el proxy). En producción, la URL de la API.                                          |
-| `VITE_GOOGLE_CLIENT_ID` | Client id de OAuth de Google para "Continuar con Google" en `/ingresar`. Vacía: el botón aparece deshabilitado y se entra con el código por mail. |
+| Variable                | Para qué                                                                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`          | Base de la API. Vacía significa mismo origen (en desarrollo, el proxy). En producción, la URL https de la API (ej. `https://api.barberya.com.ar`). |
+| `VITE_GOOGLE_CLIENT_ID` | Client id de OAuth de Google para "Continuar con Google" en `/ingresar`. Vacía: el botón aparece deshabilitado y se entra con el código por mail.  |
+
+## Deploy
+
+La web va en Cloudflare Pages (`https://barberya.com.ar`). Configuración, variables y checklist del backend en [docs/deploy-cloudflare-pages.md](docs/deploy-cloudflare-pages.md).
 
 ## Scripts
 
