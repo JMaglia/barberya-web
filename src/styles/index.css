@@ -29,6 +29,8 @@
   --linea-pendiente: #3a332c;
   /* Íconos en mosaico del panel. */
   --crema: #f3e3c3;
+  /* Barras no destacadas de los gráficos y flechas de las filas de gastos. */
+  --barra-apagada: #6f665c;
   /* Avatar del barbero en el encabezado. */
   --avatar-bg: #3a2a1c;
   --avatar-texto: #f5d9c8;
@@ -63,6 +65,7 @@
     --control-vacio: #b5aa9c;
     --linea-pendiente: #d8cfc2;
     --crema: #4a423a;
+    --barra-apagada: #b5aa9c;
     --avatar-bg: #ead9c3;
     --avatar-texto: #5a3a22;
     --velo: rgba(30, 26, 22, 0.4);
@@ -94,6 +97,7 @@
   --control-vacio: #b5aa9c;
   --linea-pendiente: #d8cfc2;
   --crema: #4a423a;
+  --barra-apagada: #b5aa9c;
   --avatar-bg: #ead9c3;
   --avatar-texto: #5a3a22;
   --velo: rgba(30, 26, 22, 0.4);
@@ -125,6 +129,7 @@
   --color-control-vacio: var(--control-vacio);
   --color-linea-pendiente: var(--linea-pendiente);
   --color-crema: var(--crema);
+  --color-barra-apagada: var(--barra-apagada);
   --color-avatar-bg: var(--avatar-bg);
   --color-avatar-texto: var(--avatar-texto);
   --color-velo: var(--velo);

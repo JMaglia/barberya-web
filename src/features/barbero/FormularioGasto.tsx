@@ -5,14 +5,16 @@ import { esApiError } from '../../api/errors'
 import type { CategoriaGastoResponse, GastoResponse, ProveedorResponse } from '../../api/types'
 import { AvisoError } from '../../components/compartidos/AvisoError'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
-import { Button, SelectField, Spinner, TextField, useToast } from '../../components/ui'
+import { Button, SelectField, Spinner, useToast } from '../../components/ui'
 import { aplicarErrorApi } from '../../lib/errores'
 import { linkTexto } from '../../lib/estilos'
 import { precioParaEditar } from '../../lib/formatoPrecio'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
+import { CampoPastilla } from './CampoPastilla'
 import { useActualizarGasto, useCategoriasGasto, useCrearGasto, useProveedores } from './consultas'
 import { gastoEsquema, type GastoFormulario, type GastoValidado } from './esquemas'
 import { cambiosGasto, pedidoAltaGasto, RUTA_CATEGORIAS_GASTO } from './gastos'
+import { IconoAgenda, IconoBillete, IconoCheckCirculo, IconoDocumento } from './iconos'
 import { RUTA_PROVEEDORES } from './proveedores'
 
 const CAMPOS = ['descripcion', 'monto', 'fecha', 'categoriaId', 'cantidad', 'proveedorId'] as const
@@ -112,29 +114,40 @@ function Formulario({
 
   return (
     <form onSubmit={handleSubmit(enviar)} noValidate className="flex flex-col gap-4">
-      <TextField
+      <CampoPastilla
         label="Concepto"
+        requisito="obligatorio"
+        icono={<IconoDocumento />}
         placeholder="Navajas, shampoo, toallas…"
         error={errors.descripcion?.message}
         {...register('descripcion')}
       />
       <div className="grid grid-cols-2 gap-3">
-        <TextField
+        <CampoPastilla
           label="Monto"
+          requisito="obligatorio"
+          icono={<IconoBillete />}
           inputMode="decimal"
-          prefix="$"
           placeholder="8000"
           error={errors.monto?.message}
           {...register('monto')}
         />
-        <TextField
-          label="Cantidad (opcional)"
+        <CampoPastilla
+          label="Cantidad"
+          requisito="opcional"
           inputMode="numeric"
           error={errors.cantidad?.message}
           {...register('cantidad')}
         />
       </div>
-      <TextField label="Fecha" type="date" error={errors.fecha?.message} {...register('fecha')} />
+      <CampoPastilla
+        label="Fecha"
+        requisito="obligatorio"
+        icono={<IconoAgenda />}
+        type="date"
+        error={errors.fecha?.message}
+        {...register('fecha')}
+      />
       <SelectField label="Categoría" error={errors.categoriaId?.message} {...register('categoriaId')}>
         <option value="">Elegí una categoría</option>
         {categorias.map((categoria) => (
@@ -176,14 +189,22 @@ function Formulario({
       )}
 
       <AvisoError>{errors.root?.message}</AvisoError>
-      <Button
-        type="submit"
-        fullWidth
-        loading={crear.isPending || actualizar.isPending}
-        disabled={espera.esperando}
-      >
-        {espera.esperando ? `Probá de nuevo en ${espera.texto}` : gasto ? 'Guardar cambios' : 'Guardar gasto'}
-      </Button>
+      {/* En el alta, "Guardar gasto" queda fijo abajo (diseño D2b); en el modal de edición va al final. */}
+      <div className={gasto ? undefined : 'sticky bottom-0 z-10 -mb-2 bg-fondo pt-3 pb-4'}>
+        <Button
+          type="submit"
+          fullWidth
+          iconLeft={<IconoCheckCirculo />}
+          loading={crear.isPending || actualizar.isPending}
+          disabled={espera.esperando}
+        >
+          {espera.esperando
+            ? `Probá de nuevo en ${espera.texto}`
+            : gasto
+              ? 'Guardar cambios'
+              : 'Guardar gasto'}
+        </Button>
+      </div>
       {onCancelar && (
         <Button variant="ghost" fullWidth onClick={onCancelar}>
           Cancelar

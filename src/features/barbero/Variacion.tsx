@@ -7,12 +7,26 @@ const COLOR: Record<Tono, string> = {
   igual: 'text-apagado',
 }
 
-/** "+12%" en verde si mejora, en rojo si empeora. Sin datos del mes anterior, no muestra nada. */
+/**
+ * "▲ +12%" en verde si mejora, en coral si empeora; el triángulo marca si sube o baja. Sin datos del mes anterior,
+ * no muestra nada.
+ */
 export function Variacion({ datos, className }: { datos: DatosVariacion | null; className?: string }) {
   if (!datos) return null
   const palabra = datos.porcentaje > 0 ? 'sube' : 'baja'
   return (
-    <span className={cx('text-detalle font-semibold', COLOR[datos.tono], className)}>
+    <span
+      className={cx('inline-flex items-center gap-1 text-xs font-semibold', COLOR[datos.tono], className)}
+    >
+      {datos.porcentaje !== 0 && (
+        <svg
+          aria-hidden
+          viewBox="0 0 10 10"
+          className={cx('size-2 fill-current', datos.porcentaje < 0 && 'rotate-180')}
+        >
+          <path d="M5 1l4 8H1z" />
+        </svg>
+      )}
       <span aria-hidden>{datos.texto}</span>
       <span className="sr-only">
         {datos.porcentaje === 0

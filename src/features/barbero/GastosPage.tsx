@@ -1,9 +1,8 @@
-import { ChevronDown, Plus, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { BarberiaResponse } from '../../api/types'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
-import { buttonClassName, Card, cx, EmptyState, ICON_PROPS, Label, Spinner } from '../../components/ui'
+import { buttonClassName, Card, EmptyState, Label, Spinner } from '../../components/ui'
 import { esPlanInsuficiente } from '../../lib/errores'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
@@ -19,10 +18,12 @@ import {
   type Periodo,
 } from './gastos'
 import { FilaGasto } from './FilaGasto'
+import { IconoGastos, IconoMasCirculo } from './iconos'
 import { ModalGasto } from './ModalGasto'
 import { PantallaPanel } from './PantallaPanel'
 import { PestanaGastosFijos } from './PestanaGastosFijos'
 import { PestanaTarjeta } from './PestanaTarjeta'
+import { SelectorPastilla } from './SelectorPastilla'
 
 type Tipo = 'variables' | 'fijos'
 
@@ -80,21 +81,27 @@ function ContenidoGastos({ barberia }: { barberia: BarberiaResponse }) {
 
   const botonRegistrar = (
     <Link to={RUTA_NUEVO_GASTO} className={buttonClassName('primary', true)}>
-      <Plus {...ICON_PROPS} aria-hidden />
+      <IconoMasCirculo className="shrink-0" />
       Registrar gasto
     </Link>
   )
+  const total = gastos.isSuccess ? totalGastos(gastos.data) : 0
 
   return (
     <>
-      <Card className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+      <Card padding="none" className="flex items-start justify-between gap-3 p-[18px]">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <Label as="h2">Total de gastos</Label>
-          <p className="font-titulo text-titulo leading-tight font-bold" aria-live="polite">
-            {gastos.isSuccess ? formatoPrecio(totalGastos(gastos.data)) : '—'}
+          <p className="font-titulo text-[34px] leading-tight font-bold tracking-tight" aria-live="polite">
+            {gastos.isSuccess ? formatoPrecio(total) : '—'}
           </p>
         </div>
-        <SelectorPeriodo periodo={periodo} onCambiar={cambiarPeriodo} />
+        <SelectorPastilla
+          label="Período"
+          valor={periodo}
+          opciones={PERIODOS.map(({ valor, texto }) => ({ valor, texto }))}
+          onCambiar={(valor) => cambiarPeriodo(valor as Periodo)}
+        />
       </Card>
 
       {botonRegistrar}
@@ -129,12 +136,15 @@ function ContenidoGastos({ barberia }: { barberia: BarberiaResponse }) {
               <ErrorDeCarga error={gastos.error} onReintentar={() => void gastos.refetch()} />
             ) : variables.length === 0 ? (
               <EmptyState
-                icon={<Wallet {...ICON_PROPS} aria-hidden />}
-                title="Todavía no cargaste gastos"
+                icon={<IconoGastos />}
+                // Si el total tiene plata (fijos pagados), "todavía no cargaste" no es cierto.
+                title={total > 0 ? 'No hay gastos variables en este período' : 'Todavía no cargaste gastos'}
                 text={
-                  periodo === 'hoy'
-                    ? 'Registrá lo que gastás en insumos y herramientas para saber cuánto te queda.'
-                    : 'No hay gastos variables en este período.'
+                  total > 0
+                    ? 'Los gastos fijos pagados suman en el total: los ves en la pestaña Gastos fijos.'
+                    : periodo === 'hoy'
+                      ? 'Registrá lo que gastás en insumos y herramientas para saber cuánto te queda.'
+                      : 'No hay gastos variables en este período.'
                 }
                 action={
                   <Link to={RUTA_NUEVO_GASTO} className={buttonClassName('secondary')}>
@@ -147,9 +157,9 @@ function ContenidoGastos({ barberia }: { barberia: BarberiaResponse }) {
                 <section key={grupo.fecha} aria-label={grupo.titulo} className="flex flex-col gap-2">
                   <div className="flex items-baseline justify-between gap-3 px-1">
                     <Label as="h3">{grupo.titulo}</Label>
-                    <span className="text-detalle">{formatoPrecio(grupo.total)}</span>
+                    <span className="text-[13px] font-semibold text-texto">{formatoPrecio(grupo.total)}</span>
                   </div>
-                  <Card padding="none">
+                  <Card padding="none" className="overflow-hidden">
                     <ul className="divide-y divide-borde">
                       {grupo.gastos.map((gasto) => (
                         <FilaGasto key={gasto.id} gasto={gasto} onAbrir={() => setAbiertoId(gasto.id)} />
@@ -165,35 +175,5 @@ function ContenidoGastos({ barberia }: { barberia: BarberiaResponse }) {
         </>
       )}
     </>
-  )
-}
-
-/** "Hoy ⌄": select nativo con aspecto de chip. */
-function SelectorPeriodo({ periodo, onCambiar }: { periodo: Periodo; onCambiar: (p: Periodo) => void }) {
-  return (
-    <div className="relative shrink-0">
-      <select
-        aria-label="Período"
-        value={periodo}
-        onChange={(e) => onCambiar(e.target.value as Periodo)}
-        className={cx(
-          'min-h-9 cursor-pointer appearance-none rounded-full border border-borde bg-neutro-bg py-1 pr-9 pl-3.5',
-          'text-[13px] font-semibold text-texto',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-texto',
-        )}
-      >
-        {PERIODOS.map(({ valor, texto }) => (
-          <option key={valor} value={valor}>
-            {texto}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        {...ICON_PROPS}
-        size={16}
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-apagado"
-      />
-    </div>
   )
 }

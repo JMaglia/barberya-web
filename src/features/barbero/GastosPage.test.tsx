@@ -111,11 +111,14 @@ describe('GastosPage: lista', () => {
     expect(screen.getByRole('tab', { name: /Gastos fijos/ })).toHaveAttribute('aria-selected', 'false')
   })
 
-  it('si solo hay fijos pagados, la lista queda vacía pero el total los suma', async () => {
+  it('si solo hay fijos pagados, la lista queda vacía pero el total los suma (y no dice "todavía no cargaste")', async () => {
     simularGastos({ gastos: [alquiler] })
     renderizar()
 
-    expect(await screen.findByRole('heading', { name: 'Todavía no cargaste gastos' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'No hay gastos variables en este período' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Todavía no cargaste gastos')).not.toBeInTheDocument()
     expect(screen.getByText(/^\$\s100\.000$/)).toBeInTheDocument()
   })
 
