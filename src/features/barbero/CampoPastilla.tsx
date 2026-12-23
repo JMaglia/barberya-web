@@ -37,11 +37,16 @@ export function CampoPastilla({
       <div className={cx('flex items-baseline justify-between gap-3', ocultarLabel && 'sr-only')}>
         <label htmlFor={id} className="text-sm font-semibold text-texto">
           {label}
+          {/* El "Opcional" de la derecha es visual: para lectores de pantalla va en el nombre del campo. */}
+          {requisito === 'opcional' && <span className="sr-only"> (opcional)</span>}
         </label>
         {requisito && (
           <span
             aria-hidden
-            className={cx('text-[11px] font-semibold', requisito === 'obligatorio' ? 'text-aviso' : 'text-apagado')}
+            className={cx(
+              'text-[11px] font-semibold',
+              requisito === 'obligatorio' ? 'text-aviso' : 'text-apagado',
+            )}
           >
             {requisito === 'obligatorio' ? 'Obligatorio' : 'Opcional'}
           </span>
@@ -62,6 +67,7 @@ export function CampoPastilla({
         <input
           {...nativas}
           id={id}
+          aria-required={requisito === 'obligatorio' || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? idError : undefined}
           className="min-w-0 flex-1 self-stretch bg-transparent text-[15px] text-texto outline-none placeholder:text-apagado"

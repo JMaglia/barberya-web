@@ -2,7 +2,7 @@ import { formatoPrecio } from '../../lib/formatoPrecio'
 
 type Parte = { etiqueta: string; valor: number }
 
-const COLORES = ['bg-texto', 'bg-apagado']
+const COLORES = ['bg-crema', 'bg-barra-apagada']
 
 /** Una barra partida en dos (ej. fijos vs. variables) con su referencia y montos debajo. */
 export function BarraPartes({ titulo, partes }: { titulo: string; partes: [Parte, Parte] }) {

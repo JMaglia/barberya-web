@@ -11,13 +11,13 @@ export function PestanaTarjeta({ seleccionada, titulo, bajada, onElegir }: Pesta
       aria-selected={seleccionada}
       onClick={onElegir}
       className={cx(
-        'flex flex-col gap-0.5 rounded-tarjeta border-2 p-4 text-left transition',
+        'flex min-h-14 flex-col justify-center gap-0.5 rounded-tarjeta border-2 px-4 py-2.5 text-left transition',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-texto',
         seleccionada ? 'border-oro bg-oro-sel-bg' : 'border-borde bg-superficie hover:bg-neutro-bg',
       )}
     >
-      <span className="font-bold text-texto">{titulo}</span>
-      {bajada && <span className="text-detalle">{bajada}</span>}
+      <span className="text-[15px] font-bold text-texto">{titulo}</span>
+      {bajada && <span className="text-[11px] text-apagado">{bajada}</span>}
     </button>
   )
 }

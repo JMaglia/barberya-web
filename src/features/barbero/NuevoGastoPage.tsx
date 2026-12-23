@@ -1,10 +1,9 @@
-import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { BarberiaResponse, GastoResponse } from '../../api/types'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { PantallaAcceso } from '../../components/compartidos/PantallaAcceso'
-import { Button, buttonClassName, Card, ICON_PROPS, Spinner, useToast } from '../../components/ui'
+import { Button, buttonClassName, Card, Spinner, useToast } from '../../components/ui'
 import { esPlanInsuficiente } from '../../lib/errores'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { AvisoPlanPro } from './AvisoPlanPro'
@@ -14,6 +13,7 @@ import { FormularioGasto } from './FormularioGasto'
 import { FormularioGastoFijo } from './FormularioGastoFijo'
 import { RUTA_GASTOS, textoRegistrado } from './gastos'
 import { RUTA_GASTOS_FIJOS } from './gastosFijos'
+import { IconoCheck, IconoChevronIzquierda, IconoMasCirculo } from './iconos'
 import { PantallaPanel } from './PantallaPanel'
 import { PestanaTarjeta } from './PestanaTarjeta'
 
@@ -58,8 +58,8 @@ function NuevoGasto({ barberia }: { barberia: BarberiaResponse }) {
         titulo="Gasto registrado"
         bajada={textoRegistrado(registrado.fecha, hoy)}
         encabezado={
-          <span className="inline-flex size-[52px] items-center justify-center rounded-full bg-disponible-bg text-disponible">
-            <Check {...ICON_PROPS} size={28} aria-hidden />
+          <span className="mb-2 inline-flex size-[88px] items-center justify-center self-center rounded-full bg-disponible-bg text-disponible">
+            <IconoCheck size={44} strokeWidth={2.2} />
           </span>
         }
       >
@@ -69,6 +69,7 @@ function NuevoGasto({ barberia }: { barberia: BarberiaResponse }) {
         <div className="flex flex-col gap-3">
           <Button
             fullWidth
+            iconLeft={<IconoMasCirculo />}
             onClick={() => {
               setRegistrado(null)
               setIntento((n) => n + 1)
@@ -77,6 +78,7 @@ function NuevoGasto({ barberia }: { barberia: BarberiaResponse }) {
             Registrar otro gasto
           </Button>
           <Link to={RUTA_GASTOS} className={buttonClassName('secondary', true)}>
+            <IconoChevronIzquierda />
             Volver a mis gastos
           </Link>
         </div>
