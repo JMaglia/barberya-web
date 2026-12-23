@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { focusManager } from '@tanstack/react-query'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authDuenio, problema, renderConRutas } from '../../test/renderConRutas'
@@ -170,6 +171,39 @@ describe('AgendaPage: día', () => {
     await userEvent.click(await screen.findByRole('switch', { name: 'Ver cancelados' }))
     await waitFor(() => expect(pedidosAgenda(fetchMock).at(-1)).toMatch(/incluirCancelados=true$/))
     expect(busqueda(router)).toBe('?cancelados=1')
+  })
+
+  it('mientras relee un día que estaba vacío (ej. al volver de cargar un turno) no muestra el vacío', async () => {
+    simularAgenda({ turnos: [] })
+    renderizar()
+    expect(await screen.findByText('Sin turnos')).toBeInTheDocument()
+
+    // La relectura trae los turnos, pero tarda: la agenda queda esperando.
+    let liberar!: () => void
+    const espera = new Promise<void>((resolve) => (liberar = resolve))
+    const conTurnos = simularAgenda()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).includes('/api/v1/agenda')) await espera
+        return conTurnos(input, init)
+      }),
+    )
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+
+    try {
+      await waitFor(() => expect(screen.queryByText('Sin turnos')).not.toBeInTheDocument())
+      expect(screen.getByRole('status')).toHaveTextContent('Cargando')
+      expect(screen.queryByText(/^Libre/)).not.toBeInTheDocument()
+
+      liberar()
+      expect(await screen.findByRole('button', { name: /Juan Pérez/ })).toBeInTheDocument()
+    } finally {
+      focusManager.setFocused(undefined)
+    }
   })
 
   it('si falla la agenda muestra el detail y "Probá de nuevo" la vuelve a pedir', async () => {

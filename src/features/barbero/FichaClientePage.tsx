@@ -1,4 +1,4 @@
-import { CalendarPlus, ChevronRight, MessageCircle, Pencil, UserX } from 'lucide-react'
+import { UserX } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { esApiError } from '../../api/errors'
@@ -12,6 +12,7 @@ import {
   Caption,
   Card,
   Chip,
+  cx,
   EmptyState,
   ICON_PROPS,
   Label,
@@ -41,6 +42,14 @@ import {
   useReactivarCliente,
 } from './consultas'
 import { ModalCliente } from './FormularioCliente'
+import {
+  IconoAgenda,
+  IconoChevronDerecha,
+  IconoEditar,
+  IconoEliminar,
+  IconoWhatsapp,
+} from './iconos'
+import { Mosaico } from './Mosaico'
 import { NotasCliente } from './NotasCliente'
 import { PantallaPanel } from './PantallaPanel'
 
@@ -84,6 +93,18 @@ function Ficha({ id }: { id: number }) {
       titulo="Ficha del cliente"
       bajada={ficha.data ? `Todo sobre ${ficha.data.nombre}` : undefined}
       volverA="/panel/clientes"
+      acciones={
+        ficha.isSuccess && (
+          <Button
+            variant="secondary"
+            className="min-h-10! px-3.5! text-sm!"
+            iconLeft={<IconoEditar size={16} />}
+            onClick={() => setEditando(true)}
+          >
+            Editar
+          </Button>
+        )
+      }
     >
       {ficha.isPending ? (
         <div className="flex justify-center py-10">
@@ -97,7 +118,7 @@ function Ficha({ id }: { id: number }) {
         )
       ) : (
         <>
-          <ContenidoFicha cliente={ficha.data} onEditar={() => setEditando(true)} />
+          <ContenidoFicha cliente={ficha.data} />
           <ModalCliente
             open={editando}
             cliente={ficha.data}
@@ -110,7 +131,7 @@ function Ficha({ id }: { id: number }) {
   )
 }
 
-function ContenidoFicha({ cliente, onEditar }: { cliente: FichaClienteResponse; onEditar: () => void }) {
+function ContenidoFicha({ cliente }: { cliente: FichaClienteResponse }) {
   const barberia = useBarberia()
   const zona = barberia.data?.zonaHoraria ?? ZONA_POR_DEFECTO
   const { resumen } = cliente
@@ -120,24 +141,16 @@ function ContenidoFicha({ cliente, onEditar }: { cliente: FichaClienteResponse; 
 
   return (
     <>
-      <Card className="flex flex-col gap-4">
-        <div className="flex items-start gap-3">
-          <Avatar name={cliente.nombre} size="lg" />
+      <Card padding="none" className="flex flex-col gap-4 p-[18px]">
+        <div className="flex items-center gap-3.5">
+          <Avatar name={cliente.nombre} size="lg" tone="neutro" className="size-14! text-lg!" />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <h2 className="truncate text-lg font-bold">{cliente.nombre}</h2>
-            {cliente.telefono && <span className="truncate text-texto-suave">{cliente.telefono}</span>}
-            <Caption>
+            <h2 className="truncate text-xl leading-tight font-bold">{cliente.nombre}</h2>
+            {cliente.telefono && <span className="truncate text-sm text-texto-suave">{cliente.telefono}</span>}
+            <span className="text-xs text-apagado">
               {textoCantidadVisitas(resumen.turnosCompletados)} · {textoDesde(cliente.creadoEn, zona)}
-            </Caption>
+            </span>
           </div>
-          <Button
-            variant="ghost"
-            className="-mt-1 -mr-2 shrink-0"
-            iconLeft={<Pencil {...ICON_PROPS} size={18} aria-hidden />}
-            onClick={onEditar}
-          >
-            Editar
-          </Button>
         </div>
         {!cliente.activo && (
           <Chip variant="aviso" className="self-start">
@@ -151,18 +164,26 @@ function ContenidoFicha({ cliente, onEditar }: { cliente: FichaClienteResponse; 
                 href={whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={buttonClassName('secondary', true, whatsapp && cliente.activo ? '' : 'col-span-2')}
+                className={buttonClassName(
+                  'secondary',
+                  true,
+                  cx('px-3!', whatsapp && cliente.activo ? '' : 'col-span-2'),
+                )}
               >
-                <MessageCircle {...ICON_PROPS} size={18} aria-hidden />
+                <IconoWhatsapp size={18} className="shrink-0" />
                 WhatsApp
               </a>
             )}
             {cliente.activo && (
               <Link
                 to={`/panel/agenda/nuevo?cliente=${cliente.id}`}
-                className={buttonClassName('primary', true, whatsapp ? '' : 'col-span-2')}
+                className={buttonClassName(
+                  'primary',
+                  true,
+                  cx('min-h-[50px]! px-3! text-[15px]!', whatsapp ? '' : 'col-span-2'),
+                )}
               >
-                <CalendarPlus {...ICON_PROPS} size={18} aria-hidden />
+                <IconoAgenda size={18} className="shrink-0" />
                 Reservar turno
               </Link>
             )}
@@ -170,18 +191,22 @@ function ContenidoFicha({ cliente, onEditar }: { cliente: FichaClienteResponse; 
         )}
       </Card>
 
-      <dl className="grid grid-cols-3 gap-2">
-        <Dato titulo="Cortes" valor={String(resumen.turnosCompletados)} />
-        <Dato titulo="Gastó" valor={formatoPrecio(resumen.totalGastado)} />
-        <Dato
-          titulo="Último"
-          valor={resumen.ultimaVisita ? textoFecha(partesEnZona(resumen.ultimaVisita, zona)) : '—'}
-        />
-      </dl>
+      <Card padding="none">
+        <dl className="grid grid-cols-3 divide-x divide-borde">
+          <Dato titulo="Cortes" valor={String(resumen.turnosCompletados)} />
+          <Dato titulo="Gastó" valor={formatoPrecio(resumen.totalGastado)} />
+          <Dato
+            titulo="Último"
+            valor={resumen.ultimaVisita ? textoFecha(partesEnZona(resumen.ultimaVisita, zona)) : '—'}
+          />
+        </dl>
+      </Card>
 
       <Turnos clienteId={cliente.id} zona={zona} />
 
-      <NotasCliente cliente={cliente} />
+      <Card padding="none" className="p-[18px]">
+        <NotasCliente cliente={cliente} />
+      </Card>
 
       <BajaCliente cliente={cliente} />
     </>
@@ -190,10 +215,10 @@ function ContenidoFicha({ cliente, onEditar }: { cliente: FichaClienteResponse; 
 
 function Dato({ titulo, valor }: { titulo: string; valor: string }) {
   return (
-    <Card padding="sm" className="flex min-w-0 flex-col gap-1">
-      <dt className="text-detalle">{titulo}</dt>
-      <dd className="truncate font-titulo text-lg font-bold">{valor}</dd>
-    </Card>
+    <div className="flex min-w-0 flex-col gap-1.5 px-3 py-3.5">
+      <dt className="text-etiqueta">{titulo}</dt>
+      <dd className="truncate font-titulo text-[22px] leading-none font-bold">{valor}</dd>
+    </div>
   )
 }
 
@@ -225,47 +250,56 @@ function Turnos({ clienteId, zona }: { clienteId: number; zona: string }) {
   return (
     <>
       {proximo && (
-        <section className="flex flex-col gap-2">
-          <Label as="h2">Próximo turno</Label>
-          <Card padding="none">
-            <Link
-              to={`/panel/agenda?dia=${partesEnZona(proximo.inicio, zona).fecha}`}
-              className={claseFila}
-              aria-label={`Próximo turno: ${proximo.servicio.nombre}, ${cuando(proximo, zona)}`}
-            >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-semibold text-texto">{cuando(proximo, zona)}</span>
-                <span className="truncate text-detalle">
-                  {proximo.servicio.nombre} · {proximo.servicio.duracionMin} min
-                </span>
+        <Card padding="none" className="overflow-hidden">
+          <Link
+            to={`/panel/agenda?dia=${partesEnZona(proximo.inicio, zona).fecha}`}
+            className={cx(claseFila, 'min-h-[68px]! gap-3! px-[18px]!')}
+            aria-label={`Próximo turno: ${proximo.servicio.nombre}, ${cuando(proximo, zona)}`}
+          >
+            <Mosaico className="size-10 bg-neutro-bg text-crema">
+              <IconoAgenda />
+            </Mosaico>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <Label as="span">Próximo turno</Label>
+              <span className="truncate text-[15px] font-semibold text-texto">{cuando(proximo, zona)}</span>
+              <span className="truncate text-xs text-apagado">
+                {proximo.servicio.nombre} · {proximo.servicio.duracionMin} min
               </span>
-              <ChevronRight {...ICON_PROPS} aria-hidden className="shrink-0 text-apagado" />
-            </Link>
-          </Card>
-        </section>
+            </span>
+            <IconoChevronDerecha size={16} className="shrink-0 text-apagado" />
+          </Link>
+        </Card>
       )}
 
-      <section className="flex flex-col gap-2">
-        <Label as="h2">Últimos cortes</Label>
+      <Card padding="none" className="flex flex-col gap-3 p-[18px]">
+        <div className="flex items-center justify-between gap-3">
+          <Label as="h2">Últimos cortes</Label>
+          {turnos.length > 0 && (
+            <Link
+              to={`/panel/clientes/${clienteId}/historial`}
+              className={cx(linkTexto, 'inline-flex items-center gap-0.5 text-[13px]')}
+            >
+              Ver historial
+              <IconoChevronDerecha size={16} />
+            </Link>
+          )}
+        </div>
         {cortes.length === 0 ? (
           <Caption>Todavía no tiene cortes completados.</Caption>
         ) : (
-          <ul className="flex flex-wrap gap-2" aria-label="Últimos cortes">
+          <ul className="grid grid-cols-3 gap-2" aria-label="Últimos cortes">
             {cortes.map((turno) => (
-              <li key={turno.id}>
-                <Chip>
-                  {textoFecha(partesEnZona(turno.inicio, zona))} · {turno.servicio.nombre}
-                </Chip>
+              <li key={turno.id} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-neutro-bg/50 px-2.5 py-2">
+                <span className="truncate text-[13px] font-bold text-texto">
+                  {textoFecha(partesEnZona(turno.inicio, zona))}
+                </span>
+                <span className="sr-only"> · </span>
+                <span className="truncate text-[11px] text-apagado">{turno.servicio.nombre}</span>
               </li>
             ))}
           </ul>
         )}
-        {turnos.length > 0 && (
-          <Link to={`/panel/clientes/${clienteId}/historial`} className={`${linkTexto} self-start`}>
-            Ver historial
-          </Link>
-        )}
-      </section>
+      </Card>
     </>
   )
 }
@@ -314,7 +348,13 @@ function BajaCliente({ cliente }: { cliente: FichaClienteResponse }) {
 
   return (
     <>
-      <Button variant="ghost" fullWidth className="text-aviso!" onClick={() => setConfirmando(true)}>
+      <Button
+        variant="ghost"
+        fullWidth
+        className="text-aviso!"
+        iconLeft={<IconoEliminar size={18} />}
+        onClick={() => setConfirmando(true)}
+      >
         Eliminar cliente
       </Button>
       <Modal

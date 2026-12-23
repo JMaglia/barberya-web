@@ -66,13 +66,13 @@ describe('HorariosPage', () => {
       'Sábado',
       'Domingo',
     ])
-    expect(within(lunes).getByRole('switch', { name: 'Lunes' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(lunes).getByRole('switch', { name: 'Abrir lunes' })).toHaveAttribute('aria-checked', 'true')
     expect(within(lunes).getByLabelText('Desde')).toHaveValue('10:00')
     expect(within(lunes).getByLabelText('Hasta')).toHaveValue('20:00')
     expect(within(lunes).getByLabelText('Desde')).toHaveAttribute('step', '300')
 
     const domingo = dia('Domingo')
-    expect(within(domingo).getByRole('switch', { name: 'Domingo' })).toHaveAttribute('aria-checked', 'false')
+    expect(within(domingo).getByRole('switch', { name: 'Abrir domingo' })).toHaveAttribute('aria-checked', 'false')
     expect(within(domingo).getByText('Cerrado')).toBeInTheDocument()
     expect(within(domingo).queryByLabelText('Desde')).not.toBeInTheDocument()
 
@@ -106,10 +106,10 @@ describe('HorariosPage', () => {
     cambiarHora('Lunes', 'Desde', 1, '14:00')
     cambiarHora('Lunes', 'Hasta', 1, '20:00')
     // Sábado: cerrado.
-    await userEvent.click(screen.getByRole('switch', { name: 'Sábado' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Abrir sábado' }))
     expect(within(dia('Sábado')).getByText('Cerrado')).toBeInTheDocument()
     // Domingo: se abre con 10 a 20 y se cambia.
-    await userEvent.click(screen.getByRole('switch', { name: 'Domingo' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Abrir domingo' }))
     cambiarHora('Domingo', 'Hasta', 0, '14:00')
 
     await guardar()
@@ -134,7 +134,7 @@ describe('HorariosPage', () => {
     await screen.findByRole('group', { name: 'Miércoles' })
 
     await userEvent.click(screen.getByRole('button', { name: 'Quitar franja 1 del miércoles' }))
-    expect(screen.getByRole('switch', { name: 'Miércoles' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('switch', { name: 'Abrir miércoles' })).toHaveAttribute('aria-checked', 'false')
 
     await guardar()
     await screen.findByText('Guardamos tus horarios')

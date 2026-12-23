@@ -20,10 +20,9 @@ import {
   IconoTurnosPendientes,
 } from './iconos'
 import { proximosTurnos, type TurnoQueQueda } from './inicio'
+import { Mosaico } from './Mosaico'
 
 const foco = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-texto'
-
-const mosaico = 'inline-flex shrink-0 items-center justify-center rounded-xl'
 
 function Cargando() {
   return (
@@ -74,9 +73,9 @@ function ContenidoInicio({ barberia }: { barberia: BarberiaResponse }) {
       ) : (
         <Card padding="none" className="flex flex-col gap-3.5 p-[18px]">
           <Link to="/panel/estadisticas" className={cx('flex items-center gap-3.5 rounded-xl', foco)}>
-            <span className={cx(mosaico, 'size-12 bg-disponible-bg text-disponible')}>
+            <Mosaico className="size-12 bg-disponible-bg text-disponible">
               <IconoIngresos size={24} />
-            </span>
+            </Mosaico>
             <span className="min-w-0">
               <span className="block text-detalle">Ingresos del día</span>
               <span className="block font-titulo text-[34px] leading-tight font-bold tracking-tight">
@@ -211,7 +210,7 @@ function MiniDato({ icono, fondoIcono, numero, texto }: MiniDatoProps) {
       className={cx('rounded-xl bg-neutro-bg/60 px-3 py-2.5 transition hover:bg-neutro-bg', foco)}
     >
       <span className="flex items-center gap-2.5">
-        <span className={cx(mosaico, 'size-9 text-crema', fondoIcono)}>{icono}</span>
+        <Mosaico className={cx('size-9 text-crema', fondoIcono)}>{icono}</Mosaico>
         <span className="font-titulo text-[22px] leading-none font-bold">{numero}</span>
       </span>
       <span className="mt-1.5 block text-xs text-apagado">{texto}</span>

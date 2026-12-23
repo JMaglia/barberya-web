@@ -59,15 +59,9 @@ function ContenidoHistorial({ cliente }: { cliente: FichaClienteResponse }) {
 
   return (
     <>
-      <dl className="grid grid-cols-2 gap-2">
-        <Card padding="sm" className="flex flex-col gap-1">
-          <dt className="text-detalle">Cortes</dt>
-          <dd className="font-titulo text-lg font-bold">{cliente.resumen.turnosCompletados}</dd>
-        </Card>
-        <Card padding="sm" className="flex flex-col gap-1">
-          <dt className="text-detalle">Total gastado</dt>
-          <dd className="font-titulo text-lg font-bold">{formatoPrecio(cliente.resumen.totalGastado)}</dd>
-        </Card>
+      <dl className="grid grid-cols-2 gap-2.5">
+        <Resumen titulo="Cortes" valor={String(cliente.resumen.turnosCompletados)} />
+        <Resumen titulo="Total gastado" valor={formatoPrecio(cliente.resumen.totalGastado)} />
       </dl>
 
       {historial.isPending ? (
@@ -96,30 +90,43 @@ function ContenidoHistorial({ cliente }: { cliente: FichaClienteResponse }) {
   )
 }
 
+function Resumen({ titulo, valor }: { titulo: string; valor: string }) {
+  return (
+    <Card padding="none" className="flex min-w-0 flex-col gap-1.5 px-4 py-3.5">
+      <dt className="text-etiqueta">{titulo}</dt>
+      <dd className="truncate font-titulo text-2xl leading-none font-bold">{valor}</dd>
+    </Card>
+  )
+}
+
 /** Turnos agrupados por año: día y mes, servicio, duración y precio; los no completados con su estado. */
 function TurnosPorAnio({ turnos, zona }: { turnos: TurnoHistorialResponse[]; zona: string }) {
   if (turnos.length === 0) return <Caption>Todavía no tiene turnos.</Caption>
   return agruparPorAnio(turnos, zona).map((grupo) => (
     <section key={grupo.anio} className="flex flex-col gap-2">
       <Label as="h2">{grupo.anio}</Label>
-      <Card padding="none">
+      <Card padding="none" className="overflow-hidden">
         <ul className="divide-y divide-borde" aria-label={`Turnos de ${grupo.anio}`}>
           {grupo.turnos.map((turno) => {
             const p = partesEnZona(turno.inicio, zona)
             return (
-              <li key={turno.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="flex w-10 shrink-0 flex-col items-center leading-tight">
+              <li key={turno.id} className="flex min-h-[68px] items-center gap-3 px-3.5 py-2.5">
+                <span className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-neutro-bg leading-none">
                   <span className="font-titulo text-lg font-bold">{p.dia}</span>
-                  <span className="text-detalle">{MESES[p.mes - 1]}</span>
+                  <span className="mt-0.5 text-[10px] tracking-[.1em] text-apagado uppercase">
+                    {MESES[p.mes - 1]}
+                  </span>
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="truncate font-semibold">{turno.servicio.nombre}</span>
-                  <span className="text-detalle">{turno.servicio.duracionMin} min</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate text-[15px] font-semibold">{turno.servicio.nombre}</span>
+                  <span className="text-xs text-apagado">{turno.servicio.duracionMin} min</span>
                   {turno.estado !== 'COMPLETADO' && (
-                    <Chip className="self-start">{estadoDe(turno).texto}</Chip>
+                    <Chip size="sm" className="mt-1 self-start">
+                      {estadoDe(turno).texto}
+                    </Chip>
                   )}
                 </span>
-                <span className="shrink-0 font-semibold">{formatoPrecio(turno.precio)}</span>
+                <span className="shrink-0 text-base font-bold">{formatoPrecio(turno.precio)}</span>
               </li>
             )
           })}

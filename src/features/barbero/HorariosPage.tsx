@@ -152,6 +152,7 @@ function DiaHorario({ indice, nombre, control, register, setValue, errors }: Dia
           render={({ field }) => (
             <Switch
               label={Nombre}
+              aria-label={`Abrir ${nombre}`}
               checked={field.value}
               onCheckedChange={(nuevo) => {
                 field.onChange(nuevo)
