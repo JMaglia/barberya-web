@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authDuenio, problema, renderConRutas } from '../../test/renderConRutas'
 import { AgendaPage } from './AgendaPage'
-import { AHORA, pedidosAgenda, simularAgenda } from './agendaDePrueba'
+import { AHORA, pedidosAgenda, simularAgenda, turnoAna, turnoJuan, turnoPedro } from './agendaDePrueba'
 
 // Solo se fija Date: los timers siguen siendo reales (toasts, user-event).
 beforeEach(() => {
@@ -22,19 +22,21 @@ function renderizar(ruta = '/panel/agenda') {
 const busqueda = (router: ReturnType<typeof renderizar>['router']) => router.state.location.search
 
 describe('AgendaPage: día', () => {
-  it('muestra hoy en la zona de la barbería: turnos con hora, cliente, servicio, precio y estado', async () => {
+  it('muestra hoy en la zona de la barbería: turnos con hora, cliente, servicio, duración y estado', async () => {
     const fetchMock = simularAgenda()
     renderizar()
 
     const juan = await screen.findByRole('button', {
-      name: /^08:00, Juan Pérez, Corte, \$\s8\.000, Confirmado$/,
+      name: '08:00, Juan Pérez, Corte, 30 min, Sin completar',
     })
     expect(juan).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Hoy' })).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /^11:00, Ana Gómez, Barba, \$\s5\.000, Confirmado$/ }),
+      screen.getByRole('button', { name: '11:00, Ana Gómez, Barba, 45 min, Próximo' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^07:00, Pedro Ruiz, .*Completado$/ })).toBeInTheDocument()
+    // El precio no va en la fila (está en el detalle).
+    expect(juan).not.toHaveTextContent('$')
     // Total de confirmados y completados.
     expect(screen.getByText(/3 turnos · \$\s21\.000/)).toBeInTheDocument()
     // Pide la semana de hoy (lunes a domingo), sin cancelados.
@@ -43,11 +45,11 @@ describe('AgendaPage: día', () => {
     ])
   })
 
-  it('lleva a cargar turno (con el día que se ve) y a "Llegó sin turno"', async () => {
+  it('lleva a "Nuevo turno" (con el día que se ve) y a "Llegó sin turno"', async () => {
     simularAgenda()
     renderizar('/panel/agenda?dia=2026-12-11')
 
-    expect(await screen.findByRole('link', { name: 'Cargar turno' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Nuevo turno' })).toHaveAttribute(
       'href',
       '/panel/agenda/nuevo?dia=2026-12-11',
     )
@@ -61,40 +63,96 @@ describe('AgendaPage: día', () => {
     simularAgenda()
     renderizar()
 
-    await screen.findByText('Libre · 09:00 a 11:00')
+    await screen.findByRole('button', { name: /Juan Pérez/ })
     const filas = within(screen.getByRole('list', { name: 'Turnos del día' }))
       .getAllByRole('listitem')
       .map((fila) => fila.textContent)
     expect(filas).toEqual([
       expect.stringContaining('07:00'),
       expect.stringContaining('08:00'),
-      'Libre · 09:00 a 11:00',
+      '09:00Libre · 2 h',
       expect.stringContaining('11:00'),
-      'Libre · 11:45 a 15:00',
-      'Bloqueado · 15:00 a 16:00 · Trámite',
-      'Libre · 16:00 a 18:00',
+      '11:45Libre · 3 h 15 min',
+      '15:00Bloqueado · 15:00 a 16:00 · Trámite',
+      '16:00Libre · 2 h',
     ])
   })
 
-  it('navega de a un día sin volver a pedir la misma semana, y "Hoy" vuelve', async () => {
+  it('un hueco libre abre Cargar turno con ese día y esa hora; el de ahora arranca en un horario redondo', async () => {
+    vi.setSystemTime(new Date('2026-12-10T15:19:00Z')) // 12:19 en Buenos Aires
+    simularAgenda()
+    renderizar()
+
+    expect(
+      await screen.findByRole('link', { name: 'Cargar turno a las 12:30, libre 2 h 30 min' }),
+    ).toHaveAttribute('href', '/panel/agenda/nuevo?dia=2026-12-10&hora=12:30')
+  })
+
+  it('marca el turno en curso en dorado y el cancelado atenuado', async () => {
+    vi.setSystemTime(new Date('2026-12-10T11:10:00Z')) // 08:10: Juan está en el sillón
+    simularAgenda({
+      turnos: [
+        turnoJuan(),
+        { ...turnoAna(), estado: 'CANCELADO', canceladoPor: 'CLIENTE' },
+        { ...turnoPedro(), estado: 'AUSENTE' },
+      ],
+    })
+    renderizar('/panel/agenda?cancelados=1')
+
+    const juan = await screen.findByRole('button', { name: /Juan Pérez.*En curso$/ })
+    expect(within(juan).getByText('En curso')).toHaveClass('bg-oro')
+    const ana = screen.getByRole('button', { name: /Ana Gómez.*Cancelado$/ })
+    expect(ana).toHaveClass('opacity-80')
+    expect(within(ana).getByText('Cancelado')).toHaveClass('text-aviso')
+    expect(screen.getByRole('button', { name: /Pedro Ruiz.*No vino$/ })).not.toHaveClass('opacity-80')
+  })
+
+  it('la tira elige el día sin volver a pedir la misma semana, y "Hoy" vuelve', async () => {
     const fetchMock = simularAgenda()
     const { router } = renderizar()
 
     await screen.findByRole('heading', { name: 'Hoy' })
-    await userEvent.click(screen.getByRole('button', { name: 'Día siguiente' }))
+    const tira = within(screen.getByRole('group', { name: 'Día de la semana' }))
+    expect(tira.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Lun7',
+      'Mar8',
+      'Mié9',
+      'Jue10',
+      'Vie11',
+      'Sáb12',
+      'Dom13',
+    ])
+    expect(tira.getByRole('button', { name: 'Jue 10 dic' })).toHaveAttribute('aria-pressed', 'true')
+    expect(tira.getByRole('button', { name: 'Jue 10 dic' })).toHaveClass('bg-oro')
+
+    await userEvent.click(tira.getByRole('button', { name: 'Vie 11 dic' }))
     expect(await screen.findByRole('heading', { name: 'Mañana' })).toBeInTheDocument()
     expect(busqueda(router)).toBe('?dia=2026-12-11')
     expect(screen.getByRole('heading', { name: 'No hay turnos este día' })).toBeInTheDocument()
     expect(pedidosAgenda(fetchMock)).toHaveLength(1)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Día anterior' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Día anterior' }))
+    expect(tira.getByRole('button', { name: 'Vie 11 dic' })).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(tira.getByRole('button', { name: 'Mié 9 dic' }))
     expect(await screen.findByRole('heading', { name: 'Ayer' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Hoy' }))
     expect(await screen.findByRole('heading', { name: 'Hoy' })).toBeInTheDocument()
     expect(busqueda(router)).toBe('')
-    expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument()
+  })
+
+  it('las flechas pasan de semana y mantienen el día de la semana', async () => {
+    const fetchMock = simularAgenda()
+    const { router } = renderizar()
+
+    await screen.findByRole('heading', { name: 'Hoy' })
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    expect(await screen.findByRole('heading', { name: 'Jue 17 dic' })).toBeInTheDocument()
+    expect(busqueda(router)).toBe('?dia=2026-12-17')
+    expect(pedidosAgenda(fetchMock).at(-1)).toMatch(/desde=2026-12-14&hasta=2026-12-20/)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+    expect(await screen.findByRole('heading', { name: 'Hoy' })).toBeInTheDocument()
   })
 
   it('abre el día de la URL y pide su semana', async () => {

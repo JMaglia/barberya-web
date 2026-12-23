@@ -32,8 +32,14 @@ describe('PanelInicioPage', () => {
     expect(ingresos).toHaveAttribute('href', '/panel/estadisticas')
     expect(screen.getByRole('heading', { name: 'Hoy' })).toBeInTheDocument()
     expect(screen.getByText('Jueves 10 de diciembre')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^Cortes realizados\s*2$/ })).toHaveAttribute('href', '/panel/agenda')
-    expect(screen.getByRole('link', { name: /^Turnos pendientes\s*4$/ })).toHaveAttribute('href', '/panel/agenda')
+    expect(screen.getByRole('link', { name: /^Cortes realizados\s*2$/ })).toHaveAttribute(
+      'href',
+      '/panel/agenda',
+    )
+    expect(screen.getByRole('link', { name: /^Turnos pendientes\s*4$/ })).toHaveAttribute(
+      'href',
+      '/panel/agenda',
+    )
   })
 
   it('lista los turnos que quedan hoy en orden, con "En curso" y "Próximo", y cada uno abre su detalle', async () => {
@@ -46,16 +52,17 @@ describe('PanelInicioPage', () => {
     expect(filas.map((fila) => fila.getAttribute('aria-label'))).toEqual([
       '08:45, Lucía Fernández, Corte, En curso',
       '11:00, Ana Gómez, Barba, Próximo',
-      '12:00, Marta Díaz, Corte',
+      '12:00, Marta Díaz, Corte, Próximo',
     ])
     expect(filas.map((fila) => fila.getAttribute('href'))).toEqual([
       '/panel/agenda?turno=3',
       '/panel/agenda?turno=4',
       '/panel/agenda?turno=5',
     ])
-    // "En curso" en dorado; "Próximo" no.
+    // "En curso" en dorado; "Próximo", en todos los demás y sin dorado.
     expect(within(filas[0]).getByText('En curso')).toHaveClass('bg-oro')
     expect(within(filas[1]).getByText('Próximo')).not.toHaveClass('bg-oro')
+    expect(within(filas[2]).getByText('Próximo')).not.toHaveClass('bg-oro')
     // Avatar con las iniciales del cliente.
     expect(within(filas[0]).getByRole('img', { name: 'Lucía Fernández' })).toHaveTextContent('LF')
     // La semana de hoy, sin cancelados: la misma consulta que la agenda.
@@ -123,7 +130,9 @@ describe('PanelInicioPage', () => {
     renderizar()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Detalle 429')
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Probá de nuevo en 0:\d\d$/ })).toBeDisabled())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Probá de nuevo en 0:\d\d$/ })).toBeDisabled(),
+    )
   })
 
   describe('aviso de la prueba', () => {

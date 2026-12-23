@@ -1,31 +1,39 @@
-import { NavLink, Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
+import { AppShell, BottomNav, BottomNavItem } from '../../components/ui'
+import { EncabezadoPanel } from './EncabezadoPanel'
+import { IconoAgenda, IconoAjustes, IconoClientes, IconoEstadisticas, IconoInicio } from './iconos'
 
-const links = [
-  { to: '/panel', texto: 'Inicio', end: true },
-  { to: '/panel/agenda', texto: 'Agenda' },
-  { to: '/panel/clientes', texto: 'Clientes' },
-  { to: '/panel/gastos', texto: 'Gastos' },
-  { to: '/panel/estadisticas', texto: 'Estadísticas' },
-  { to: '/panel/configuracion', texto: 'Configuración' },
-  { to: '/panel/plan', texto: 'Plan' },
+const PESTANAS = [
+  { to: '/panel', texto: 'Inicio', Icono: IconoInicio },
+  { to: '/panel/agenda', texto: 'Agenda', Icono: IconoAgenda },
+  { to: '/panel/clientes', texto: 'Clientes', Icono: IconoClientes },
+  { to: '/panel/estadisticas', texto: 'Estadísticas', Icono: IconoEstadisticas },
+  { to: '/panel/configuracion', texto: 'Ajustes', Icono: IconoAjustes },
 ]
 
+/**
+ * Estructura del panel. En las cinco pantallas principales, encabezado con el logo y barra abajo. Las internas
+ * (altas, ficha, gastos, plan) van sin ninguno de los dos: su encabezado con "Volver" lo pone PantallaPanel.
+ */
 export function PanelLayout() {
+  const { pathname } = useLocation()
+  const ruta = pathname.replace(/\/+$/, '')
+  const esPrincipal = PESTANAS.some(({ to }) => to === ruta)
+
   return (
-    <div>
-      <nav className="flex flex-wrap gap-4 border-b border-borde px-5 py-2 text-sm font-medium">
-        {links.map(({ to, texto, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) => (isActive ? 'text-texto' : 'text-apagado hover:text-texto')}
-          >
-            {texto}
-          </NavLink>
-        ))}
-      </nav>
+    <AppShell
+      header={esPrincipal && <EncabezadoPanel />}
+      bottomNav={
+        esPrincipal && (
+          <BottomNav label="Secciones del panel">
+            {PESTANAS.map(({ to, texto, Icono }) => (
+              <BottomNavItem key={to} to={to} end label={texto} icon={<Icono size={22} />} />
+            ))}
+          </BottomNav>
+        )
+      }
+    >
       <Outlet />
-    </div>
+    </AppShell>
   )
 }

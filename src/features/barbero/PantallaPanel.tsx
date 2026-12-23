@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { AppHeader, Caption } from '../../components/ui'
+import { AppHeader } from '../../components/ui'
 
 type PantallaPanelProps = {
   titulo: string
@@ -7,17 +7,16 @@ type PantallaPanelProps = {
   bajada?: string
   /** Ruta del botón atrás. Sin ella, no hay botón. */
   volverA?: string
-  children: ReactNode
+  /** Botones a la derecha del título. */
+  acciones?: ReactNode
+  children?: ReactNode
 }
 
-/** Columna de 480px de las pantallas del panel, con encabezado (atrás + título). */
-export function PantallaPanel({ titulo, bajada, volverA, children }: PantallaPanelProps) {
+/** Una pantalla del panel con su título (y "Volver" en las internas). La columna y los márgenes son de PanelLayout. */
+export function PantallaPanel({ titulo, bajada, volverA, acciones, children }: PantallaPanelProps) {
   return (
-    <section className="mx-auto flex max-w-[480px] flex-col gap-4 px-5 pt-4 pb-8">
-      <div>
-        <AppHeader title={titulo} backTo={volverA} />
-        {bajada && <Caption className="-mt-2">{bajada}</Caption>}
-      </div>
+    <section className="flex flex-col gap-4">
+      <AppHeader title={titulo} subtitle={bajada} backTo={volverA} backBordered actions={acciones} />
       {children}
     </section>
   )

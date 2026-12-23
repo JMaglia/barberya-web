@@ -9,6 +9,9 @@ import { partesDeFecha, textoFecha } from '../../lib/textoFechas'
 
 export const MINUTOS_DIA = 24 * 60
 
+/** Cada cuántos minutos se ofrecen horarios: los chips de Cargar turno y el primer hueco de hoy. */
+export const PASO_HORARIOS_MIN = 15
+
 const dos = (n: number) => String(n).padStart(2, '0')
 
 /** "HH:mm" → minutos desde las 00:00. */
@@ -21,6 +24,17 @@ export const aHora = (minutos: number) => `${dos(Math.floor(minutos / 60))}:${do
 export function esFecha(texto: string | null): texto is string {
   if (!texto || !/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false
   return sumarDias(texto, 0) === texto
+}
+
+/** Una hora "HH:mm" válida (la que viene en la URL). */
+export const esHora = (texto: string | null): texto is string =>
+  texto !== null && /^([01]\d|2[0-3]):[0-5]\d$/.test(texto)
+
+/** "45 min", "1 h", "1 h 30 min". */
+export function textoDuracion(minutos: number) {
+  const horas = Math.floor(minutos / 60)
+  const resto = minutos % 60
+  return [horas > 0 && `${horas} h`, (resto > 0 || horas === 0) && `${resto} min`].filter(Boolean).join(' ')
 }
 
 /** Lunes a domingo de la semana de `fecha`: `desde`, `hasta` y los 7 días. */
@@ -88,7 +102,7 @@ type DatosHuecos = {
   bloqueos: BloqueoDia[]
   /** Minutos que el barbero se deja libres después de cada turno (`pausaEntreTurnosMin` de la barbería). */
   pausaEntreTurnosMin: number
-  /** Con `ahora`, un día pasado no tiene huecos y en el de hoy arrancan desde la hora actual. */
+  /** Con `ahora`, un día pasado no tiene huecos y en el de hoy arrancan desde la hora actual, redondeada hacia arriba. */
   ahora?: Date
 }
 
@@ -108,7 +122,8 @@ export function huecosDelDia({
   const { diaSemana } = partesDeFecha(fecha)
   let desde = 0
   if (ahora) {
-    desde = minutoEnDia(ahora.toISOString(), fecha, zona)
+    // Sube al próximo múltiplo de 15: a las 12:19, el primer hueco es de las 12:30.
+    desde = Math.ceil(minutoEnDia(ahora.toISOString(), fecha, zona) / PASO_HORARIOS_MIN) * PASO_HORARIOS_MIN
     if (desde >= MINUTOS_DIA) return []
   }
   const ocupados: Intervalo[] = [
@@ -159,7 +174,33 @@ export function accionesDe(
   }
 }
 
-/** Texto y color del chip de estado. */
+/** Un confirmado que ya empezó y todavía no terminó. */
+export const estaEnCurso = (turno: Pick<TurnoAgendaResponse, 'estado' | 'inicio' | 'fin'>, ahora: Date) =>
+  turno.estado === 'CONFIRMADO' &&
+  Date.parse(turno.inicio) <= ahora.getTime() &&
+  Date.parse(turno.fin) > ahora.getTime()
+
+/** Chip de un turno en la lista del día (da también el color de la barra). En el detalle se usa estadoDe. */
+export function estadoEnAgenda(
+  turno: Pick<TurnoAgendaResponse, 'estado' | 'inicio' | 'fin'>,
+  ahora: Date,
+): { texto: string; variante: ChipVariant } {
+  switch (turno.estado) {
+    case 'COMPLETADO':
+      return { texto: 'Completado', variante: 'disponible' }
+    case 'AUSENTE':
+      return { texto: 'No vino', variante: 'aviso' }
+    case 'CANCELADO':
+      return { texto: 'Cancelado', variante: 'aviso' }
+    case 'CONFIRMADO':
+      if (estaEnCurso(turno, ahora)) return { texto: 'En curso', variante: 'oro' }
+      // Ya terminó y nadie lo marcó como completado ni ausente.
+      if (Date.parse(turno.fin) <= ahora.getTime()) return { texto: 'Sin completar', variante: 'aviso' }
+      return { texto: 'Próximo', variante: 'neutro' }
+  }
+}
+
+/** Texto y color del chip de estado en el detalle. */
 export function estadoDe(turno: Pick<TurnoAgendaResponse, 'estado' | 'canceladoPor'>): {
   texto: string
   variante: ChipVariant

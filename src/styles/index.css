@@ -4,7 +4,7 @@
  * Diseño "Grano dorado". Las variables de :root son la fuente; @theme inline las expone a Tailwind
  * (bg-fondo, bg-superficie, text-texto, text-apagado, bg-oro, text-sobre-oro, border-borde, etc.).
  * Tema oscuro por defecto; claro si el sistema lo pide o con <html data-tema="claro">.
- * Reglas: el dorado es SOLO para el botón principal y lo seleccionado. Ver la sección "Diseño" de CLAUDE.md.
+ * Reglas: el dorado es SOLO para el botón principal, lo seleccionado y el logo. Ver la sección "Diseño" de CLAUDE.md.
  */
 :root {
   --fondo: #0c0b0a;
@@ -18,6 +18,8 @@
   --neutro-bg: rgba(243, 227, 195, 0.1);
   --oro: #edb548;
   --sobre-oro: #1a1405;
+  /* Dorado para texto e íconos sobre el fondo (logo, ítem activo de la barra): más oscuro en el tema claro. */
+  --oro-texto: #edb548;
   --oro-sel-bg: rgba(58, 42, 18, 0.35);
   --disponible: #4ade80;
   --disponible-bg: rgba(74, 222, 128, 0.12);
@@ -25,6 +27,11 @@
   --aviso-bg: rgba(226, 96, 59, 0.16);
   --control-vacio: #5c544b;
   --linea-pendiente: #3a332c;
+  /* Íconos en mosaico del panel. */
+  --crema: #f3e3c3;
+  /* Avatar del barbero en el encabezado. */
+  --avatar-bg: #3a2a1c;
+  --avatar-texto: #f5d9c8;
   /* Velo detrás de los modales. */
   --velo: rgba(8, 7, 6, 0.62);
 
@@ -47,6 +54,7 @@
     --borde: rgba(60, 40, 20, 0.1);
     --borde-fuerte: rgba(60, 40, 20, 0.22);
     --neutro-bg: rgba(60, 40, 20, 0.07);
+    --oro-texto: #8a5f0a;
     --oro-sel-bg: rgba(237, 181, 72, 0.16);
     --disponible: #1e7a45;
     --disponible-bg: rgba(30, 122, 69, 0.1);
@@ -54,6 +62,9 @@
     --aviso-bg: rgba(201, 71, 42, 0.1);
     --control-vacio: #b5aa9c;
     --linea-pendiente: #d8cfc2;
+    --crema: #4a423a;
+    --avatar-bg: #ead9c3;
+    --avatar-texto: #5a3a22;
     --velo: rgba(30, 26, 22, 0.4);
     --luz-coral: rgba(226, 96, 59, 0.1);
     --luz-oro: rgba(237, 181, 72, 0.16);
@@ -74,6 +85,7 @@
   --borde: rgba(60, 40, 20, 0.1);
   --borde-fuerte: rgba(60, 40, 20, 0.22);
   --neutro-bg: rgba(60, 40, 20, 0.07);
+  --oro-texto: #8a5f0a;
   --oro-sel-bg: rgba(237, 181, 72, 0.16);
   --disponible: #1e7a45;
   --disponible-bg: rgba(30, 122, 69, 0.1);
@@ -81,6 +93,9 @@
   --aviso-bg: rgba(201, 71, 42, 0.1);
   --control-vacio: #b5aa9c;
   --linea-pendiente: #d8cfc2;
+  --crema: #4a423a;
+  --avatar-bg: #ead9c3;
+  --avatar-texto: #5a3a22;
   --velo: rgba(30, 26, 22, 0.4);
   --luz-coral: rgba(226, 96, 59, 0.1);
   --luz-oro: rgba(237, 181, 72, 0.16);
@@ -101,6 +116,7 @@
   --color-neutro-bg: var(--neutro-bg);
   --color-oro: var(--oro);
   --color-sobre-oro: var(--sobre-oro);
+  --color-oro-texto: var(--oro-texto);
   --color-oro-sel-bg: var(--oro-sel-bg);
   --color-disponible: var(--disponible);
   --color-disponible-bg: var(--disponible-bg);
@@ -108,6 +124,9 @@
   --color-aviso-bg: var(--aviso-bg);
   --color-control-vacio: var(--control-vacio);
   --color-linea-pendiente: var(--linea-pendiente);
+  --color-crema: var(--crema);
+  --color-avatar-bg: var(--avatar-bg);
+  --color-avatar-texto: var(--avatar-texto);
   --color-velo: var(--velo);
 
   --font-sans: 'Inter', system-ui, sans-serif;

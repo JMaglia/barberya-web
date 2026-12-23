@@ -1,15 +1,15 @@
-import { MessageCircle } from 'lucide-react'
 import { useState } from 'react'
 import { esApiError } from '../../api/errors'
 import type { TurnoAgendaResponse } from '../../api/types'
 import { AvisoError } from '../../components/compartidos/AvisoError'
-import { Avatar, Button, buttonClassName, Caption, Chip, ICON_PROPS, useToast } from '../../components/ui'
+import { Avatar, Button, buttonClassName, Caption, Chip, useToast } from '../../components/ui'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
 import { linkWhatsApp } from '../../lib/whatsapp'
 import { accionesDe, cierraDetalle, estadoDe, mensajeWhatsApp, textoDia } from './agenda'
 import { useCambiarEstadoTurno, type AccionTurno } from './consultas'
+import { IconoWhatsapp } from './iconos'
 
 const MENSAJE_GENERICO = 'No pudimos guardar el cambio. Probá de nuevo.'
 
@@ -95,7 +95,7 @@ export function DetalleTurno({ turno, zona, nombreBarberia, onCerrar }: DetalleT
           rel="noopener noreferrer"
           className={buttonClassName('secondary', true)}
         >
-          <MessageCircle {...ICON_PROPS} size={18} aria-hidden />
+          <IconoWhatsapp size={18} />
           Escribirle por WhatsApp
         </a>
       )}

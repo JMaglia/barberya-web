@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { Spinner } from '../../components/ui'
 import { partesEnZona } from '../../lib/fechasEnZona'
-import { esFecha } from './agenda'
+import { esFecha, esHora } from './agenda'
 import { AsistenteTurno, type ModoTurno } from './AsistenteTurno'
 import { idDeRuta } from './clientes'
 import { useBarberia, useFichaCliente, useHorarios } from './consultas'
@@ -14,8 +14,8 @@ const TEXTOS: Record<ModoTurno, { titulo: string; bajada: string }> = {
 }
 
 /**
- * Encabezado y datos de la barbería de "Cargar turno" y "Llegó sin turno". `?dia` es el día de la agenda; `?cliente`,
- * la ficha ya elegida (desde "Reservar turno" de la ficha). Si esa ficha no carga, se elige el cliente como siempre.
+ * Encabezado y datos de la barbería de "Cargar turno" y "Llegó sin turno". `?dia` es el día de la agenda y `?hora`,
+ * la del hueco libre que se tocó; `?cliente`, la ficha ya elegida (desde "Reservar turno" de la ficha). Si esa ficha no carga, se elige el cliente como siempre.
  */
 export function PantallaTurnoManual({ modo }: { modo: ModoTurno }) {
   const barberia = useBarberia()
@@ -23,6 +23,7 @@ export function PantallaTurnoManual({ modo }: { modo: ModoTurno }) {
   const horarios = useHorarios()
   const [params] = useSearchParams()
   const parametroDia = params.get('dia')
+  const parametroHora = params.get('hora')
   const clienteId = idDeRuta(params.get('cliente'))
   const ficha = useFichaCliente(clienteId)
   const { titulo, bajada } = TEXTOS[modo]
@@ -50,6 +51,7 @@ export function PantallaTurnoManual({ modo }: { modo: ModoTurno }) {
           diaInicial={
             esFecha(parametroDia) ? parametroDia : partesEnZona(new Date(), barberia.data.zonaHoraria).fecha
           }
+          horaInicial={esFecha(parametroDia) && esHora(parametroHora) ? parametroHora : ''}
           clienteInicial={
             ficha.data
               ? { id: ficha.data.id, nombre: ficha.data.nombre, telefono: ficha.data.telefono }

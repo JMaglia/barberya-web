@@ -1,5 +1,6 @@
-import { Placeholder } from '../../routes/Placeholder'
+import { PantallaPanel } from './PantallaPanel'
 
+/** Provisoria: solo el título y cómo volver. */
 export function CompartirPage() {
-  return <Placeholder titulo="Compartí tu link" />
+  return <PantallaPanel titulo="Compartí tu link" volverA="/panel/configuracion" />
 }
