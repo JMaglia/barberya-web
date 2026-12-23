@@ -1,26 +1,18 @@
-import { ChevronRight, Plus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { esApiError } from '../../api/errors'
 import { AvisoError } from '../../components/compartidos/AvisoError'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
-import {
-  Avatar,
-  Button,
-  Caption,
-  Card,
-  EmptyState,
-  ICON_PROPS,
-  Label,
-  Spinner,
-  TextField,
-} from '../../components/ui'
+import { Avatar, Button, Caption, Card, cx, EmptyState, Label, Spinner } from '../../components/ui'
 import { claseFila, linkTexto } from '../../lib/estilos'
 import { useValorDiferido } from '../../lib/useValorDiferido'
 import { ZONA_POR_DEFECTO } from '../../lib/zonasHorarias'
+import { CampoPastilla } from './CampoPastilla'
 import { textoVisitas } from './clientes'
 import { BUSQUEDA_MIN, useBarberia, useBuscarClientes, useClientes } from './consultas'
 import { ModalCliente } from './FormularioCliente'
+import { IconoBuscar, IconoChevronDerecha, IconoClientes, IconoNuevoCliente } from './iconos'
+import { Mosaico } from './Mosaico'
 import { PantallaPanel } from './PantallaPanel'
 
 /**
@@ -42,21 +34,29 @@ export function ClientesPage() {
     <PantallaPanel
       titulo={activos ? 'Mis clientes' : 'Clientes dados de baja'}
       volverA={activos ? undefined : '/panel/clientes'}
-    >
-      {activos && (
-        <>
-          <Button fullWidth iconLeft={<Plus {...ICON_PROPS} aria-hidden />} onClick={() => setNuevo(true)}>
+      acciones={
+        activos && (
+          <Button
+            className="min-h-11! px-4! text-sm!"
+            iconLeft={<IconoNuevoCliente size={18} />}
+            onClick={() => setNuevo(true)}
+          >
             Nuevo cliente
           </Button>
-          <TextField
-            label="Buscar cliente"
-            type="search"
-            placeholder="Buscar por nombre o teléfono"
-            autoComplete="off"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-          />
-        </>
+        )
+      }
+    >
+      {activos && (
+        <CampoPastilla
+          label="Buscar cliente"
+          ocultarLabel
+          type="search"
+          placeholder="Buscar por nombre o teléfono"
+          autoComplete="off"
+          icono={<IconoBuscar />}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+        />
       )}
 
       {buscando ? (
@@ -66,7 +66,10 @@ export function ClientesPage() {
       )}
 
       {!buscando && (
-        <Link to={activos ? '/panel/clientes?activos=false' : '/panel/clientes'} className={linkTexto}>
+        <Link
+          to={activos ? '/panel/clientes?activos=false' : '/panel/clientes'}
+          className={cx(linkTexto, 'self-center text-sm')}
+        >
           {activos ? 'Ver clientes dados de baja' : 'Volver a mis clientes'}
         </Link>
       )}
@@ -100,11 +103,11 @@ function ListaClientes({ activos, onNuevo }: { activos: boolean; onNuevo: () => 
   if (total === 0) {
     return activos ? (
       <EmptyState
-        icon={<Users {...ICON_PROPS} aria-hidden />}
+        icon={<IconoClientes />}
         title="Todavía no tenés clientes"
         text="Se suman solos cuando te reservan o cargás un turno. También podés cargar uno ahora."
         action={
-          <Button iconLeft={<Plus {...ICON_PROPS} aria-hidden />} onClick={onNuevo}>
+          <Button iconLeft={<IconoNuevoCliente size={18} />} onClick={onNuevo}>
             Cargar cliente
           </Button>
         }
@@ -119,13 +122,20 @@ function ListaClientes({ activos, onNuevo }: { activos: boolean; onNuevo: () => 
   return (
     <>
       {activos && (
-        <Card className="flex flex-col gap-1">
-          <span className="font-titulo text-titulo leading-none font-bold">{total}</span>
-          <Caption>Clientes totales</Caption>
-        </Card>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Card padding="none" className="px-3.5 py-3">
+            <span className="flex items-center gap-2.5">
+              <Mosaico className="size-[34px] bg-neutro-bg text-crema">
+                <IconoClientes size={18} />
+              </Mosaico>
+              <span className="font-titulo text-[22px] leading-none font-bold">{total}</span>
+            </span>
+            <span className="mt-1.5 block text-xs text-apagado">Clientes totales</span>
+          </Card>
+        </div>
       )}
       <Label as="h2">{activos ? 'Todos los clientes' : 'Dados de baja'}</Label>
-      <Card padding="none">
+      <Card padding="none" className="overflow-hidden">
         <ul className="divide-y divide-borde" aria-label="Clientes">
           {filas.map((cliente) => (
             <FilaCliente
@@ -174,7 +184,7 @@ function ResultadosBusqueda({ diferido }: { diferido: string }) {
   }
   if (busqueda.data.length === 0) return <Caption>No encontramos clientes con “{diferido}”.</Caption>
   return (
-    <Card padding="none">
+    <Card padding="none" className="overflow-hidden">
       <ul className="divide-y divide-borde" aria-label="Clientes encontrados">
         {busqueda.data.map((cliente) => (
           <FilaCliente key={cliente.id} id={cliente.id} nombre={cliente.nombre} detalle={cliente.telefono} />
@@ -187,13 +197,13 @@ function ResultadosBusqueda({ diferido }: { diferido: string }) {
 function FilaCliente({ id, nombre, detalle }: { id: number; nombre: string; detalle: string | null }) {
   return (
     <li>
-      <Link to={`/panel/clientes/${id}`} className={claseFila}>
-        <Avatar name={nombre} size="sm" />
+      <Link to={`/panel/clientes/${id}`} className={cx(claseFila, 'min-h-[60px]! gap-2.5! px-3.5!')}>
+        <Avatar name={nombre} size="sm" tone="neutro" className="text-xs!" />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold text-texto">{nombre}</span>
-          {detalle && <span className="truncate text-detalle">{detalle}</span>}
+          <span className="truncate text-sm font-semibold text-texto">{nombre}</span>
+          {detalle && <span className="truncate text-xs text-apagado">{detalle}</span>}
         </span>
-        <ChevronRight {...ICON_PROPS} aria-hidden className="shrink-0 text-apagado" />
+        <IconoChevronDerecha size={16} className="shrink-0 text-apagado" />
       </Link>
     </li>
   )

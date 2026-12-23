@@ -41,6 +41,13 @@ async function abrir(concepto: string) {
 }
 
 describe('GastosPage: lista', () => {
+  it('"Volver" lleva a Inicio', async () => {
+    simularGastos()
+    renderizar()
+
+    expect(await screen.findByRole('link', { name: 'Volver' })).toHaveAttribute('href', '/panel')
+  })
+
   it('agrupa por día con el total de cada día y el total del período (con los fijos)', async () => {
     const fetchMock = simularGastos()
     renderizar()

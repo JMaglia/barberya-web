@@ -168,6 +168,12 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
   }, [turnoPerdido])
 
   const resumen = diaAgenda && resumenTurnos(diaAgenda.turnos)
+  // Al volver de cargar un turno, la caché vieja puede tener el día vacío mientras relee: en ese caso se espera a
+  // la respuesta en lugar de mostrar el vacío. Lo que ya tiene turnos se sigue viendo mientras tanto.
+  const vacio = enSemana
+    ? (agenda.data?.dias.every((d) => d.turnos.length === 0) ?? true)
+    : (diaAgenda?.turnos.length ?? 0) === 0
+  const releyendoVacio = agenda.isSuccess && agenda.isFetching && vacio
 
   return (
     <>
@@ -191,7 +197,7 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
         <h2 className="text-base font-bold" aria-live="polite">
           {enSemana ? textoSemana(semana.desde, semana.hasta) : textoDiaRelativo(dia, hoy)}
         </h2>
-        {!enSemana && resumen && (
+        {!enSemana && resumen && !releyendoVacio && (
           <Caption>
             {textoCantidad(resumen.cantidad)}
             {resumen.cantidad > 0 && ` · ${formatoPrecio(resumen.total)}`}
@@ -199,7 +205,7 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
         )}
       </div>
 
-      {agenda.isPending ? (
+      {agenda.isPending || releyendoVacio ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />
         </div>
