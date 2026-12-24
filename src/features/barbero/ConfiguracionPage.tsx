@@ -10,10 +10,7 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import type { ServicioResponse } from '../../api/types'
-import { useAuth } from '../../auth/useAuth'
+import { Link } from 'react-router'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { Avatar, buttonClassName, Caption, Card, ICON_PROPS, Spinner } from '../../components/ui'
 import { claseFila } from '../../lib/estilos'
@@ -25,30 +22,16 @@ import { resumenHorarios } from './horarios'
 import { PantallaPanel } from './PantallaPanel'
 import { RUTA_PROVEEDORES } from './proveedores'
 import { resumenCancelacion } from './reglasReserva'
+import { resumenServicios } from './servicios'
 import { TarjetaLink } from './TarjetaLink'
-
-/** "N servicios" activos; nada mientras carga o si falló (la fila igual lleva a la pantalla). */
-function resumenServicios(servicios: ServicioResponse[] | undefined) {
-  if (!servicios) return undefined
-  const activos = servicios.filter((servicio) => servicio.activo).length
-  if (activos === 0) return 'Sin servicios'
-  return activos === 1 ? '1 servicio' : `${activos} servicios`
-}
+import { useCerrarSesion } from './useCerrarSesion'
 
 /** Ajustes (diseño D4): datos de la barbería, link para compartir y accesos a cada sección. */
 export function ConfiguracionPage() {
   const barberia = useBarberia()
   const servicios = useServicios()
   const horarios = useHorarios()
-  const { logout } = useAuth()
-  const navigate = useNavigate()
-  const [saliendo, setSaliendo] = useState(false)
-
-  async function cerrarSesion() {
-    setSaliendo(true)
-    await logout()
-    navigate('/', { replace: true })
-  }
+  const { cerrarSesion, saliendo } = useCerrarSesion()
 
   return (
     <PantallaPanel titulo="Ajustes">

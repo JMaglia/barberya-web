@@ -1,5 +1,5 @@
 import { focusManager } from '@tanstack/react-query'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { authDuenio, problema, renderConRutas } from '../../test/renderConRutas'
@@ -109,11 +109,33 @@ describe('AgendaPage: día', () => {
     expect(screen.getByRole('button', { name: /Pedro Ruiz.*No vino$/ })).not.toHaveClass('opacity-80')
   })
 
+  it('no muestra los huecos de menos de 15 minutos; el de 15 sí', async () => {
+    const turnoA = (inicio: string, fin: string, id: number) => ({
+      ...turnoAna(),
+      id,
+      inicio: `2026-12-10T${inicio}:00-03:00`,
+      fin: `2026-12-10T${fin}:00-03:00`,
+    })
+    // Libres: 9:00 a 11:00, 11:45 a 11:59 (14 min) y 12:30 a 12:45 (15 min).
+    simularAgenda({
+      turnos: [turnoAna(), turnoA('11:59', '12:30', 12), turnoA('12:45', '18:00', 13)],
+      bloqueos: [],
+    })
+    renderizar()
+
+    await screen.findByRole('link', { name: 'Cargar turno a las 09:00, libre 2 h' })
+    expect(
+      screen.getAllByRole('link', { name: /^Cargar turno a las/ }).map((l) => l.getAttribute('aria-label')),
+    ).toEqual(['Cargar turno a las 09:00, libre 2 h', 'Cargar turno a las 12:30, libre 15 min'])
+  })
+
   it('la tira elige el día sin volver a pedir la misma semana, y "Hoy" vuelve', async () => {
     const fetchMock = simularAgenda()
     const { router } = renderizar()
 
     await screen.findByRole('heading', { name: 'Hoy' })
+    // Viendo hoy no hace falta volver.
+    expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument()
     const tira = within(screen.getByRole('group', { name: 'Día de la semana' }))
     expect(tira.getAllByRole('button').map((b) => b.textContent)).toEqual([
       'Lun7',
@@ -141,6 +163,7 @@ describe('AgendaPage: día', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Hoy' }))
     expect(await screen.findByRole('heading', { name: 'Hoy' })).toBeInTheDocument()
     expect(busqueda(router)).toBe('')
+    expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument()
   })
 
   it('las flechas pasan de semana y mantienen el día de la semana', async () => {
@@ -148,13 +171,46 @@ describe('AgendaPage: día', () => {
     const { router } = renderizar()
 
     await screen.findByRole('heading', { name: 'Hoy' })
+    expect(screen.getByText('7 – 13 dic')).toHaveAttribute('aria-live', 'polite')
     await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    expect(screen.getByText('14 – 20 dic')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Jue 17 dic' })).toBeInTheDocument()
     expect(busqueda(router)).toBe('?dia=2026-12-17')
     expect(pedidosAgenda(fetchMock).at(-1)).toMatch(/desde=2026-12-14&hasta=2026-12-20/)
 
     await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
     expect(await screen.findByRole('heading', { name: 'Hoy' })).toBeInTheDocument()
+  })
+
+  it('deslizar la tira con el dedo cambia de semana sin elegir un día', async () => {
+    simularAgenda()
+    const { router } = renderizar()
+    await screen.findByRole('heading', { name: 'Hoy' })
+    const viernes = () =>
+      within(screen.getByRole('group', { name: 'Día de la semana' })).getByRole('button', { name: /^Vie/ })
+    /** El dedo va de (200, 100) a (200 + dx, 100 + dy) y suelta; algunos navegadores mandan igual el click. */
+    function deslizar(dx: number, dy: number, pointerType = 'touch') {
+      const dedo = { pointerId: 1, isPrimary: true, pointerType }
+      const boton = viernes()
+      fireEvent.pointerDown(boton, { ...dedo, clientX: 200, clientY: 100 })
+      fireEvent.pointerUp(boton, { ...dedo, clientX: 200 + dx, clientY: 100 + dy })
+    }
+
+    deslizar(-80, 10)
+    fireEvent.click(viernes())
+    expect(busqueda(router)).toBe('?dia=2026-12-17')
+    deslizar(80, 10)
+    fireEvent.click(viernes())
+    expect(busqueda(router)).toBe('')
+
+    // Corto, en vertical o con el mouse no cambia nada.
+    deslizar(-30, 0)
+    deslizar(-60, 90)
+    deslizar(-80, 0, 'mouse')
+    expect(busqueda(router)).toBe('')
+    // Y un toque común sigue eligiendo el día.
+    await userEvent.click(viernes())
+    expect(busqueda(router)).toBe('?dia=2026-12-11')
   })
 
   it('abre el día de la URL y pide su semana', async () => {
@@ -228,7 +284,7 @@ describe('AgendaPage: semana', () => {
 
     await screen.findByRole('heading', { name: 'Hoy' })
     await userEvent.click(screen.getByRole('button', { name: 'Semana' }))
-    expect(await screen.findByRole('heading', { name: '7 dic al 13 dic' })).toBeInTheDocument()
+    expect(screen.getByText('7 – 13 dic')).toBeInTheDocument()
     const dias = within(screen.getByRole('list', { name: 'Días de la semana' })).getAllByRole('button')
     expect(dias).toHaveLength(7)
     expect(
@@ -246,7 +302,23 @@ describe('AgendaPage: semana', () => {
     renderizar('/panel/agenda?vista=semana')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Semana siguiente' }))
-    expect(await screen.findByRole('heading', { name: '14 dic al 20 dic' })).toBeInTheDocument()
+    expect(screen.getByText('14 – 20 dic')).toBeInTheDocument()
     expect(pedidosAgenda(fetchMock).at(-1)).toMatch(/desde=2026-12-14&hasta=2026-12-20/)
+  })
+
+  it('"Hoy" aparece solo si la semana no es la de hoy, y vuelve sin salir de la vista', async () => {
+    simularAgenda()
+    // Otro día, pero de esta semana.
+    const { router } = renderizar('/panel/agenda?vista=semana&dia=2026-12-11')
+
+    await screen.findByRole('list', { name: 'Días de la semana' })
+    expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+    expect(screen.getByText('30 nov – 6 dic')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Hoy' }))
+    expect(screen.getByText('7 – 13 dic')).toBeInTheDocument()
+    expect(busqueda(router)).toBe('?vista=semana')
+    expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument()
   })
 })
