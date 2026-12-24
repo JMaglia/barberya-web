@@ -5,6 +5,8 @@ import { linkWhatsApp } from '../../lib/whatsapp'
 import {
   accionesDe,
   cierraDetalle,
+  diaAlCambiarMes,
+  diasDelMes,
   esFecha,
   esHora,
   estadoEnAgenda,
@@ -15,12 +17,14 @@ import {
   MENSAJE_FUERA_DE_PLAZO,
   mensajeErrorTurno,
   mensajeWhatsApp,
+  mesDe,
   resumenTurnos,
   revertirDejaCompletado,
   semanaDe,
   textoBloqueoEnDia,
   textoDiaRelativo,
   textoDuracion,
+  textoMesAgenda,
   textoSemana,
 } from './agenda'
 
@@ -92,6 +96,39 @@ describe('semanaDe', () => {
 
   it('cruza meses y años', () => {
     expect(semanaDe('2027-01-01')).toMatchObject({ desde: '2026-12-28', hasta: '2027-01-03' })
+  })
+})
+
+describe('el mes de la tira', () => {
+  it('mesDe da el año y el mes de la fecha', () => {
+    expect(mesDe('2026-12-10')).toEqual({ anio: 2026, mes: 12 })
+  })
+
+  it.each([
+    [2026, 12, 31],
+    [2026, 11, 30],
+    [2027, 2, 28],
+    [2028, 2, 29],
+  ])('%i-%i tiene %i días, del 1 al último', (anio, mes, cantidad) => {
+    const dias = diasDelMes({ anio, mes })
+    const prefijo = `${anio}-${String(mes).padStart(2, '0')}`
+    expect(dias).toHaveLength(cantidad)
+    expect(dias[0]).toBe(`${prefijo}-01`)
+    expect(dias.at(-1)).toBe(`${prefijo}-${cantidad}`)
+    expect(dias.every((d) => d.startsWith(prefijo))).toBe(true)
+  })
+
+  it('el texto lleva el año solo si no es el actual', () => {
+    expect(textoMesAgenda({ anio: 2026, mes: 12 }, '2026-12-10')).toBe('Diciembre')
+    expect(textoMesAgenda({ anio: 2027, mes: 1 }, '2026-12-10')).toBe('Enero 2027')
+    expect(textoMesAgenda({ anio: 2026, mes: 12 }, '2027-01-02')).toBe('Diciembre 2026')
+  })
+
+  it('al cambiar de mes queda elegido hoy en el mes actual y el 1 en los demás', () => {
+    expect(diaAlCambiarMes({ anio: 2026, mes: 12 }, '2026-12-10')).toBe('2026-12-10')
+    expect(diaAlCambiarMes({ anio: 2026, mes: 11 }, '2026-12-10')).toBe('2026-11-01')
+    // El mismo mes de otro año no es el actual.
+    expect(diaAlCambiarMes({ anio: 2027, mes: 12 }, '2026-12-10')).toBe('2027-12-01')
   })
 })
 

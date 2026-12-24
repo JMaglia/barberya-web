@@ -17,12 +17,15 @@ import {
   Switch,
 } from '../../components/ui'
 import { claseFila } from '../../lib/estilos'
-import { partesEnZona, sumarDias } from '../../lib/fechasEnZona'
+import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import {
+  diaAlCambiarMes,
+  diasDelMes,
   esFecha,
   HUECO_MINIMO_MIN,
   huecosDelDia,
+  mesDe,
   minutoEnDia,
   resumenTurnos,
   semanaDe,
@@ -31,12 +34,14 @@ import {
   textoDia,
   textoDiaRelativo,
   textoDuracion,
+  textoMesAgenda,
   textoSemana,
   aHora,
   aMinutos,
 } from './agenda'
 import { useAgenda, useBarberia, useHorarios } from './consultas'
 import { DetalleTurno } from './DetalleTurno'
+import { sumarMeses } from './estadisticas'
 import { FilaTurno } from './FilaTurno'
 import {
   IconoAgenda,
@@ -47,7 +52,7 @@ import {
   IconoTijeras,
 } from './iconos'
 import { PantallaPanel } from './PantallaPanel'
-import { TiraSemana } from './TiraSemana'
+import { TiraMes } from './TiraMes'
 
 /**
  * Agenda (diseño B2): el día (por defecto hoy, en la zona de la barbería) o la semana, con turnos, huecos libres y
@@ -108,28 +113,28 @@ function useParametrosAgenda(zona: string) {
   }
 }
 
-const botonSemana =
+const botonMes =
   'inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-borde-fuerte bg-superficie ' +
   'text-texto transition hover:bg-neutro-bg focus-visible:outline-2 focus-visible:outline-texto'
 
-type NavegacionSemanaProps = {
-  /** "21 – 27 dic". */
-  rango: string
+type NavegacionMesProps = {
+  /** "Diciembre" o "Enero 2027". */
+  mes: string
   onAnterior: () => void
   onSiguiente: () => void
 }
 
-/** Semana anterior, qué semana se ve y semana siguiente: arriba de la tira de días. */
-function NavegacionSemana({ rango, onAnterior, onSiguiente }: NavegacionSemanaProps) {
+/** Mes anterior, qué mes se ve y mes siguiente: arriba de la tira de días. */
+function NavegacionMes({ mes, onAnterior, onSiguiente }: NavegacionMesProps) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <button type="button" aria-label="Semana anterior" onClick={onAnterior} className={botonSemana}>
+      <button type="button" aria-label="Mes anterior" onClick={onAnterior} className={botonMes}>
         <IconoChevronIzquierda />
       </button>
       <p aria-live="polite" className="text-center text-[15px] font-semibold">
-        {rango}
+        {mes}
       </p>
-      <button type="button" aria-label="Semana siguiente" onClick={onSiguiente} className={botonSemana}>
+      <button type="button" aria-label="Mes siguiente" onClick={onSiguiente} className={botonMes}>
         <IconoChevronDerecha />
       </button>
     </div>
@@ -142,8 +147,9 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
 
   // Siempre se pide la semana entera: pasar de día a semana (o a otro día de la misma semana) no vuelve a pedir.
   const semana = semanaDe(dia)
-  const semanaAnterior = () => irA(sumarDias(dia, -7))
-  const semanaSiguiente = () => irA(sumarDias(dia, 7))
+  // El mes de la tira es el del día elegido: cambiar de mes es elegir un día de ese mes.
+  const mes = mesDe(dia)
+  const pasarDeMes = (meses: number) => irA(diaAlCambiarMes(sumarMeses(mes, meses), hoy))
   // Lo que se ve (el día o la semana) no es lo de hoy: aparece "Hoy" para volver.
   const lejosDeHoy = enSemana ? !semana.dias.includes(hoy) : dia !== hoy
   const agenda = useAgenda(semana.desde, semana.hasta, cancelados)
@@ -171,21 +177,12 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
 
   return (
     <>
-      <NavegacionSemana
-        rango={textoSemana(semana.desde, semana.hasta)}
-        onAnterior={semanaAnterior}
-        onSiguiente={semanaSiguiente}
+      <NavegacionMes
+        mes={textoMesAgenda(mes, hoy)}
+        onAnterior={() => pasarDeMes(-1)}
+        onSiguiente={() => pasarDeMes(1)}
       />
-      {!enSemana && (
-        <TiraSemana
-          dias={semana.dias}
-          elegido={dia}
-          hoy={hoy}
-          onElegir={irA}
-          onSemanaAnterior={semanaAnterior}
-          onSemanaSiguiente={semanaSiguiente}
-        />
-      )}
+      <TiraMes dias={diasDelMes(mes)} elegido={dia} hoy={hoy} onElegir={irA} />
       {/* Con "Hoy", los espacios se achican apenas para que en 390px siga entrando todo en un renglón. */}
       <div className={cx('flex flex-wrap items-center justify-between', lejosDeHoy ? 'gap-1.5' : 'gap-2')}>
         <div role="group" aria-label="Vista" className={cx('flex', lejosDeHoy ? 'gap-1.5' : 'gap-2')}>
@@ -215,20 +212,17 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
           onCheckedChange={(ver) => cambiar({ cancelados: ver ? '1' : null }, true)}
         />
       </div>
-      {/* En la vista Semana, el rango ya está arriba. */}
-      {!enSemana && (
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-base font-bold" aria-live="polite">
-            {textoDiaRelativo(dia, hoy)}
-          </h2>
-          {resumen && !releyendoVacio && (
-            <Caption>
-              {textoCantidad(resumen.cantidad)}
-              {resumen.cantidad > 0 && ` · ${formatoPrecio(resumen.total)}`}
-            </Caption>
-          )}
-        </div>
-      )}
+      <div className="flex items-baseline gap-2">
+        <h2 className="text-base font-bold" aria-live="polite">
+          {enSemana ? textoSemana(semana.desde, semana.hasta) : textoDiaRelativo(dia, hoy)}
+        </h2>
+        {!enSemana && resumen && !releyendoVacio && (
+          <Caption>
+            {textoCantidad(resumen.cantidad)}
+            {resumen.cantidad > 0 && ` · ${formatoPrecio(resumen.total)}`}
+          </Caption>
+        )}
+      </div>
 
       {agenda.isPending || releyendoVacio ? (
         <div className="flex justify-center py-10">
