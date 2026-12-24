@@ -3,7 +3,8 @@ import type { BloqueoDia, EstadoTurno, FranjaHoraria, TurnoAgendaResponse } from
 import type { ChipVariant } from '../../components/ui'
 import { partesEnZona, sumarDias } from '../../lib/fechasEnZona'
 import { capitalizar } from '../../lib/texto'
-import { partesDeFecha, textoFecha } from '../../lib/textoFechas'
+import { nombreMes, partesDeFecha, textoFecha } from '../../lib/textoFechas'
+import { claveMes, rangoDelMes, type Mes } from './estadisticas'
 
 // Lógica de la agenda del barbero, sin React: fechas locales "YYYY-MM-DD" y horas "HH:mm" de la barbería.
 
@@ -51,6 +52,26 @@ export function semanaDe(fecha: string) {
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(desde, i))
   return { desde, hasta: dias[6], dias }
 }
+
+/** El mes en que cae la fecha. */
+export const mesDe = (fecha: string): Mes => ({
+  anio: Number(fecha.slice(0, 4)),
+  mes: partesDeFecha(fecha).mes,
+})
+
+/** Todos los días del mes, del 1 al último. */
+export function diasDelMes(mes: Mes) {
+  const { desde, hasta } = rangoDelMes(mes)
+  return Array.from({ length: partesDeFecha(hasta).dia }, (_, i) => sumarDias(desde, i))
+}
+
+/** "Diciembre"; si no es del año de `hoy`, "Enero 2027". */
+export const textoMesAgenda = ({ anio, mes }: Mes, hoy: string) =>
+  anio === mesDe(hoy).anio ? nombreMes(mes) : `${nombreMes(mes)} ${anio}`
+
+/** El día que queda elegido al pasar a otro mes: hoy si es el mes actual; si no, el 1. */
+export const diaAlCambiarMes = (mes: Mes, hoy: string) =>
+  claveMes(mes) === claveMes(mesDe(hoy)) ? hoy : rangoDelMes(mes).desde
 
 /** "Lun 15 dic". */
 export const textoDia = (fecha: string) => capitalizar(textoFecha(partesDeFecha(fecha)))
