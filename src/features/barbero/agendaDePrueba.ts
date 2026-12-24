@@ -35,11 +35,13 @@ function turno(
     servicio: { nombre: 'Corte', duracionMin: 30 },
     cliente: { nombre: 'Juan Pérez', telefono: '11 5555-5555' },
     canceladoPor: null,
+    puedeMarcarAusente: true,
+    ausenteHasta: `${sumarDias(HOY, 7)}T${fin}:00-03:00`,
     ...datos,
   }
 }
 
-/** Ya empezó: se completa o se marca que no vino. */
+/** Ya terminó (a las 09:00 son las 08:30 pasadas): solo se marca que no vino. */
 export const turnoJuan = () => turno(1, '08:00', '08:30')
 /** Todavía no empezó y no tiene celular: solo se cancela. */
 export const turnoAna = () =>
@@ -48,7 +50,7 @@ export const turnoAna = () =>
     servicio: { nombre: 'Barba', duracionMin: 45 },
     cliente: { nombre: 'Ana Gómez', telefono: null },
   })
-/** Completado: se revierte. */
+/** Completado y ya terminado: se marca que no vino. */
 export const turnoPedro = () =>
   turno(3, '07:00', '07:30', { estado: 'COMPLETADO', cliente: { nombre: 'Pedro Ruiz', telefono: null } })
 
@@ -86,6 +88,8 @@ export function turnoCargado(body: CargarTurnoRequest, advertencias: Advertencia
       servicio: { nombre: 'Corte', duracionMin: 30 },
       cliente: { nombre: 'Juan Pérez', telefono: null },
       canceladoPor: null,
+      puedeMarcarAusente: false,
+      ausenteHasta: new Date(inicio.getTime() + (30 + 7 * 24 * 60) * 60000).toISOString(),
     },
     advertencias,
   }

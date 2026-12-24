@@ -8,10 +8,15 @@ import {
   esFecha,
   esHora,
   estadoEnAgenda,
+  estadoEnDetalle,
   estadoDe,
   huecosDelDia,
+  MENSAJE_ESTADO_INVALIDO,
+  MENSAJE_FUERA_DE_PLAZO,
+  mensajeErrorTurno,
   mensajeWhatsApp,
   resumenTurnos,
+  revertirDejaCompletado,
   semanaDe,
   textoBloqueoEnDia,
   textoDiaRelativo,
@@ -32,6 +37,8 @@ function turno(inicio: string, fin: string, estado: EstadoTurno = 'CONFIRMADO', 
     servicio: { nombre: 'Corte', duracionMin: 30 },
     cliente: { nombre: 'Juan Pérez', telefono: '11 5555-5555' },
     canceladoPor: null,
+    puedeMarcarAusente: estado !== 'CANCELADO' && estado !== 'AUSENTE',
+    ausenteHasta: estado === 'CANCELADO' ? null : `2026-12-22T${fin}:00-03:00`,
   }
 }
 
@@ -209,26 +216,63 @@ describe('accionesDe', () => {
     expect(accionesDe(turno('10:00', '10:30'), antes)).toEqual(['cancelar'])
   })
 
-  it('confirmado que ya empezó: completar o "no vino" (ya no se cancela)', () => {
+  const termino = new Date('2026-12-15T14:00:00Z') // 11:00 local: ya terminó
+  const vencido = new Date('2026-12-22T14:00:00Z') // 11:00 local del 22: pasaron los 7 días
+
+  it('confirmado en curso: completar o "no vino" (ya no se cancela)', () => {
     expect(accionesDe(turno('10:00', '10:30'), despues)).toEqual(['completar', 'ausente'])
+    expect(accionesDe({ ...turno('10:00', '10:30'), puedeMarcarAusente: false }, despues)).toEqual([
+      'completar',
+    ])
   })
 
-  it('completado y ausente se revierten; cancelado no tiene acciones', () => {
+  it('ya terminado (completado, o confirmado hasta releer): solo "no vino", nunca completar', () => {
+    expect(accionesDe(turno('10:00', '10:30', 'COMPLETADO'), termino)).toEqual(['ausente'])
+    expect(accionesDe(turno('10:00', '10:30'), termino)).toEqual(['ausente'])
+  })
+
+  it('sin puedeMarcarAusente, un completado terminado no tiene acciones', () => {
+    const t = { ...turno('10:00', '10:30', 'COMPLETADO'), puedeMarcarAusente: false }
+    expect(accionesDe(t, vencido)).toEqual([])
+  })
+
+  it('completado antes de que termine: vuelve a confirmado', () => {
     expect(accionesDe(turno('10:00', '10:30', 'COMPLETADO'), despues)).toEqual(['revertir'])
+  })
+
+  it('ausente: se deshace dentro del plazo (ausenteHasta)', () => {
     expect(accionesDe(turno('10:00', '10:30', 'AUSENTE'), despues)).toEqual(['revertir'])
+    expect(accionesDe(turno('10:00', '10:30', 'AUSENTE'), termino)).toEqual(['revertir'])
+    expect(accionesDe(turno('10:00', '10:30', 'AUSENTE'), vencido)).toEqual([])
+  })
+
+  it('cancelado no tiene acciones', () => {
     expect(accionesDe(turno('10:00', '10:30', 'CANCELADO'), antes)).toEqual([])
+    expect(accionesDe(turno('10:00', '10:30', 'CANCELADO'), termino)).toEqual([])
+  })
+
+  it('deshacer un ausente terminado lo deja completado; uno en curso, confirmado', () => {
+    expect(revertirDejaCompletado(turno('10:00', '10:30', 'AUSENTE'), termino)).toBe(true)
+    expect(revertirDejaCompletado(turno('10:00', '10:30', 'AUSENTE'), despues)).toBe(false)
   })
 })
 
 describe('estadoEnAgenda', () => {
   const alas = (hora: string) => new Date(`2026-12-15T${hora}:00-03:00`)
 
-  it('un confirmado es próximo, está en curso o quedó sin completar según la hora', () => {
+  it('un confirmado es próximo, está en curso o (ya terminado) se ve completado, nunca "sin completar"', () => {
     const t = turno('10:00', '10:30')
     expect(estadoEnAgenda(t, alas('09:59'))).toEqual({ texto: 'Próximo', variante: 'neutro' })
     expect(estadoEnAgenda(t, alas('10:00'))).toEqual({ texto: 'En curso', variante: 'oro' })
     expect(estadoEnAgenda(t, alas('10:29'))).toEqual({ texto: 'En curso', variante: 'oro' })
-    expect(estadoEnAgenda(t, alas('10:30'))).toEqual({ texto: 'Sin completar', variante: 'aviso' })
+    expect(estadoEnAgenda(t, alas('10:30'))).toEqual({ texto: 'Completado', variante: 'disponible' })
+  })
+
+  it('en el detalle, un confirmado terminado también se ve completado', () => {
+    const t = turno('10:00', '10:30')
+    expect(estadoEnDetalle(t, alas('10:10')).texto).toBe('Confirmado')
+    expect(estadoEnDetalle(t, alas('10:30')).texto).toBe('Completado')
+    expect(estadoEnDetalle(turno('10:00', '10:30', 'AUSENTE'), alas('10:30')).texto).toBe('No vino')
   })
 
   it('los demás estados no dependen de la hora', () => {
@@ -274,6 +318,7 @@ describe('cierraDetalle', () => {
   it('cierra si el turno ya no está como se veía o no existe', () => {
     expect(cierraDetalle(new ApiError({ status: 409, codigo: 'ESTADO_INVALIDO' }))).toBe(true)
     expect(cierraDetalle(new ApiError({ status: 409, codigo: 'NO_CANCELABLE' }))).toBe(true)
+    expect(cierraDetalle(new ApiError({ status: 409, codigo: 'FUERA_DE_PLAZO' }))).toBe(true)
     expect(cierraDetalle(new ApiError({ status: 404 }))).toBe(true)
   })
 
@@ -281,5 +326,21 @@ describe('cierraDetalle', () => {
     expect(cierraDetalle(new ApiError({ status: 409, codigo: 'TODAVIA_NO_EMPEZO' }))).toBe(false)
     expect(cierraDetalle(new ApiError({ status: 409, codigo: 'HORARIO_OCUPADO' }))).toBe(false)
     expect(cierraDetalle(new ApiError({ status: 0 }))).toBe(false)
+  })
+})
+
+describe('mensajeErrorTurno', () => {
+  it('FUERA_DE_PLAZO y ESTADO_INVALIDO tienen su texto; el resto muestra el detail', () => {
+    expect(mensajeErrorTurno(new ApiError({ status: 409, codigo: 'FUERA_DE_PLAZO', detail: 'x' }))).toBe(
+      MENSAJE_FUERA_DE_PLAZO,
+    )
+    expect(mensajeErrorTurno(new ApiError({ status: 409, codigo: 'ESTADO_INVALIDO', detail: 'x' }))).toBe(
+      MENSAJE_ESTADO_INVALIDO,
+    )
+    expect(
+      mensajeErrorTurno(
+        new ApiError({ status: 409, codigo: 'HORARIO_OCUPADO', detail: 'Ese horario ya lo ocupa otro' }),
+      ),
+    ).toBe('Ese horario ya lo ocupa otro')
   })
 })

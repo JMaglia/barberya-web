@@ -288,6 +288,10 @@ export interface TurnoAgendaResponse {
   servicio: ServicioTurno
   cliente: ClienteTurno
   canceladoPor: CanceladoPor | null
+  /** Si se puede marcar que no vino (un confirmado ya terminado viene COMPLETADO solo). */
+  puedeMarcarAusente: boolean
+  /** Hasta cuándo se puede marcar "no vino" o deshacerlo (fin + 7 días, con offset). null en cancelados. */
+  ausenteHasta: string | null
 }
 
 /** Un bloqueo de varios días aparece en cada día que toca, siempre con su inicio y fin completos (con offset). */

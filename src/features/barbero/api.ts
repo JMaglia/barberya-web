@@ -98,11 +98,20 @@ export const barberoApi = {
     api.get<AgendaResponse>(
       `/api/v1/agenda?desde=${desde}&hasta=${hasta}&incluirCancelados=${incluirCancelados}`,
     ),
-  /** CONFIRMADO y ya empezado → COMPLETADO, con su cobro. 409 ESTADO_INVALIDO o TODAVIA_NO_EMPEZO. */
+  /**
+   * CONFIRMADO en curso → COMPLETADO, con su cobro (los que terminan se completan solos). 409 ESTADO_INVALIDO o
+   * TODAVIA_NO_EMPEZO.
+   */
   completarTurno: (id: number) => api.post<TurnoAgendaResponse>(`/api/v1/turnos/${id}/completar`),
-  /** CONFIRMADO y ya empezado → AUSENTE (libera el horario). 409 ESTADO_INVALIDO o TODAVIA_NO_EMPEZO. */
+  /**
+   * CONFIRMADO ya empezado, o COMPLETADO dentro de los 7 días → AUSENTE (libera el horario). 409 ESTADO_INVALIDO,
+   * TODAVIA_NO_EMPEZO o FUERA_DE_PLAZO.
+   */
   marcarAusente: (id: number) => api.post<TurnoAgendaResponse>(`/api/v1/turnos/${id}/ausente`),
-  /** COMPLETADO (borra el cobro) o AUSENTE → CONFIRMADO. 409 ESTADO_INVALIDO u HORARIO_OCUPADO. */
+  /**
+   * AUSENTE dentro de los 7 días → COMPLETADO si ya terminó, CONFIRMADO si no; COMPLETADO en curso → CONFIRMADO
+   * (borra el cobro). 409 ESTADO_INVALIDO (completado terminado), FUERA_DE_PLAZO u HORARIO_OCUPADO.
+   */
   revertirTurno: (id: number) => api.post<TurnoAgendaResponse>(`/api/v1/turnos/${id}/revertir`),
   /** Solo un CONFIRMADO que no empezó; no se puede deshacer. 409 NO_CANCELABLE. */
   cancelarTurno: (id: number) => api.post<TurnoClienteResponse>(`/api/v1/turnos/${id}/cancelar`),
