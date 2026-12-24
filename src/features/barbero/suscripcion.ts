@@ -39,6 +39,14 @@ export function ordenarPlanes(planes: readonly PlanResponse[]) {
   return [...planes].sort((a, b) => Number(b.codigo === 'PRO') - Number(a.codigo === 'PRO'))
 }
 
+/** El plan que arranca elegido en Elegir plan: el actual; Pro en la prueba o si no se sabe cuál tiene. */
+export function planInicial(
+  suscripcion: Pick<SuscripcionResponse, 'estado' | 'codigoPlan'> | undefined,
+): CodigoPlan {
+  if (!suscripcion?.codigoPlan || suscripcion.estado === 'PRUEBA') return 'PRO'
+  return suscripcion.codigoPlan
+}
+
 /** Lo que pasa con las reservas mientras está vencida: el backend corta disponibilidad y reservas por el link. */
 export const TEXTO_CLIENTES_VENCIDA =
   'Mientras tanto, tus clientes no pueden reservar online. Tu página sigue visible.'

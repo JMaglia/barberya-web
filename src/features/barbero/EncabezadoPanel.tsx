@@ -1,5 +1,5 @@
 import { useRef, useState, type MouseEvent } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 import { Avatar } from '../../components/ui'
 import { IconoMenu } from './iconos'
@@ -10,7 +10,7 @@ const boton =
   'inline-flex size-11 shrink-0 items-center justify-center rounded-full text-texto ' +
   'focus-visible:outline-2 focus-visible:outline-texto'
 
-/** Encabezado de las pantallas principales del panel: menú, logo (a Inicio) y el avatar, que abre el mismo menú. */
+/** Encabezado de las pantallas principales del panel: menú, logo (a Inicio) y el avatar (a Ajustes). */
 export function EncabezadoPanel() {
   const { usuario } = useAuth()
   const { key } = useLocation()
@@ -19,7 +19,7 @@ export function EncabezadoPanel() {
   // Abierto en esta entrada del historial: al navegar (también con "atrás") cambia la key y se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null)
   const abierto = abiertoEn === key
-  // El botón que lo abrió (las rayitas o el avatar): ahí vuelve el foco al cerrar.
+  // El botón que lo abrió: ahí vuelve el foco al cerrar.
   const origen = useRef<HTMLButtonElement>(null)
 
   function abrir(e: MouseEvent<HTMLButtonElement>) {
@@ -47,16 +47,9 @@ export function EncabezadoPanel() {
         <LogoPanel />
         <div className="flex w-[86px] justify-end">
           {/* 44px para tocar; el margen deja el avatar (38px) contra el borde. */}
-          <button
-            type="button"
-            onClick={abrir}
-            aria-label={`Menú de ${nombre}`}
-            aria-haspopup="dialog"
-            aria-expanded={abierto}
-            className={`${boton} -mr-[3px]`}
-          >
+          <Link to="/panel/configuracion" aria-label="Ir a Ajustes" className={`${boton} -mr-[3px]`}>
             <Avatar name={nombre} size="sm" tone="barbero" className="size-[38px]!" />
-          </button>
+          </Link>
         </div>
       </header>
       <MenuPanel abierto={abierto} onCerrar={() => setAbiertoEn(null)} nombre={nombre} volverFocoA={origen} />

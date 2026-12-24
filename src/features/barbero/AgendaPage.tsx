@@ -20,6 +20,7 @@ import { claseFila } from '../../lib/estilos'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import {
+  contarCancelados,
   diaAlCambiarMes,
   diasDelMes,
   esFecha,
@@ -174,6 +175,13 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
     ? (agenda.data?.dias.every((d) => d.turnos.length === 0) ?? true)
     : (diaAgenda?.turnos.length ?? 0) === 0
   const releyendoVacio = agenda.isSuccess && agenda.isFetching && vacio
+  // Con "Ver cancelados" y ninguno en lo que se ve, se avisa: si no, parece que el switch no hizo nada.
+  const diasVistos = enSemana ? agenda.data?.dias : diaAgenda && [diaAgenda]
+  const sinCancelados =
+    cancelados &&
+    agenda.isSuccess &&
+    !releyendoVacio &&
+    !diasVistos?.some((d) => contarCancelados(d.turnos) > 0)
 
   return (
     <>
@@ -223,6 +231,8 @@ function ContenidoAgenda({ barberia, franjas }: { barberia: BarberiaResponse; fr
           </Caption>
         )}
       </div>
+
+      {sinCancelados && <Caption>No hubo turnos cancelados {enSemana ? 'esta semana' : 'este día'}</Caption>}
 
       {agenda.isPending || releyendoVacio ? (
         <div className="flex justify-center py-10">
@@ -403,12 +413,15 @@ function VistaSemana({
           const detalle =
             cantidad > 0 ? `${textoCantidad(cantidad)} · ${formatoPrecio(total)}` : textoCantidad(0)
           const bloqueado = dia.bloqueos.length > 0
+          // Solo vienen con "Ver cancelados".
+          const cancelados = contarCancelados(dia.turnos)
+          const textoCancelados = cancelados === 1 ? '1 cancelado' : `${cancelados} cancelados`
           return (
             <li key={dia.fecha}>
               <button
                 type="button"
                 onClick={() => onElegir(dia.fecha)}
-                aria-label={`${nombre}${dia.fecha === hoy ? ' (hoy)' : ''}: ${detalle}${bloqueado ? ', con bloqueos' : ''}`}
+                aria-label={`${nombre}${dia.fecha === hoy ? ' (hoy)' : ''}: ${detalle}${cancelados > 0 ? `, ${textoCancelados}` : ''}${bloqueado ? ', con bloqueos' : ''}`}
                 className={claseFila}
               >
                 <span className="flex min-w-0 flex-1 flex-col">
@@ -416,6 +429,7 @@ function VistaSemana({
                     {nombre}
                     {dia.fecha === hoy && <Label className="ml-2 inline">Hoy</Label>}
                   </span>
+                  {cancelados > 0 && <span className="text-detalle">{textoCancelados}</span>}
                   {bloqueado && <span className="text-detalle">Con bloqueos</span>}
                 </span>
                 <span className="text-right text-detalle">{detalle}</span>

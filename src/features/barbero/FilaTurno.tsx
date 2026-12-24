@@ -1,7 +1,7 @@
 import type { TurnoAgendaResponse } from '../../api/types'
 import { Avatar, Card, Chip, cx, type ChipVariant } from '../../components/ui'
 import { partesEnZona } from '../../lib/fechasEnZona'
-import { estadoEnAgenda } from './agenda'
+import { estadoEnAgenda, textoQuienCancelo } from './agenda'
 import { IconoReloj } from './iconos'
 
 const barras: Record<ChipVariant, string> = {
@@ -22,6 +22,7 @@ type FilaTurnoProps = {
 export function FilaTurno({ turno, zona, ahora, onAbrir }: FilaTurnoProps) {
   const hora = partesEnZona(turno.inicio, zona).hora
   const estado = estadoEnAgenda(turno, ahora)
+  const quienCancelo = textoQuienCancelo(turno)
   const duracion = `${turno.servicio.duracionMin} min`
   return (
     <div className="flex items-center gap-2">
@@ -30,7 +31,9 @@ export function FilaTurno({ turno, zona, ahora, onAbrir }: FilaTurnoProps) {
         interactive
         padding="none"
         onClick={onAbrir}
-        aria-label={`${hora}, ${turno.cliente.nombre}, ${turno.servicio.nombre}, ${duracion}, ${estado.texto}`}
+        aria-label={[hora, turno.cliente.nombre, turno.servicio.nombre, duracion, quienCancelo, estado.texto]
+          .filter(Boolean)
+          .join(', ')}
         className={cx(
           'relative flex min-h-14 min-w-0 items-center gap-2.5 overflow-hidden py-2 pr-3 pl-3.5',
           turno.estado === 'CANCELADO' && 'opacity-80',
@@ -47,6 +50,7 @@ export function FilaTurno({ turno, zona, ahora, onAbrir }: FilaTurnoProps) {
               {turno.servicio.nombre} · <span className="whitespace-nowrap">{duracion}</span>
             </span>
           </span>
+          {quienCancelo && <span className="text-xs text-apagado">{quienCancelo}</span>}
         </span>
         <Chip variant={estado.variante} size="sm" className="shrink-0">
           {estado.texto}
