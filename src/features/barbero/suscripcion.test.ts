@@ -6,6 +6,7 @@ import {
   mostrarAvisoPrueba,
   nombrePlan,
   ordenarPlanes,
+  resumenPlan,
   textoDiasPrueba,
   textoFechaFin,
   textosFunciones,
@@ -36,6 +37,24 @@ describe('suscripcion', () => {
       'Venció el martes 1 de diciembre',
     )
     expect(textoFechaFin(suscripcionDePrueba({ estado: 'ACTIVA', fechaFin: null }))).toBeNull()
+  })
+
+  it('resumen del plan para el menú, en cada estado', () => {
+    const resumen = (datos: Parameters<typeof suscripcionDePrueba>[0]) =>
+      Object.values(resumenPlan(suscripcionDePrueba(datos)))
+    expect(resumen({ diasRestantes: 13 })).toEqual(['Prueba gratis · plan Pro', 'Quedan 13 días'])
+    expect(resumen({ diasRestantes: 1 })).toEqual(['Prueba gratis · plan Pro', 'Queda 1 día'])
+    expect(resumen({ diasRestantes: 0 })).toEqual(['Prueba gratis · plan Pro', 'Último día'])
+    expect(resumen({ estado: 'ACTIVA', fechaFin: '2027-01-10' })).toEqual([
+      'Plan Pro',
+      'Activo · vence el dom 10 ene',
+    ])
+    expect(resumen({ estado: 'ACTIVA', fechaFin: null, codigoPlan: 'BASICO' })).toEqual([
+      'Plan Básico',
+      'Activo',
+    ])
+    expect(resumen({ estado: 'VENCIDA' })).toEqual(['Plan Pro', 'Vencido'])
+    expect(resumen({ estado: 'CANCELADA' })).toEqual(['Plan Pro', 'Vencido'])
   })
 
   it('el aviso aparece solo en prueba y con 3 días o menos', () => {

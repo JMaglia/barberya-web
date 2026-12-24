@@ -8,7 +8,7 @@ const renderizar = (ruta: string, auth = authDuenio()) => renderConRutas(<PanelL
 const barra = () => within(screen.getByRole('navigation', { name: 'Secciones del panel' }))
 
 describe('PanelLayout: encabezado', () => {
-  it('muestra el logo, el menú (a Ajustes), los avisos sin acción y las iniciales del barbero', () => {
+  it('muestra el logo (a Inicio), el botón del menú y las iniciales del barbero, sin campanita', () => {
     renderizar(
       '/panel',
       authFalso({ usuario: { ...usuarioDePrueba, nombre: 'Lucas', apellido: 'Gómez' }, autenticado: true }),
@@ -17,8 +17,11 @@ describe('PanelLayout: encabezado', () => {
     const encabezado = within(screen.getByRole('banner'))
     expect(encabezado.getByText('YA')).toHaveClass('text-oro-texto')
     expect(encabezado.getByText('Barbero')).toBeInTheDocument()
-    expect(encabezado.getByRole('link', { name: 'Menú' })).toHaveAttribute('href', '/panel/configuracion')
-    expect(encabezado.getByRole('button', { name: /^Avisos/ })).toBeDisabled()
+    expect(encabezado.getByRole('link', { name: 'Barber YA, ir a Inicio' })).toHaveAttribute('href', '/panel')
+    expect(encabezado.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Menú',
+      'Menú de Lucas Gómez',
+    ])
     expect(encabezado.getByRole('img', { name: 'Lucas Gómez' })).toHaveTextContent('LG')
   })
 

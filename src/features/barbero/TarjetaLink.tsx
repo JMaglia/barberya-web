@@ -1,5 +1,6 @@
 import { Copy, Link2, Share2 } from 'lucide-react'
 import { Button, buttonClassName, Card, ICON_PROPS, Label, useToast } from '../../components/ui'
+import { linkReservas, MENSAJE_NO_SE_COPIO } from './linkReservas'
 
 type TarjetaLinkProps = {
   slug: string
@@ -10,26 +11,14 @@ type TarjetaLinkProps = {
 /** Link público de la barbería (`origin/slug`) con "Copiar" y, opcional, "Compartir". */
 export function TarjetaLink({ slug, compartirComo }: TarjetaLinkProps) {
   const { toast } = useToast()
-  const link = `${window.location.origin}/${slug}`
-  const linkVisible = `${window.location.host}/${slug}`
-  const mensaje = compartirComo ? `Reservá tu turno en ${compartirComo}: ${link}` : link
-  const puedeCompartirNativo = typeof navigator.share === 'function'
+  const { link, linkVisible, mensaje, puedeCompartirNativo, copiar, compartir } = linkReservas(
+    slug,
+    compartirComo,
+  )
 
-  async function copiar() {
-    try {
-      await navigator.clipboard.writeText(link)
-      toast({ tipo: 'exito', mensaje: 'Link copiado' })
-    } catch {
-      toast({ tipo: 'error', mensaje: 'No pudimos copiarlo. Mantené apretado el link para copiarlo a mano.' })
-    }
-  }
-
-  async function compartir() {
-    try {
-      await navigator.share({ title: compartirComo, text: mensaje, url: link })
-    } catch {
-      // Cerró el menú de compartir (AbortError) o el navegador no pudo: no hay nada que avisar.
-    }
+  async function alCopiar() {
+    if (await copiar()) toast({ tipo: 'exito', mensaje: 'Link copiado' })
+    else toast({ tipo: 'error', mensaje: MENSAJE_NO_SE_COPIO })
   }
 
   const iconoCompartir = <Share2 {...ICON_PROPS} size={18} aria-hidden />
@@ -46,7 +35,7 @@ export function TarjetaLink({ slug, compartirComo }: TarjetaLinkProps) {
         </span>
         <Button
           variant="secondary"
-          onClick={copiar}
+          onClick={alCopiar}
           iconLeft={<Copy {...ICON_PROPS} size={16} aria-hidden />}
         >
           Copiar

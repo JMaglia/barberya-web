@@ -79,9 +79,9 @@ Armalos como componentes (por ejemplo `features/barbero/iconos.tsx`) en lugar de
 ## 3. Estructura común del panel (celular, 390px)
 
 **Header** (padding 18px 14px 6px, fila con espacio entre):
-- Izquierda: botón 44×44 con `menu` 24px.
-- Centro: `logoTijeras` 28px + "Barber **YA**" (Space Grotesk 22/700, "YA" dorado) y debajo "Barbero" 11px apagado.
-- Derecha: botón 44×44 con `campana` (punto coral si hay avisos) + avatar 38px con iniciales del barbero.
+- Izquierda: botón 44×44 con `menu` 24px, que abre el menú lateral.
+- Centro: `logoTijeras` 28px + "Barber **YA**" (Space Grotesk 22/700, "YA" dorado) y debajo "Barbero" 11px apagado. Lleva a Inicio.
+- Derecha: avatar 38px con iniciales del barbero, que abre el mismo menú. La `campana` no va hasta que haya avisos.
 
 **Barra de abajo** (fija, 5 ítems, `justify-content: space-around`):
 - Fondo `rgba(12,11,10,.85)` + `backdrop-filter: blur(8px)`, borde superior `rgba(243,227,195,.08)`, padding `6px 4px 18px` (respetar safe-area abajo).
@@ -107,11 +107,13 @@ Pantallas internas (detalle, nuevo, ficha): header propio con botón volver redo
 - Abajo, dos botones de 56px en grilla de 2: "Llegó sin turno" (borde, ícono `llegoSinTurno`) y "Nuevo turno" (dorado, ícono `nuevoTurno`).
 
 ### Agenda (B2)
-- Fila: "Agenda" (22/700) a la izquierda; a la derecha tres botones redondos (40px, fondo tarjeta, borde .14): `chevronIzquierda` (semana anterior) · "Hoy" (pastilla, 13/600) · `chevronDerecha` (semana siguiente).
+- Título "Agenda" (22/700), solo.
+- Fila arriba de la tira: botón redondo `chevronIzquierda` (semana anterior; 40px, fondo tarjeta, borde .14) · rango de la semana ("21 – 27 dic", 15/600) · botón redondo `chevronDerecha` (semana siguiente). La tira también cambia de semana deslizando con el dedo.
+- Chip "Hoy" (neutro) a la derecha de Día/Semana, solo si lo que se ve no es lo de hoy.
 - Tira de la semana: grilla de 7 botones (min-height 56, radio 18, fondo tarjeta): día abreviado 11px apagado arriba y número 16/700 abajo. El día elegido: fondo dorado, texto `#1A1405`.
 - Lista (gap 8): cada fila tiene la hora a la izquierda (40px, Space Grotesk 14/700) y:
   - Turno: tarjeta (min-height 56, radio 18) con barra vertical de 3px a la izquierda de color según estado (verde completado, dorado en curso, apagado `#A39A8F` próximo/confirmado, coral cancelado), avatar 32px, nombre 14/600 y debajo `reloj` 12px + "Servicio · 30 min" (duración, no precio), y a la derecha el chip: "Completado" (verde) + debajo "Sin cobrar" 11px coral si corresponde; "En curso" (dorado); "Próximo" (neutro); "Cancelado" (coral, tarjeta con opacidad .8).
-  - Hueco libre: hora en apagado 600 y caja punteada (min-height 48, radio 18) con "Libre · 1 h" / "Libre · 45 min" (duración, no rango) y el ícono `mas` a la derecha; tocarlo abre Cargar turno con ese horario.
+  - Hueco libre: hora en apagado 600 y caja punteada (min-height 48, radio 18) con "Libre · 1 h" / "Libre · 45 min" (duración, no rango; los de menos de 15 min no se muestran) y el ícono `mas` a la derecha; tocarlo abre Cargar turno con ese horario.
 - Abajo, botón dorado "Nuevo turno" (56px, ícono `nuevoTurno`).
 - Mantener lo que ya decidimos en el código: selector Día/Semana, "Ver cancelados" y "Llegó sin turno" (pueden ir arriba de la lista, con el estilo del diseño).
 

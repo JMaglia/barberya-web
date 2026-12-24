@@ -1,5 +1,5 @@
 import type { CodigoPlan, FuncionPlan, PlanResponse, SuscripcionResponse } from '../../api/types'
-import { textoFechaLarga } from '../../lib/textoFechas'
+import { partesDeFecha, textoFecha, textoFechaLarga } from '../../lib/textoFechas'
 
 export const RUTA_PLAN = '/panel/plan'
 export const RUTA_ELEGIR_PLAN = '/panel/plan/elegir'
@@ -67,6 +67,24 @@ export function textoFechaFin(suscripcion: Pick<SuscripcionResponse, 'estado' | 
   if (suscripcion.estado === 'PRUEBA') return `Tu prueba termina el ${fecha}`
   if (suscripcion.estado === 'ACTIVA') return `Tu plan vence el ${fecha}`
   return `Venció el ${fecha}`
+}
+
+function textoQuedan(dias: number) {
+  if (dias <= 0) return 'Último día'
+  return dias === 1 ? 'Queda 1 día' : `Quedan ${dias} días`
+}
+
+/** Estado del plan en dos líneas cortas, para el menú del panel. */
+export function resumenPlan(
+  suscripcion: Pick<SuscripcionResponse, 'plan' | 'codigoPlan' | 'estado' | 'fechaFin' | 'diasRestantes'>,
+) {
+  const nombre = nombrePlan(suscripcion)
+  if (suscripcion.estado === 'PRUEBA')
+    return { titulo: `Prueba gratis · plan ${nombre}`, detalle: textoQuedan(suscripcion.diasRestantes) }
+  const titulo = `Plan ${nombre}`
+  if (estaVencida(suscripcion)) return { titulo, detalle: 'Vencido' }
+  if (!suscripcion.fechaFin) return { titulo, detalle: 'Activo' }
+  return { titulo, detalle: `Activo · vence el ${textoFecha(partesDeFecha(suscripcion.fechaFin))}` }
 }
 
 /** Aviso de Inicio: en prueba y con pocos días. */

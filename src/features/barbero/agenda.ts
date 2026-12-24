@@ -12,6 +12,12 @@ export const MINUTOS_DIA = 24 * 60
 /** Cada cuántos minutos se ofrecen horarios: los chips de Cargar turno y el primer hueco de hoy. */
 export const PASO_HORARIOS_MIN = 15
 
+/**
+ * Los huecos más cortos no se muestran en la agenda. Es solo de esa lista: Cargar turno usa todos los de huecosDelDia,
+ * porque un servicio puede durar menos.
+ */
+export const HUECO_MINIMO_MIN = 15
+
 const dos = (n: number) => String(n).padStart(2, '0')
 
 /** "HH:mm" → minutos desde las 00:00. */
@@ -57,10 +63,15 @@ export function textoDiaRelativo(fecha: string, hoy: string) {
   return textoDia(fecha)
 }
 
-/** "15 dic al 21 dic". */
+/** "21 – 27 dic"; si cruza de mes, "28 dic – 3 ene"; si cruza de año, "29 dic 2026 – 4 ene 2027". */
 export function textoSemana(desde: string, hasta: string) {
-  const sinDia = (fecha: string) => textoFecha(partesDeFecha(fecha)).split(' ').slice(1).join(' ')
-  return `${sinDia(desde)} al ${sinDia(hasta)}`
+  const anio = (fecha: string) => fecha.slice(0, 4)
+  const [, diaDesde, mesDesde] = textoFecha(partesDeFecha(desde)).split(' ')
+  const [, diaHasta, mesHasta] = textoFecha(partesDeFecha(hasta)).split(' ')
+  if (anio(desde) !== anio(hasta))
+    return `${diaDesde} ${mesDesde} ${anio(desde)} – ${diaHasta} ${mesHasta} ${anio(hasta)}`
+  if (mesDesde !== mesHasta) return `${diaDesde} ${mesDesde} – ${diaHasta} ${mesHasta}`
+  return `${diaDesde} – ${diaHasta} ${mesHasta}`
 }
 
 /** Minuto del día `fecha` en que cae el instante: 0 si es de un día anterior, 1440 si es de uno posterior. */

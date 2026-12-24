@@ -125,8 +125,10 @@ describe('textos de fechas', () => {
     expect(textoDiaRelativo('2026-12-15', '2026-12-10')).toBe('Mar 15 dic')
   })
 
-  it('la semana', () => {
-    expect(textoSemana('2026-12-28', '2027-01-03')).toBe('28 dic al 3 ene')
+  it('el rango de la semana, con cruce de mes y de año', () => {
+    expect(textoSemana('2026-12-21', '2026-12-27')).toBe('21 – 27 dic')
+    expect(textoSemana('2026-11-30', '2026-12-06')).toBe('30 nov – 6 dic')
+    expect(textoSemana('2026-12-28', '2027-01-03')).toBe('28 dic 2026 – 3 ene 2027')
   })
 })
 
