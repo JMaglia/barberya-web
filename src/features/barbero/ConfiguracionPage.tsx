@@ -23,6 +23,7 @@ import { PantallaPanel } from './PantallaPanel'
 import { RUTA_PROVEEDORES } from './proveedores'
 import { resumenCancelacion } from './reglasReserva'
 import { resumenServicios } from './servicios'
+import { TarjetaApariencia } from './TarjetaApariencia'
 import { TarjetaLink } from './TarjetaLink'
 import { useCerrarSesion } from './useCerrarSesion'
 
@@ -116,6 +117,8 @@ export function ConfiguracionPage() {
           </Card>
         </>
       )}
+
+      <TarjetaApariencia />
 
       <Card padding="none">
         <ul className="divide-y divide-borde">

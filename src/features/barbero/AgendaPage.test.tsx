@@ -276,6 +276,51 @@ describe('AgendaPage: día', () => {
     expect(busqueda(router)).toBe('?cancelados=1')
   })
 
+  it('con "Ver cancelados" y ninguno ese día, avisa arriba de la lista, que sigue igual', async () => {
+    simularAgenda()
+    renderizar('/panel/agenda?cancelados=1')
+
+    const lista = await screen.findByRole('list', { name: 'Turnos del día' })
+    const aviso = screen.getByText('No hubo turnos cancelados este día')
+    expect(aviso.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(lista).getAllByRole('button')).toHaveLength(3)
+  })
+
+  it.each([
+    ['CLIENTE', 'Canceló el cliente'],
+    ['BARBERO', 'Cancelaste vos'],
+  ] as const)('un cancelado por %s dice "%s", y no cuenta en el resumen', async (canceladoPor, texto) => {
+    simularAgenda({ turnos: [turnoJuan(), { ...turnoAna(), estado: 'CANCELADO', canceladoPor }] })
+    renderizar('/panel/agenda?cancelados=1')
+
+    const ana = await screen.findByRole('button', {
+      name: `11:00, Ana Gómez, Barba, 45 min, ${texto}, Cancelado`,
+    })
+    expect(within(ana).getByText(texto)).toBeInTheDocument()
+    expect(within(ana).getByText('Cancelado')).toBeInTheDocument()
+    expect(screen.getByText(/^1 turno · \$\s8\.000$/)).toBeInTheDocument()
+    expect(screen.queryByText(/No hubo turnos cancelados/)).not.toBeInTheDocument()
+  })
+
+  it('si el backend no dice quién canceló, no lo inventa', async () => {
+    simularAgenda({ turnos: [{ ...turnoAna(), estado: 'CANCELADO', canceladoPor: null }] })
+    renderizar('/panel/agenda?cancelados=1')
+
+    await screen.findByRole('button', { name: '11:00, Ana Gómez, Barba, 45 min, Cancelado' })
+    expect(screen.queryByText(/^Cancel(ó|aste)/)).not.toBeInTheDocument()
+  })
+
+  it.each(['/panel/agenda', '/panel/agenda?vista=semana'])(
+    'con el switch apagado no avisa nada (%s)',
+    async (ruta) => {
+      simularAgenda()
+      renderizar(ruta)
+      await screen.findByRole('list', { name: /^(Turnos del día|Días de la semana)$/ })
+      expect(screen.getByRole('switch', { name: 'Ver cancelados' })).not.toBeChecked()
+      expect(screen.queryByText(/cancelados? (este|esta)|^\d+ cancelados?$/)).not.toBeInTheDocument()
+    },
+  )
+
   it('mientras relee un día que estaba vacío (ej. al volver de cargar un turno) no muestra el vacío', async () => {
     simularAgenda({ turnos: [] })
     renderizar()
@@ -341,6 +386,32 @@ describe('AgendaPage: semana', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Lun 7 dic: Sin turnos' }))
     expect(await screen.findByRole('heading', { name: 'Lun 7 dic' })).toBeInTheDocument()
     expect(busqueda(router)).toBe('?dia=2026-12-07')
+  })
+
+  it('con "Ver cancelados" y ninguno en la semana, avisa', async () => {
+    simularAgenda()
+    renderizar('/panel/agenda?vista=semana&cancelados=1')
+    expect(await screen.findByText('No hubo turnos cancelados esta semana')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Días de la semana' })).toBeInTheDocument()
+  })
+
+  it.each([
+    [1, '1 cancelado'],
+    [2, '2 cancelados'],
+  ])('con %i en un día, la semana dice "%s" sin sumarlos al resumen', async (cantidad, texto) => {
+    const cancelados = Array.from({ length: cantidad }, (_, i) => ({
+      ...turnoAna(),
+      id: 20 + i,
+      estado: 'CANCELADO' as const,
+      canceladoPor: 'CLIENTE' as const,
+    }))
+    simularAgenda({ turnos: [turnoJuan(), ...cancelados], bloqueos: [] })
+    renderizar('/panel/agenda?vista=semana&cancelados=1')
+
+    const jueves = await screen.findByRole('button', { name: /^Jue 10 dic \(hoy\): 1 turno · \$\s8\.000, / })
+    expect(jueves.getAttribute('aria-label')).toMatch(new RegExp(`, ${texto}$`))
+    expect(within(jueves).getByText(texto)).toBeInTheDocument()
+    expect(screen.queryByText(/No hubo turnos cancelados/)).not.toBeInTheDocument()
   })
 
   it('muestra la semana del día elegido en la tira, aunque cruce de mes', async () => {

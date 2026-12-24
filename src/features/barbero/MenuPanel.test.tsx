@@ -32,7 +32,7 @@ function simular(suscripcion: Partial<SuscripcionResponse> | null = {}) {
 
 const renderizar = (auth = authDuenio()) => renderConRutas(<PanelLayout />, { ruta: '/panel', auth })
 const rayas = () => screen.getByRole('button', { name: 'Menú' })
-const avatar = () => screen.getByRole('button', { name: 'Menú de Lucas' })
+const avatar = () => screen.getByRole('link', { name: 'Ir a Ajustes' })
 const cerrado = () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
 /** Abre el menú y espera a que cargue la barbería. */
@@ -44,7 +44,7 @@ async function abrir() {
 }
 
 describe('MenuPanel: abrir y cerrar', () => {
-  it('cerrado no pide nada a la API; las rayitas y el avatar abren el mismo menú', async () => {
+  it('cerrado no pide nada a la API; las rayitas lo abren', async () => {
     const fetchMock = simular()
     renderizar()
     cerrado()
@@ -56,9 +56,15 @@ describe('MenuPanel: abrir y cerrar', () => {
     expect(rayas()).toHaveAttribute('aria-expanded', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
     cerrado()
+  })
 
+  it('el avatar va a Ajustes, sin abrir el menú', async () => {
+    const fetchMock = simular()
+    renderizar()
     await userEvent.click(avatar())
-    expect(screen.getByRole('dialog', { name: 'Menú' })).toBeInTheDocument()
+    expect(await rutaActual()).toBe('/panel/configuracion')
+    cerrado()
+    expect(urlsPedidas(fetchMock)).toEqual([])
   })
 
   it.each([
@@ -69,13 +75,13 @@ describe('MenuPanel: abrir y cerrar', () => {
   ])('se cierra con %s y el foco vuelve al botón que lo abrió', async (_, cerrar) => {
     simular()
     renderizar()
-    await userEvent.click(avatar())
+    await userEvent.click(rayas())
     // jsdom no mueve el foco al abrir el <dialog>.
     screen.getByRole('button', { name: 'Cerrar' }).focus()
 
     await cerrar()
     cerrado()
-    expect(avatar()).toHaveFocus()
+    expect(rayas()).toHaveFocus()
   })
 
   it('un toque adentro no lo cierra', async () => {

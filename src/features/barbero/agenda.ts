@@ -284,6 +284,15 @@ export function estadoDe(turno: Pick<TurnoAgendaResponse, 'estado' | 'canceladoP
   }
 }
 
+/** Quién canceló el turno, para su fila en la agenda. null si no está cancelado o el backend no lo dice. */
+export function textoQuienCancelo(turno: Pick<TurnoAgendaResponse, 'estado' | 'canceladoPor'>) {
+  if (turno.estado !== 'CANCELADO' || !turno.canceladoPor) return null
+  return turno.canceladoPor === 'CLIENTE' ? 'Canceló el cliente' : 'Cancelaste vos'
+}
+
+export const contarCancelados = (turnos: TurnoAgendaResponse[]) =>
+  turnos.filter((turno) => turno.estado === 'CANCELADO').length
+
 /** Los que cuentan para el total del día: los que no se cancelaron ni faltaron. */
 export function resumenTurnos(turnos: TurnoAgendaResponse[]) {
   const vigentes = turnos.filter((turno) => ocupaHorario(turno.estado))

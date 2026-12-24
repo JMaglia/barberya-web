@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FranjaHoraria, ServicioResponse } from '../../api/types'
@@ -18,6 +18,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
   // navigator.share no existe en jsdom: algunos tests lo definen.
   Reflect.deleteProperty(navigator, 'share')
+  localStorage.clear()
+  delete document.documentElement.dataset.tema
 })
 
 function renderizar(auth = authDuenio()) {
@@ -165,5 +167,55 @@ describe('ConfiguracionPage (Ajustes)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     expect(auth.logout).toHaveBeenCalledOnce()
     expect(await rutaActual()).toBe('/')
+  })
+})
+
+describe('ConfiguracionPage: Apariencia', () => {
+  const opciones = () => within(screen.getByRole('group', { name: 'Tema' }))
+  const elegidas = () =>
+    opciones()
+      .getAllByRole('button', { pressed: true })
+      .map((b) => b.textContent)
+
+  it('por defecto sigue al celular', async () => {
+    simularFetch(responderBarberia)
+    renderizar()
+    await screen.findByText('Barbería Lucas')
+
+    expect(screen.getByRole('heading', { name: 'Apariencia' })).toBeInTheDocument()
+    expect(
+      opciones()
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Oscuro', 'Claro', 'Como el celular'])
+    expect(elegidas()).toEqual(['Como el celular'])
+    expect(document.documentElement).not.toHaveAttribute('data-tema')
+  })
+
+  it('elegir una opción la aplica en el momento; "Como el celular" vuelve a seguir al sistema', async () => {
+    simularFetch(responderBarberia)
+    renderizar()
+
+    await userEvent.click(opciones().getByRole('button', { name: 'Claro' }))
+    expect(document.documentElement).toHaveAttribute('data-tema', 'claro')
+    expect(elegidas()).toEqual(['Claro'])
+
+    await userEvent.click(opciones().getByRole('button', { name: 'Oscuro' }))
+    expect(document.documentElement).toHaveAttribute('data-tema', 'oscuro')
+    expect(elegidas()).toEqual(['Oscuro'])
+
+    await userEvent.click(opciones().getByRole('button', { name: 'Como el celular' }))
+    expect(document.documentElement).not.toHaveAttribute('data-tema')
+    expect(elegidas()).toEqual(['Como el celular'])
+  })
+
+  it('al volver a entrar sigue elegida la guardada', async () => {
+    simularFetch(responderBarberia)
+    renderizar()
+    await userEvent.click(opciones().getByRole('button', { name: 'Claro' }))
+
+    cleanup()
+    renderizar()
+    expect(elegidas()).toEqual(['Claro'])
   })
 })
