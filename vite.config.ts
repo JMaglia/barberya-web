@@ -28,7 +28,9 @@ export default defineConfig({
         short_name: 'BarberYA',
         description: 'Turnos online para barberías',
         lang: 'es-AR',
-        start_url: '/',
+        // La raíz es la landing: la app instalada abre en /entrar, que manda a cada uno a su pantalla si ya hay sesión.
+        id: '/',
+        start_url: '/entrar',
         display: 'standalone',
         theme_color: '#0c0b0a',
         background_color: '#0c0b0a',
@@ -43,7 +45,19 @@ export default defineConfig({
         // Solo se precachean los assets de la app. Nada de /api: sin runtimeCaching para la API,
         // y las navegaciones a /api nunca reciben el index.html.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
-        navigateFallbackDenylist: [/^\/api\//],
+        // La landing (/ y /landing/) la sirve siempre la red: sin esto, quien ya entró a la app vería la app en /.
+        globIgnores: ['landing/**'],
+        directoryIndex: null,
+        // Pages redirige /index.html a /, que ahora es la landing: el service worker guardaría la landing como si fuera
+        // la app. Por eso el HTML de la app se guarda desde /app (slug reservado, _redirects devuelve index.html).
+        manifestTransforms: [
+          (entradas) => ({
+            manifest: entradas.map((e) => (e.url === 'index.html' ? { ...e, url: '/app' } : e)),
+            warnings: [],
+          }),
+        ],
+        navigateFallback: '/app',
+        navigateFallbackDenylist: [/^\/api\//, /^\/(\?|$)/, /^\/landing(\/|\?|$)/],
       },
     }),
   ],
