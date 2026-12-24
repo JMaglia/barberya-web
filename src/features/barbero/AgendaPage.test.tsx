@@ -28,7 +28,8 @@ describe('AgendaPage: día', () => {
     renderizar()
 
     const juan = await screen.findByRole('button', {
-      name: '08:00, Juan Pérez, Corte, 30 min, Sin completar',
+      // Ya terminó: el backend lo completa solo, nunca "Sin completar".
+      name: '08:00, Juan Pérez, Corte, 30 min, Completado',
     })
     expect(juan).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Hoy' })).toBeInTheDocument()

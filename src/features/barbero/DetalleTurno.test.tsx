@@ -77,16 +77,81 @@ describe('DetalleTurno: datos', () => {
   })
 })
 
+/** 08:10 en Buenos Aires: Juan (08:00 a 08:30) está en curso. */
+const EN_CURSO = new Date('2026-12-10T11:10:00Z')
+
 describe('DetalleTurno: acciones según el estado', () => {
-  it('confirmado que ya empezó: Completar y No vino, sin cancelar', async () => {
+  it('en curso: Completar (principal) y No vino, sin cancelar', async () => {
+    vi.setSystemTime(EN_CURSO)
     simularAgenda()
     renderizar(1)
 
     const dialogo = await detalle()
-    expect(within(dialogo).getByRole('button', { name: 'Completar' })).toBeInTheDocument()
+    expect(within(dialogo).getByRole('button', { name: 'Completar' })).toHaveClass('bg-oro')
     expect(within(dialogo).getByText(/Registra el cobro de \$\s8\.000/)).toBeInTheDocument()
-    expect(within(dialogo).getByRole('button', { name: 'No vino' })).toBeInTheDocument()
+    expect(within(dialogo).getByRole('button', { name: 'No vino' })).not.toHaveClass('bg-oro')
     expect(within(dialogo).queryByRole('button', { name: 'Cancelar turno' })).not.toBeInTheDocument()
+  })
+
+  it('ya terminado: No vino es el principal, con el plazo, y no hay Completar', async () => {
+    simularAgenda()
+    renderizar(1)
+
+    const dialogo = await detalle()
+    expect(within(dialogo).getByText('Completado')).toBeInTheDocument()
+    expect(within(dialogo).getByRole('button', { name: 'No vino' })).toHaveClass('bg-oro')
+    expect(within(dialogo).getByText('Podés marcarlo hasta el jue 17 dic.')).toBeInTheDocument()
+    expect(within(dialogo).queryByRole('button', { name: 'Completar' })).not.toBeInTheDocument()
+  })
+
+  it('completado terminado: No vino, sin Completar ni Volver a confirmado', async () => {
+    simularAgenda()
+    renderizar(3)
+
+    const dialogo = await detalle()
+    expect(within(dialogo).getByRole('button', { name: 'No vino' })).toHaveClass('bg-oro')
+    expect(
+      within(dialogo).queryByRole('button', { name: /Completar|Volver a confirmado/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('completado sin puedeMarcarAusente (fuera de plazo): sin acciones', async () => {
+    simularAgenda({ turnos: [{ ...turnoPedro(), puedeMarcarAusente: false }] })
+    renderizar(3)
+
+    const dialogo = await detalle()
+    expect(within(dialogo).queryAllByRole('button', { name: /Completar|No vino|Volver|Deshacer/ })).toEqual(
+      [],
+    )
+  })
+
+  it('ausente: Deshacer (principal); vuelve a completado si ya terminó', async () => {
+    simularAgenda({ turnos: [{ ...turnoPedro(), estado: 'AUSENTE', puedeMarcarAusente: false }] })
+    renderizar(3)
+
+    const dialogo = await detalle()
+    expect(within(dialogo).getByRole('button', { name: 'Deshacer' })).toHaveClass('bg-oro')
+    expect(
+      within(dialogo).getByText(/Vuelve a completado y registra el cobro de \$\s8\.000/),
+    ).toBeInTheDocument()
+  })
+
+  it('ausente con el plazo vencido: sin Deshacer', async () => {
+    simularAgenda({
+      turnos: [
+        {
+          ...turnoPedro(),
+          estado: 'AUSENTE',
+          puedeMarcarAusente: false,
+          ausenteHasta: '2026-12-10T08:00:00-03:00',
+        },
+      ],
+    })
+    renderizar(3)
+
+    const dialogo = await detalle()
+    expect(within(dialogo).getByText('No vino')).toBeInTheDocument()
+    expect(within(dialogo).queryByRole('button', { name: 'Deshacer' })).not.toBeInTheDocument()
   })
 
   it('confirmado que no empezó: solo Cancelar turno', async () => {
@@ -106,13 +171,14 @@ describe('DetalleTurno: acciones según el estado', () => {
     const dialogo = await detalle()
     expect(within(dialogo).getByText('Lo canceló el cliente')).toBeInTheDocument()
     expect(
-      within(dialogo).queryAllByRole('button', { name: /Completar|No vino|Cancelar turno|Volver/ }),
+      within(dialogo).queryAllByRole('button', { name: /Completar|No vino|Cancelar turno|Volver|Deshacer/ }),
     ).toEqual([])
   })
 })
 
 describe('DetalleTurno: cambios', () => {
-  it('Completar: manda el POST, relee la agenda y muestra el estado nuevo', async () => {
+  it('Completar (en curso): manda el POST, relee la agenda y muestra el estado nuevo', async () => {
+    vi.setSystemTime(EN_CURSO)
     const turnos = [turnoJuan()]
     const fetchMock = simularAgenda({
       turnos,
@@ -132,22 +198,36 @@ describe('DetalleTurno: cambios', () => {
     expect(within(dialogo).getByText('Se borra el cobro de este turno.')).toBeInTheDocument()
   })
 
-  it('No vino: marca AUSENTE', async () => {
-    const fetchMock = simularAgenda()
-    renderizar(1)
-
-    await userEvent.click(within(await detalle()).getByRole('button', { name: 'No vino' }))
-    expect(await screen.findByText('Lo marcamos como que no vino')).toBeInTheDocument()
-    expect(posts(fetchMock)).toEqual(['/turnos/1/ausente'])
-  })
-
-  it('Volver a confirmado: revierte un completado', async () => {
+  it('No vino en un turno pasado: marca AUSENTE', async () => {
     const fetchMock = simularAgenda()
     renderizar(3)
 
-    await userEvent.click(within(await detalle()).getByRole('button', { name: 'Volver a confirmado' }))
-    expect(await screen.findByText('El turno volvió a confirmado')).toBeInTheDocument()
+    await userEvent.click(within(await detalle()).getByRole('button', { name: 'No vino' }))
+    expect(await screen.findByText('Lo marcamos como que no vino')).toBeInTheDocument()
+    expect(posts(fetchMock)).toEqual(['/turnos/3/ausente'])
+  })
+
+  it('Deshacer: revierte un ausente terminado, que vuelve a completado', async () => {
+    const fetchMock = simularAgenda({
+      turnos: [{ ...turnoPedro(), estado: 'AUSENTE', puedeMarcarAusente: false }],
+    })
+    renderizar(3)
+
+    await userEvent.click(within(await detalle()).getByRole('button', { name: 'Deshacer' }))
+    expect(await screen.findByText('El turno volvió a completado')).toBeInTheDocument()
     expect(posts(fetchMock)).toEqual(['/turnos/3/revertir'])
+  })
+
+  it('Volver a confirmado: revierte un completado en curso', async () => {
+    vi.setSystemTime(EN_CURSO)
+    const fetchMock = simularAgenda({ turnos: [{ ...turnoJuan(), estado: 'COMPLETADO' }] })
+    renderizar(1)
+
+    const dialogo = await detalle()
+    expect(within(dialogo).getByText('Se borra el cobro de este turno.')).toBeInTheDocument()
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Volver a confirmado' }))
+    expect(await screen.findByText('El turno volvió a confirmado')).toBeInTheDocument()
+    expect(posts(fetchMock)).toEqual(['/turnos/1/revertir'])
   })
 
   it('Cancelar pide confirmación; "Volver" no manda nada y confirmar cancela y cierra', async () => {
@@ -180,11 +260,25 @@ describe('DetalleTurno: errores por codigo', () => {
     return { fetchMock, router }
   }
 
-  it('ESTADO_INVALIDO: muestra el detail, relee la agenda y cierra el detalle', async () => {
+  it('ESTADO_INVALIDO: mensaje propio (no el detail), relee la agenda y cierra el detalle', async () => {
+    vi.setSystemTime(EN_CURSO)
     const { fetchMock, router } = await fallar(1, 'Completar', () =>
-      problema(409, { codigo: 'ESTADO_INVALIDO', detail: 'Este turno ya tiene un cobro' }),
+      problema(409, { codigo: 'ESTADO_INVALIDO', detail: 'Estado inválido' }),
     )
-    expect(await screen.findByRole('alert')).toHaveTextContent('Este turno ya tiene un cobro')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Este turno cambió mientras lo mirabas. Fijate cómo quedó en la agenda.',
+    )
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    expect(pedidosAgenda(fetchMock)).toHaveLength(2)
+  })
+
+  it('FUERA_DE_PLAZO: mensaje propio, relee la agenda y cierra el detalle', async () => {
+    const { fetchMock, router } = await fallar(3, 'No vino', () =>
+      problema(409, { codigo: 'FUERA_DE_PLAZO', detail: 'Fuera de plazo' }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Pasaron más de 7 días desde el turno: ya no se puede cambiar.',
+    )
     await waitFor(() => expect(router.state.location.search).toBe(''))
     expect(pedidosAgenda(fetchMock)).toHaveLength(2)
   })
@@ -209,22 +303,24 @@ describe('DetalleTurno: errores por codigo', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''))
   })
 
-  it('HORARIO_OCUPADO al revertir un ausente: muestra el detail y sigue abierto', async () => {
+  it('HORARIO_OCUPADO al deshacer un ausente en curso: muestra el detail y sigue abierto', async () => {
+    vi.setSystemTime(EN_CURSO)
     simularAgenda({
-      turnos: [{ ...turnoPedro(), estado: 'AUSENTE' }],
+      turnos: [{ ...turnoJuan(), estado: 'AUSENTE', puedeMarcarAusente: false }],
       accion: () =>
         problema(409, { codigo: 'HORARIO_OCUPADO', detail: 'Ese horario ya lo ocupa otro turno' }),
     })
-    const { router } = renderizar(3)
+    const { router } = renderizar(1)
 
     const dialogo = await detalle()
     expect(within(dialogo).getByText('El turno vuelve a ocupar su horario.')).toBeInTheDocument()
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Volver a confirmado' }))
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Deshacer' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Ese horario ya lo ocupa otro turno')
-    expect(router.state.location.search).toBe('?turno=3')
+    expect(router.state.location.search).toBe('?turno=1')
   })
 
   it('404: el turno ya no existe, cierra', async () => {
+    vi.setSystemTime(EN_CURSO)
     const { router } = await fallar(1, 'Completar', () =>
       problema(404, { detail: 'No encontramos ese turno' }),
     )
@@ -233,6 +329,7 @@ describe('DetalleTurno: errores por codigo', () => {
   })
 
   it('429: deshabilita las acciones mientras dura la espera', async () => {
+    vi.setSystemTime(EN_CURSO)
     await fallar(1, 'Completar', () =>
       problema(429, { detail: 'Demasiados intentos' }, { 'Retry-After': '30' }),
     )

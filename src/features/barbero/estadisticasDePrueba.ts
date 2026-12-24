@@ -33,6 +33,8 @@ export function turnoEl(
     servicio: { nombre: 'Corte', duracionMin: 30 },
     cliente: { nombre: 'Juan Pérez', telefono: null },
     canceladoPor: null,
+    puedeMarcarAusente: true,
+    ausenteHasta: `${sumarDias(fecha, 7)}T${fin}:00-03:00`,
     ...datos,
   }
 }
@@ -42,7 +44,10 @@ export function turnoEl(
  * Marta.
  */
 export const turnosDeHoy = (): TurnoAgendaResponse[] => [
-  turnoEl(1, HOY, '07:00', '07:30', { estado: 'COMPLETADO', cliente: { nombre: 'Pedro Ruiz', telefono: null } }),
+  turnoEl(1, HOY, '07:00', '07:30', {
+    estado: 'COMPLETADO',
+    cliente: { nombre: 'Pedro Ruiz', telefono: null },
+  }),
   turnoEl(2, HOY, '08:00', '08:30'),
   turnoEl(3, HOY, '08:45', '09:15', { cliente: { nombre: 'Lucía Fernández', telefono: null } }),
   turnoEl(5, HOY, '12:00', '12:30', { cliente: { nombre: 'Marta Díaz', telefono: null } }),
@@ -261,7 +266,13 @@ export function simularEstadisticas({
         200,
         esDiciembre
           ? fijos
-          : { anio: Number(fijosMes[1]), mes: Number(fijosMes[2]), totalPagado: 0, totalPendiente: 0, fijos: [] },
+          : {
+              anio: Number(fijosMes[1]),
+              mes: Number(fijosMes[2]),
+              totalPagado: 0,
+              totalPendiente: 0,
+              fijos: [],
+            },
       )
     }
     const gastosRango = /\/api\/v1\/gastos\?desde=([\d-]+)&hasta=([\d-]+)$/.exec(url)

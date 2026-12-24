@@ -6,8 +6,17 @@ import { Avatar, Button, buttonClassName, Caption, Chip, useToast } from '../../
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
+import { textoFecha } from '../../lib/textoFechas'
 import { linkWhatsApp } from '../../lib/whatsapp'
-import { accionesDe, cierraDetalle, estadoDe, mensajeWhatsApp, textoDia } from './agenda'
+import {
+  accionesDe,
+  cierraDetalle,
+  estadoEnDetalle,
+  mensajeErrorTurno,
+  mensajeWhatsApp,
+  revertirDejaCompletado,
+  textoDia,
+} from './agenda'
 import { useCambiarEstadoTurno, type AccionTurno } from './consultas'
 import { IconoWhatsapp } from './iconos'
 
@@ -19,6 +28,8 @@ const EXITO: Record<AccionTurno, string> = {
   revertir: 'El turno volvió a confirmado',
   cancelar: 'Cancelamos el turno',
 }
+
+const EXITO_REVERTIR_A_COMPLETADO = 'El turno volvió a completado'
 
 type DetalleTurnoProps = {
   turno: TurnoAgendaResponse
@@ -36,15 +47,21 @@ export function DetalleTurno({ turno, zona, nombreBarberia, onCerrar }: DetalleT
 
   const inicio = partesEnZona(turno.inicio, zona)
   const fin = partesEnZona(turno.fin, zona)
-  const estado = estadoDe(turno)
-  const acciones = accionesDe(turno, new Date())
+  const ahora = new Date()
+  const estado = estadoEnDetalle(turno, ahora)
+  const acciones = accionesDe(turno, ahora)
+  // Sin "Completar" (ya terminó), "No vino" pasa a ser el botón principal.
+  const noVinoPrincipal = !acciones.includes('completar')
+  const aCompletado = revertirDejaCompletado(turno, ahora)
+  const plazo = turno.ausenteHasta ? textoFecha(partesEnZona(turno.ausenteHasta, zona)) : null
   const whatsapp = linkWhatsApp(turno.cliente.telefono, mensajeWhatsApp(turno, nombreBarberia, zona))
   const bloqueado = cambiar.isPending || espera.esperando
 
   async function ejecutar(accion: AccionTurno) {
     try {
       await cambiar.mutateAsync({ id: turno.id, accion })
-      toast({ tipo: 'exito', mensaje: EXITO[accion] })
+      const mensaje = accion === 'revertir' && aCompletado ? EXITO_REVERTIR_A_COMPLETADO : EXITO[accion]
+      toast({ tipo: 'exito', mensaje })
       setConfirmandoCancelar(false)
       if (accion === 'cancelar') onCerrar()
     } catch (e) {
@@ -53,8 +70,8 @@ export function DetalleTurno({ turno, zona, nombreBarberia, onCerrar }: DetalleT
         return
       }
       espera.iniciar(e)
-      // El texto es siempre el `detail` del backend; el código decide si el detalle sigue teniendo sentido.
-      toast({ tipo: 'error', mensaje: e.detail })
+      // El `codigo` decide el texto (si no es uno conocido, el `detail`) y si el detalle sigue teniendo sentido.
+      toast({ tipo: 'error', mensaje: mensajeErrorTurno(e) })
       setConfirmandoCancelar(false)
       if (cierraDetalle(e)) onCerrar()
     }
@@ -143,38 +160,56 @@ export function DetalleTurno({ turno, zona, nombreBarberia, onCerrar }: DetalleT
             </>
           )}
           {acciones.includes('ausente') && (
-            <Button
-              variant="secondary"
-              fullWidth
-              loading={cargando('ausente')}
-              disabled={bloqueado}
-              onClick={() => void ejecutar('ausente')}
-            >
-              No vino
-            </Button>
-          )}
-          {acciones.includes('revertir') && (
             <>
               <Button
-                variant="secondary"
+                variant={noVinoPrincipal ? 'primary' : 'secondary'}
                 fullWidth
-                loading={cargando('revertir')}
+                loading={cargando('ausente')}
                 disabled={bloqueado}
-                onClick={() => void ejecutar('revertir')}
+                onClick={() => void ejecutar('ausente')}
               >
-                Volver a confirmado
+                No vino
               </Button>
-              <Caption className="-mt-1 text-center">
-                {turno.estado === 'COMPLETADO'
-                  ? 'Se borra el cobro de este turno.'
-                  : 'El turno vuelve a ocupar su horario.'}
-              </Caption>
+              {noVinoPrincipal && plazo && (
+                <Caption className="-mt-1 text-center">Podés marcarlo hasta el {plazo}.</Caption>
+              )}
             </>
           )}
+          {acciones.includes('revertir') &&
+            (turno.estado === 'AUSENTE' ? (
+              <>
+                <Button
+                  fullWidth
+                  loading={cargando('revertir')}
+                  disabled={bloqueado}
+                  onClick={() => void ejecutar('revertir')}
+                >
+                  Deshacer
+                </Button>
+                <Caption className="-mt-1 text-center">
+                  {aCompletado
+                    ? `Vuelve a completado y registra el cobro de ${formatoPrecio(turno.precio)}.`
+                    : 'El turno vuelve a ocupar su horario.'}
+                </Caption>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  loading={cargando('revertir')}
+                  disabled={bloqueado}
+                  onClick={() => void ejecutar('revertir')}
+                >
+                  Volver a confirmado
+                </Button>
+                <Caption className="-mt-1 text-center">Se borra el cobro de este turno.</Caption>
+              </>
+            ))}
           {acciones.includes('cancelar') && (
             <>
               <Caption className="text-center">
-                Cuando empiece, lo vas a poder completar o marcar que no vino.
+                Cuando empiece, lo vas a poder completar; si no viene, marcalo como que no vino.
               </Caption>
               <Button
                 variant="ghost"

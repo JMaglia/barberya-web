@@ -155,24 +155,46 @@ export function textoBloqueoEnDia(bloqueo: BloqueoDia, fecha: string, zona: stri
 
 export type AccionDisponible = 'completar' | 'ausente' | 'revertir' | 'cancelar'
 
+type TurnoAcciones = Pick<
+  TurnoAgendaResponse,
+  'estado' | 'inicio' | 'fin' | 'puedeMarcarAusente' | 'ausenteHasta'
+>
+
+const termino = (turno: Pick<TurnoAgendaResponse, 'fin'>, ahora: Date) =>
+  Date.parse(turno.fin) <= ahora.getTime()
+
+/** Si todavía no pasó `ausenteHasta` (el plazo de 7 días para marcar "no vino" o deshacerlo). */
+const dentroDelPlazo = (turno: Pick<TurnoAgendaResponse, 'ausenteHasta'>, ahora: Date) =>
+  turno.ausenteHasta === null || Date.parse(turno.ausenteHasta) > ahora.getTime()
+
 /**
- * Lo que se puede hacer con el turno, según las reglas del backend: un confirmado que no empezó se puede cancelar; uno
- * que ya empezó se completa o se marca que no vino; completado y ausente se revierten; cancelado, nada.
+ * Lo que se puede hacer con el turno, según las reglas del backend (los confirmados que terminan pasan solos a
+ * COMPLETADO):
+ * - confirmado que no empezó: cancelar;
+ * - en curso: completar (solo acá) o "no vino";
+ * - ya terminado (completado, o confirmado hasta que se relea la agenda): "no vino", si `puedeMarcarAusente`;
+ * - completado antes de que termine: volver a confirmado;
+ * - ausente: deshacer, dentro del plazo;
+ * - cancelado: nada.
  */
-export function accionesDe(
-  turno: Pick<TurnoAgendaResponse, 'estado' | 'inicio'>,
-  ahora: Date,
-): AccionDisponible[] {
+export function accionesDe(turno: TurnoAcciones, ahora: Date): AccionDisponible[] {
+  const ausente: AccionDisponible[] = turno.puedeMarcarAusente ? ['ausente'] : []
   switch (turno.estado) {
     case 'CONFIRMADO':
-      return Date.parse(turno.inicio) > ahora.getTime() ? ['cancelar'] : ['completar', 'ausente']
+      if (Date.parse(turno.inicio) > ahora.getTime()) return ['cancelar']
+      return termino(turno, ahora) ? ausente : ['completar', ...ausente]
     case 'COMPLETADO':
+      return termino(turno, ahora) ? ausente : ['revertir']
     case 'AUSENTE':
-      return ['revertir']
+      return dentroDelPlazo(turno, ahora) ? ['revertir'] : []
     case 'CANCELADO':
       return []
   }
 }
+
+/** Al deshacer un ausente que ya terminó, el backend lo deja COMPLETADO (con su cobro); si no, CONFIRMADO. */
+export const revertirDejaCompletado = (turno: Pick<TurnoAgendaResponse, 'estado' | 'fin'>, ahora: Date) =>
+  turno.estado === 'AUSENTE' && termino(turno, ahora)
 
 /** Un confirmado que ya empezó y todavía no terminó. */
 export const estaEnCurso = (turno: Pick<TurnoAgendaResponse, 'estado' | 'inicio' | 'fin'>, ahora: Date) =>
@@ -194,10 +216,20 @@ export function estadoEnAgenda(
       return { texto: 'Cancelado', variante: 'aviso' }
     case 'CONFIRMADO':
       if (estaEnCurso(turno, ahora)) return { texto: 'En curso', variante: 'oro' }
-      // Ya terminó y nadie lo marcó como completado ni ausente.
-      if (Date.parse(turno.fin) <= ahora.getTime()) return { texto: 'Sin completar', variante: 'aviso' }
+      // Ya terminó: el backend lo pasa solo a COMPLETADO y así viene cuando se relee la agenda.
+      if (termino(turno, ahora)) return { texto: 'Completado', variante: 'disponible' }
       return { texto: 'Próximo', variante: 'neutro' }
   }
+}
+
+/** Chip del detalle: como estadoDe, pero un confirmado que ya terminó se ve completado (como en la fila). */
+export function estadoEnDetalle(
+  turno: Pick<TurnoAgendaResponse, 'estado' | 'canceladoPor' | 'fin'>,
+  ahora: Date,
+) {
+  if (turno.estado === 'CONFIRMADO' && termino(turno, ahora))
+    return estadoDe({ ...turno, estado: 'COMPLETADO' })
+  return estadoDe(turno)
 }
 
 /** Texto y color del chip de estado en el detalle. */
@@ -244,8 +276,30 @@ export function mensajeWhatsApp(turno: TurnoAgendaResponse, nombreBarberia: stri
 
 /**
  * Después de un error al cambiar el estado, si conviene cerrar el detalle: el turno ya no está como se veía
- * (ESTADO_INVALIDO, NO_CANCELABLE) o ya no existe (404). La agenda se relee igual.
+ * (ESTADO_INVALIDO, NO_CANCELABLE), pasó el plazo para cambiarlo (FUERA_DE_PLAZO) o ya no existe (404). La agenda se
+ * relee igual.
  */
 export function cierraDetalle(error: ApiError) {
-  return error.status === 404 || error.codigo === 'ESTADO_INVALIDO' || error.codigo === 'NO_CANCELABLE'
+  return (
+    error.status === 404 ||
+    error.codigo === 'ESTADO_INVALIDO' ||
+    error.codigo === 'NO_CANCELABLE' ||
+    error.codigo === 'FUERA_DE_PLAZO'
+  )
+}
+
+export const MENSAJE_FUERA_DE_PLAZO = 'Pasaron más de 7 días desde el turno: ya no se puede cambiar.'
+export const MENSAJE_ESTADO_INVALIDO =
+  'Este turno cambió mientras lo mirabas. Fijate cómo quedó en la agenda.'
+
+/** Texto del error al cambiar el estado de un turno: se decide por `codigo`; si no es uno conocido, el `detail`. */
+export function mensajeErrorTurno(error: ApiError) {
+  switch (error.codigo) {
+    case 'FUERA_DE_PLAZO':
+      return MENSAJE_FUERA_DE_PLAZO
+    case 'ESTADO_INVALIDO':
+      return MENSAJE_ESTADO_INVALIDO
+    default:
+      return error.detail
+  }
 }
