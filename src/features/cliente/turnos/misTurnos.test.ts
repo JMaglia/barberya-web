@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MiTurnoResponse } from '../../../api/types'
-import { agruparPorBarberia, rutaRepetir, sePuedeCancelar } from './misTurnos'
+import { agruparPorBarberia, inicialesDe, rutaRepetir, sePuedeCancelar, slugDesdeLink } from './misTurnos'
 
 const base: MiTurnoResponse = {
   id: 1,
@@ -72,5 +72,32 @@ describe('sePuedeCancelar', () => {
     void _s
     expect(sePuedeCancelar(reciente, enPlazo)).toBe(true)
     expect(sePuedeCancelar({ ...reciente, estado: 'CANCELADO' }, enPlazo)).toBe(false)
+  })
+})
+
+describe('slugDesdeLink', () => {
+  it.each([
+    'don-ramon',
+    ' Don-Ramon ',
+    'barberya.com.ar/don-ramon',
+    'https://barberya.com.ar/don-ramon/reservar?servicio=3',
+    'https://www.barberya.com.ar/don-ramon#x',
+  ])('%s → don-ramon', (texto) => {
+    expect(slugDesdeLink(texto)).toBe('don-ramon')
+  })
+
+  it.each(['', 'barberya.com.ar', 'https://instagram.com/don-ramon', 'don ramón', 'barberya.com.ar/panel'])(
+    '"%s" no sirve',
+    (texto) => {
+      expect(slugDesdeLink(texto)).toBeNull()
+    },
+  )
+})
+
+describe('inicialesDe', () => {
+  it('saltea "Barbería" si hay algo más', () => {
+    expect(inicialesDe('Barbería Don Ramón')).toBe('DR')
+    expect(inicialesDe('Ibiza Barber')).toBe('IB')
+    expect(inicialesDe('Barbería')).toBe('B')
   })
 })

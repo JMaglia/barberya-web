@@ -7,6 +7,7 @@ import {
   json,
   problema,
   renderConRutas,
+  rutaActual,
   simularFetch,
   urlsPedidas,
   usuarioDePrueba,
@@ -115,7 +116,8 @@ describe('MisTurnosPage', () => {
   it('saluda, y el avatar lleva a Mi cuenta', async () => {
     backend()
     renderizar()
-    expect(await screen.findByRole('heading', { name: 'Hola, Lucas' })).toBeInTheDocument()
+    expect(await screen.findByText('Hola, Lucas')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Tenés 3 turnos' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/mi-cuenta')
   })
 
@@ -124,7 +126,9 @@ describe('MisTurnosPage', () => {
     renderizar()
 
     const destacado = await screen.findByRole('group', { name: 'Turno Viernes 11 · 17:00 en Barbería Lucas' })
-    expect(within(destacado).getByText('Próximo turno')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Próximo turno' })).toBeInTheDocument()
+    expect(within(destacado).getByText('Viernes 11 dic · 17:00')).toBeInTheDocument()
+    expect(within(destacado).getByText('Podés cancelar hasta hoy a las 17:00.')).toBeInTheDocument()
     expect(within(destacado).getByText('Mañana')).toBeInTheDocument()
     expect(within(destacado).getByText(/\$\s*8\.000/)).toBeInTheDocument()
     expect(within(destacado).getByText('Corte · 30 min')).toBeInTheDocument()
@@ -204,34 +208,33 @@ describe('MisTurnosPage', () => {
     renderizar()
 
     const lucasCard = await screen.findByRole('group', { name: 'Barbería Lucas' })
-    expect(lucasCard).toHaveTextContent('3 visitas · Último: Corte')
+    expect(lucasCard).toHaveTextContent('3 visitas · Corte')
     expect(within(lucasCard).getByRole('link', { name: 'Repetir turno' })).toHaveAttribute(
       'href',
       '/barberia-lucas/reservar?servicio=3',
     )
 
     const tanoCard = screen.getByRole('group', { name: 'El Tano' })
-    expect(tanoCard).toHaveTextContent('1 visita · Último: Barba')
+    expect(tanoCard).toHaveTextContent('1 visita · Barba')
     expect(within(tanoCard).getByRole('link', { name: 'Repetir turno' })).toHaveAttribute(
       'href',
       '/el-tano/reservar?servicio=9',
     )
   })
 
-  it('historial: los últimos 5 con su estado, "Ver todo" y "Cargar más"', async () => {
+  it('historial: los últimos 3 con su estado, "Ver todo" y "Cargar más"', async () => {
     const fetchMock = backend()
     renderizar()
 
     const historial = await screen.findByRole('region', { name: 'Historial' })
-    expect(within(historial).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(historial).getAllByRole('listitem')).toHaveLength(3)
     expect(within(historial).getByText('Cancelado')).toBeInTheDocument()
+    await userEvent.click(within(historial).getByRole('button', { name: 'Ver todo' }))
+    expect(within(historial).getAllByRole('listitem')).toHaveLength(6)
     expect(within(historial).getByText('Ausente')).toBeInTheDocument()
     expect(
       within(historial).getByRole('link', { name: 'Repetir Corte y barba en Barbería Lucas' }),
     ).toHaveAttribute('href', '/barberia-lucas/reservar?servicio=4')
-
-    await userEvent.click(within(historial).getByRole('button', { name: 'Ver todo' }))
-    expect(within(historial).getAllByRole('listitem')).toHaveLength(6)
 
     await userEvent.click(within(historial).getByRole('button', { name: 'Cargar más' }))
     await waitFor(() => expect(within(historial).getAllByRole('listitem')).toHaveLength(7))
@@ -239,19 +242,80 @@ describe('MisTurnosPage', () => {
     expect(within(historial).queryByRole('button', { name: 'Cargar más' })).not.toBeInTheDocument()
   })
 
-  it('sin ningún turno: EmptyState que explica cómo reservar, sin "Sacar turno"', async () => {
+  it('un turno hoy que ya no se puede cancelar: dirección, cómo llegar y WhatsApp en vez de calendario', async () => {
+    const barberia = { ...lucas, direccion: 'Av. Rivadavia 1234', telefono: '11 5555-5555' }
+    backend({
+      proximos: [
+        turno(24, '2026-12-10T17:00:00-03:00', { barberia, cancelableHasta: '2026-12-09T17:00:00-03:00' }),
+      ],
+    })
+    renderizar()
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Te esperan hoy a las 17:00' }),
+    ).toBeInTheDocument()
+    const destacado = tarjeta(/Jueves 10/)
+    expect(within(destacado).getByText('Av. Rivadavia 1234')).toBeInTheDocument()
+    expect(within(destacado).getByRole('link', { name: 'Cómo llegar' })).toBeInTheDocument()
+    expect(within(destacado).getByRole('link', { name: 'Escribirle' }).getAttribute('href')).toMatch(
+      /^https:\/\/wa\.me\/5491155555555\?text=/,
+    )
+    expect(within(destacado).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(destacado).getByText(/Ya pasó el plazo/)).toBeInTheDocument()
+  })
+
+  it('primer turno, sin historial: avisa que después lo va a poder repetir', async () => {
+    backend({ proximos: [proximo], pasados: [[]] })
+    renderizar()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Te esperan mañana a las 17:00' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Es tu primera vez en Barbería Lucas')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Historial' })).not.toBeInTheDocument()
+  })
+
+  it('cuenta nueva: pide el link de la barbería y lleva a su página', async () => {
     backend({ proximos: [], pasados: [[]] })
     renderizar()
 
-    expect(await screen.findByRole('heading', { name: 'Todavía no tenés turnos' })).toBeInTheDocument()
-    expect(screen.getByText(/entrá al link que te pasó tu barbería/)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Sacar turno/ })).not.toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Reservá tu primer turno' }),
+    ).toBeInTheDocument()
+    const campo = screen.getByLabelText('¿Cuál es el link de tu barbería?')
+    await userEvent.type(campo, 'https://instagram.com/lucas')
+    await userEvent.click(screen.getByRole('button', { name: 'Ir a la barbería' }))
+    expect(await screen.findByText(/Revisá el link/)).toBeInTheDocument()
+
+    await userEvent.clear(campo)
+    await userEvent.type(campo, 'https://barberya.com.ar/barberia-lucas')
+    await userEvent.click(screen.getByRole('button', { name: 'Ir a la barbería' }))
+    expect(await rutaActual()).toBe('/barberia-lucas')
   })
 
-  it('sin próximos pero con historial: lo dice y muestra el resto', async () => {
+  it('sin próximos pero con historial: "Reservar de nuevo" en la última, y las otras abajo', async () => {
     backend({ proximos: [] })
     renderizar()
-    expect(await screen.findByText('No tenés turnos próximos')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Historial' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '¿Cuándo te cortás de nuevo?' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Último: sábado 5 dic · Corte')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Reservar de nuevo' })).toHaveAttribute(
+      'href',
+      '/barberia-lucas/reservar?servicio=3',
+    )
+    expect(screen.getByRole('heading', { name: 'Otras barberías' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Barbería Lucas' })).not.toBeInTheDocument()
+    expect(tarjeta(/El Tano/)).toBeInTheDocument()
+  })
+
+  it('solo cancelados: no dice "de nuevo" ni inventa una última visita', async () => {
+    backend({
+      proximos: [],
+      pasados: [[completado(15, '2026-11-28T10:00:00-03:00', { estado: 'CANCELADO' })]],
+    })
+    renderizar()
+    expect(await screen.findByRole('heading', { level: 1, name: '¿Cuándo te cortás?' })).toBeInTheDocument()
+    expect(screen.queryByText(/^Último/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Reservar turno' })).toBeInTheDocument()
   })
 })

@@ -4,7 +4,7 @@ import { authDuenio, renderConRutas } from '../test/renderConRutas'
 import { RaizLayout } from './RaizLayout'
 
 describe('RaizLayout', () => {
-  it.each(['/', '/mis-turnos', '/panel-de-lucas', '/panel/crear-barberia'])(
+  it.each(['/', '/mi-cuenta', '/mis-turnos-de-lucas', '/panel-de-lucas', '/panel/crear-barberia'])(
     'en %s muestra la barra general',
     (ruta) => {
       renderConRutas(<RaizLayout />, { ruta, auth: authDuenio() })
@@ -13,8 +13,8 @@ describe('RaizLayout', () => {
     },
   )
 
-  it.each(['/panel', '/panel/agenda', '/panel/clientes/21'])(
-    'en %s no: el panel tiene su propio encabezado',
+  it.each(['/panel', '/panel/agenda', '/panel/clientes/21', '/mis-turnos'])(
+    'en %s no: tiene su propio encabezado',
     (ruta) => {
       renderConRutas(<RaizLayout />, { ruta, auth: authDuenio() })
       expect(screen.queryByRole('navigation')).not.toBeInTheDocument()

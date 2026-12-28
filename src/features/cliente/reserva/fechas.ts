@@ -21,6 +21,7 @@ export function horaEnZona(instante: string, zona: string): string {
 const comoDiaUtc = (fecha: string) => new Date(`${fecha}T00:00:00Z`)
 const NOMBRE_DIA = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', weekday: 'long' })
 const DIA_CORTO = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', weekday: 'short' })
+const MES_CORTO = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', month: 'short' })
 const MES = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', month: 'long' })
 
 const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
@@ -92,6 +93,35 @@ export function textoTurno(iso: string): string {
 export function textoTurnoLargo(iso: string): string {
   const { fecha, hora } = partesDelTurno(iso)
   return `${textoDia(fecha)} de ${MES.format(comoDiaUtc(fecha))} · ${hora}`
+}
+
+/** Para el historial: { dia: 17, mes: "dic" }. */
+export function diaYMes(iso: string): { dia: number; mes: string } {
+  const { fecha } = partesDelTurno(iso)
+  return { dia: Number(fecha.slice(8, 10)), mes: MES_CORTO.format(comoDiaUtc(fecha)).replace('.', '') }
+}
+
+/** "Jueves 17 dic · 17:00" de un turno. */
+export function textoTurnoConMes(iso: string): string {
+  const { fecha, hora } = partesDelTurno(iso)
+  return `${textoDia(fecha)} ${diaYMes(iso).mes} · ${hora}`
+}
+
+/** "Hoy", "Mañana" o "En 5 días", contando días de calendario en la hora de la barbería. */
+export function cuantoFalta(iso: string, ahora: Date = new Date()): string {
+  const relativa = etiquetaRelativa(iso, ahora)
+  if (relativa) return relativa
+  const { fecha, offsetMin } = partesDelTurno(iso)
+  const dias =
+    (comoDiaUtc(fecha).getTime() - comoDiaUtc(hoyConOffset(offsetMin, ahora)).getTime()) / 86_400_000
+  return dias > 0 ? `En ${dias} días` : ''
+}
+
+/** Para el medio de una frase: "hoy a las 17:00", "mañana a las 17:00" o "el jueves 17 a las 17:00". */
+export function cuandoEs(iso: string, ahora: Date = new Date()): string {
+  const { fecha, hora } = partesDelTurno(iso)
+  const dia = etiquetaRelativa(iso, ahora)?.toLowerCase() ?? `el ${textoDia(fecha).toLowerCase()}`
+  return `${dia} a las ${hora}`
 }
 
 /** "20 h" o "20:30 h". */
