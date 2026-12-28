@@ -72,7 +72,8 @@ describe('PanelLayout: barra de abajo', () => {
     '/panel/configuracion/datos',
   ])('en la pantalla interna %s no hay barra ni encabezado con logo', (ruta) => {
     renderizar(ruta)
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    // El menú lateral de compu está siempre: se oculta con clases.
+    expect(screen.queryByRole('navigation', { name: 'Secciones del panel' })).not.toBeInTheDocument()
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
   })
 })

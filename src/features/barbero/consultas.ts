@@ -58,9 +58,12 @@ export const CLAVES = {
 /** Desde cuántos caracteres busca el backend (`q` más corto es 400). */
 export const BUSQUEDA_MIN = 2
 
+/** Con `pedir: false` no manda el pedido: muestra lo que haya en la caché, si otra pantalla ya lo cargó. */
+type OpcionesConsulta = { pedir?: boolean }
+
 /** Datos y reglas de la barbería del barbero logueado. */
-export function useBarberia() {
-  return useQuery({ queryKey: CLAVES.barberia, queryFn: barberoApi.obtenerBarberia })
+export function useBarberia({ pedir = true }: OpcionesConsulta = {}) {
+  return useQuery({ queryKey: CLAVES.barberia, queryFn: barberoApi.obtenerBarberia, enabled: pedir })
 }
 
 /** PATCH de la barbería: deja la respuesta en la caché y la invalida para que la vuelvan a pedir. */
@@ -518,8 +521,8 @@ export function useReactivarProveedor() {
 }
 
 /** Suscripción de la barbería del token: anda aunque esté vencida (no la corta el 402). */
-export function useSuscripcion() {
-  return useQuery({ queryKey: CLAVES.suscripcion, queryFn: barberoApi.obtenerSuscripcion })
+export function useSuscripcion({ pedir = true }: OpcionesConsulta = {}) {
+  return useQuery({ queryKey: CLAVES.suscripcion, queryFn: barberoApi.obtenerSuscripcion, enabled: pedir })
 }
 
 /** Planes que se pueden contratar, con su precio y lo que incluyen. */

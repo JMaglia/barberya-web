@@ -32,6 +32,7 @@ export function ClientesPage() {
 
   return (
     <PantallaPanel
+      ancho="ancho"
       titulo={activos ? 'Mis clientes' : 'Clientes dados de baja'}
       volverA={activos ? undefined : '/panel/clientes'}
       acciones={

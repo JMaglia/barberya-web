@@ -7,7 +7,7 @@ const clases = (elemento: ReactElement) =>
   [...(render(elemento).container.firstElementChild?.classList ?? [])].sort()
 
 describe('AppShell', () => {
-  it('sin variant (el panel): toda la pantalla y columna de 480px, también en compu', () => {
+  it('sin variant: toda la pantalla y columna de 480px, también en compu', () => {
     expect(clases(<AppShell>Hola</AppShell>)).toEqual(
       [
         'mx-auto',
@@ -22,6 +22,13 @@ describe('AppShell', () => {
         'pb-[max(24px,env(safe-area-inset-bottom))]',
       ].sort(),
     )
+  })
+
+  it('panel: en el celular, igual que sin variant; desde lg, al lado del menú y sin tope de ancho', () => {
+    const app = clases(<AppShell>Hola</AppShell>)
+    const panel = clases(<AppShell variant="panel">Hola</AppShell>)
+    expect(panel.filter((clase) => !clase.startsWith('lg:'))).toEqual(app)
+    expect(panel).toEqual(expect.arrayContaining(['lg:max-w-none', 'lg:px-9']))
   })
 
   it('page: ocupa el alto que deja el encabezado y se ensancha desde lg', () => {

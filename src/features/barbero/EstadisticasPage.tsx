@@ -63,7 +63,7 @@ export function EstadisticasPage() {
   const barberia = useBarberia()
   if (barberia.isSuccess) return <ContenidoEstadisticas zona={barberia.data.zonaHoraria} />
   return (
-    <PantallaPanel titulo="Estadísticas">
+    <PantallaPanel titulo="Estadísticas" ancho="ancho">
       {barberia.isError ? (
         <ErrorDeCargaConEspera error={barberia.error} onReintentar={() => void barberia.refetch()} />
       ) : (
@@ -105,6 +105,7 @@ function ContenidoEstadisticas({ zona }: { zona: string }) {
   return (
     <PantallaPanel
       titulo="Estadísticas"
+      ancho="ancho"
       acciones={
         !planInsuficiente && (
           <SelectorPastilla

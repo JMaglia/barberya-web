@@ -32,7 +32,12 @@ export function GastosPage() {
   const barberia = useBarberia()
 
   return (
-    <PantallaPanel titulo="Mis gastos" bajada="Control de gastos de la barbería" volverA="/panel">
+    <PantallaPanel
+      titulo="Mis gastos"
+      bajada="Control de gastos de la barbería"
+      volverA="/panel"
+      ancho="medio"
+    >
       {barberia.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />

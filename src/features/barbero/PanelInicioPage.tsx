@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { BarberiaResponse } from '../../api/types'
 import { Avatar, buttonClassName, Card, Chip, cx, EmptyState, Label, Spinner } from '../../components/ui'
-import { claseFila, linkTexto } from '../../lib/estilos'
+import { ANCHO_PANEL, claseFila, linkTexto } from '../../lib/estilos'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import { textoFechaLarga } from '../../lib/textoFechas'
@@ -36,7 +36,7 @@ function Cargando() {
 export function PanelInicioPage() {
   const barberia = useBarberia()
   return (
-    <section className="flex flex-col gap-5 pt-3">
+    <section className={cx('flex flex-col gap-5 pt-3', ANCHO_PANEL.ancho)}>
       {barberia.isPending ? (
         <Cargando />
       ) : barberia.isError ? (

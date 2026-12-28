@@ -65,7 +65,7 @@ export function AgendaPage() {
   const horarios = useHorarios()
 
   return (
-    <PantallaPanel titulo="Agenda">
+    <PantallaPanel titulo="Agenda" ancho="ancho">
       {barberia.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />

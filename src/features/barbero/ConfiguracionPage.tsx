@@ -35,7 +35,7 @@ export function ConfiguracionPage() {
   const { cerrarSesion, saliendo } = useCerrarSesion()
 
   return (
-    <PantallaPanel titulo="Ajustes">
+    <PantallaPanel titulo="Ajustes" ancho="medio">
       {barberia.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />

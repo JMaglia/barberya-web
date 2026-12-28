@@ -21,7 +21,7 @@ export function ElegirPlanPage() {
   const elegido = tocado ?? planInicial(suscripcion.data)
   const nombreElegido = planes.data?.find((plan) => plan.codigo === elegido)?.nombre
   return (
-    <PantallaPanel titulo="Elegir plan" volverA={RUTA_PLAN}>
+    <PantallaPanel titulo="Elegir plan" volverA={RUTA_PLAN} ancho="medio">
       {planes.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />

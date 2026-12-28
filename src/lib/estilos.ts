@@ -15,3 +15,13 @@ export const claseFila =
 export const CLASE_TARJETA_COMPU =
   'lg:mx-auto lg:my-7 lg:w-full lg:max-w-[466px] lg:flex-none ' +
   'lg:rounded-tarjeta lg:border lg:border-borde lg:bg-superficie lg:p-8'
+
+/** Ancho máximo de las pantallas del panel en compu. En el celular no cambia nada. */
+export const ANCHO_PANEL = {
+  ancho: 'lg:max-w-[1120px]',
+  medio: 'lg:max-w-[760px]',
+  angosto: 'lg:max-w-[640px]',
+}
+
+/** Título de las pantallas del panel en compu: 32px. */
+export const TITULO_PANEL_COMPU = 'lg:text-[32px]'
