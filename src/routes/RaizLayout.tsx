@@ -10,6 +10,8 @@ export function RaizLayout() {
   const { pathname } = useLocation()
   // El panel tiene su propio encabezado (PanelLayout).
   const enPanel = /^\/panel(\/|$)/.test(pathname) && pathname !== RUTA_CREAR_BARBERIA
+  // Mis turnos también (EncabezadoMisTurnos).
+  const conEncabezadoPropio = enPanel || /^\/mis-turnos\/?$/.test(pathname)
 
   // 402 SUSCRIPCION_VENCIDA en cualquier pedido → pantalla del plan.
   useEffect(() => {
@@ -19,7 +21,7 @@ export function RaizLayout() {
 
   return (
     <div className="min-h-dvh text-texto">
-      {!enPanel && (
+      {!conEncabezadoPropio && (
         <nav className="flex items-center gap-4 border-b border-borde px-5 py-3 text-sm font-medium text-apagado">
           <Link to="/" className="font-titulo text-base font-bold text-texto">
             BarberYA
