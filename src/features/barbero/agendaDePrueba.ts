@@ -113,6 +113,7 @@ export function simularAgenda({
     ),
   cargar = (body) => turnoCargado(body),
   ficha = () => json(404),
+  horarios = () => json(200, franjasDePrueba),
 }: {
   turnos?: TurnoAgendaResponse[]
   bloqueos?: DiaAgenda['bloqueos']
@@ -122,10 +123,11 @@ export function simularAgenda({
   cargar?: (body: CargarTurnoRequest) => Response
   /** GET /api/v1/clientes/{id} (la ficha de "Reservar turno" desde Clientes). */
   ficha?: (id: number) => Response
+  horarios?: () => Response
 } = {}) {
   return simularFetch((url, metodo, body) => {
     if (url.endsWith('/api/v1/barberia')) return json(200, barberiaDePrueba)
-    if (url.endsWith('/api/v1/horarios')) return json(200, franjasDePrueba)
+    if (url.endsWith('/api/v1/horarios')) return horarios()
     if (url.includes('/api/v1/servicios')) return json(200, serviciosDePrueba)
     const busqueda = /\/api\/v1\/clientes\/buscar\?q=(.*)$/.exec(url)
     if (busqueda) return buscar(decodeURIComponent(busqueda[1]))

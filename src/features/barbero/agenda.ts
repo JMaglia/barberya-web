@@ -176,11 +176,15 @@ export function huecosDelDia({
     .map(([inicio, fin]) => ({ inicio: aHora(inicio), fin: aHora(fin) }))
 }
 
+/** Si el bloqueo toma el día entero (los de varios días, en los del medio). */
+export const bloqueadoTodoElDia = (bloqueo: BloqueoDia, fecha: string, zona: string) =>
+  minutoEnDia(bloqueo.inicio, fecha, zona) === 0 && minutoEnDia(bloqueo.fin, fecha, zona) === MINUTOS_DIA
+
 /** Cómo se lee un bloqueo dentro de un día: "Todo el día" o "14:00 a 18:00". */
 export function textoBloqueoEnDia(bloqueo: BloqueoDia, fecha: string, zona: string) {
   const inicio = minutoEnDia(bloqueo.inicio, fecha, zona)
   const fin = minutoEnDia(bloqueo.fin, fecha, zona)
-  if (inicio === 0 && fin === MINUTOS_DIA) return 'Todo el día'
+  if (bloqueadoTodoElDia(bloqueo, fecha, zona)) return 'Todo el día'
   // Un bloqueo que termina a las 00:00 del día siguiente se lee "hasta las 24:00" como "hasta el final del día".
   return fin === MINUTOS_DIA ? `Desde las ${aHora(inicio)}` : `${aHora(inicio)} a ${aHora(fin)}`
 }
