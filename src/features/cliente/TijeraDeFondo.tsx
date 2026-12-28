@@ -17,7 +17,7 @@ export function TijeraDeFondo({ enCelular }: { enCelular: boolean }) {
       <IconoTijeras
         size={190}
         strokeWidth={0.8}
-        className="absolute top-14 -right-12 -rotate-24 text-oro opacity-10 min-[520px]:right-0 lg:top-16 lg:-right-16 lg:size-[300px]"
+        className="absolute top-14 -right-12 -rotate-24 text-oro opacity-10 min-[520px]:right-0 lg:top-16 lg:-right-16 lg:size-[300px] lg:opacity-6"
       />
     </div>
   )
