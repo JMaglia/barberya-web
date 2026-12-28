@@ -30,7 +30,12 @@ export function ElegirPlanPage() {
         <ErrorDeCargaConEspera error={planes.error} onReintentar={() => void planes.refetch()} />
       ) : (
         <>
-          <SelectableCardGroup label="Elegí tu plan" value={elegido} onChange={setTocado} className="gap-4!">
+          <SelectableCardGroup
+            label="Elegí tu plan"
+            value={elegido}
+            onChange={setTocado}
+            className="gap-4! lg:grid lg:grid-cols-2"
+          >
             {ordenarPlanes(planes.data).map((plan) => (
               <TarjetaPlan
                 key={plan.codigo}

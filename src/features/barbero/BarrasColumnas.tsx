@@ -61,7 +61,10 @@ export function BarrasColumnas({
                   </rect>
                 )}
               </svg>
-              <span className={cx('text-detalle', destacada && 'font-semibold text-texto')}>
+              {/* Entre 1024 y 1280px las columnas son angostas: más chico, para que los días no se toquen. */}
+              <span
+                className={cx('text-detalle lg:max-xl:text-[11px]', destacada && 'font-semibold text-texto')}
+              >
                 {item.etiqueta}
               </span>
             </div>

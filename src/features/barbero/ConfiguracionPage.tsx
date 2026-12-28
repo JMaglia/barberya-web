@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
-import { Avatar, buttonClassName, Caption, Card, ICON_PROPS, Spinner } from '../../components/ui'
+import { Avatar, buttonClassName, Caption, Card, cx, ICON_PROPS, Spinner } from '../../components/ui'
 import { claseFila } from '../../lib/estilos'
 import { nombreZona } from '../../lib/zonasHorarias'
 import { useBarberia, useHorarios, useServicios } from './consultas'
@@ -27,6 +27,10 @@ import { TarjetaApariencia } from './TarjetaApariencia'
 import { TarjetaLink } from './TarjetaLink'
 import { useCerrarSesion } from './useCerrarSesion'
 
+/** Compu: las tarjetas en la primera columna y la lista de accesos en la segunda. La última fila absorbe lo que sobra. */
+const grillaCompu =
+  'lg:grid lg:grid-cols-2 lg:grid-rows-[auto_auto_auto_auto_1fr] lg:items-start lg:*:col-start-1'
+
 /** Ajustes (diseño D4): datos de la barbería, link para compartir y accesos a cada sección. */
 export function ConfiguracionPage() {
   const barberia = useBarberia()
@@ -35,7 +39,7 @@ export function ConfiguracionPage() {
   const { cerrarSesion, saliendo } = useCerrarSesion()
 
   return (
-    <PantallaPanel titulo="Ajustes" ancho="medio">
+    <PantallaPanel titulo="Ajustes" ancho="medio" className={cx(barberia.isSuccess && grillaCompu)}>
       {barberia.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />
@@ -47,8 +51,8 @@ export function ConfiguracionPage() {
           <Card className="flex items-center gap-3">
             <Avatar name={barberia.data.nombre} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-bold">{barberia.data.nombre}</p>
-              <Caption className="truncate">
+              <p className="truncate font-bold lg:whitespace-normal">{barberia.data.nombre}</p>
+              <Caption className="truncate lg:whitespace-normal">
                 {nombreZona(barberia.data.zonaHoraria)} · {barberia.data.telefono}
               </Caption>
             </div>
@@ -64,7 +68,7 @@ export function ConfiguracionPage() {
 
           <TarjetaLink slug={barberia.data.slug} compartirComo={barberia.data.nombre} />
 
-          <Card padding="none">
+          <Card padding="none" className="lg:col-start-2! lg:row-span-4 lg:row-start-2">
             <ul className="divide-y divide-borde">
               <li>
                 <Link to="/panel/servicios" aria-label="Mis servicios y precios" className={claseFila}>
