@@ -32,7 +32,7 @@ function loginOk() {
 describe('IngresarPage: validaciones', () => {
   it('pide mail y contraseña', async () => {
     const fetchMock = loginOk()
-    renderConRutas(<IngresarPage />, { ruta: '/entrar' })
+    renderConRutas(<IngresarPage />, { ruta: '/entrar?con=mail' })
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
     expect(await screen.findByText('Ingresá tu mail')).toBeInTheDocument()
     expect(screen.getByText('Ingresá tu contraseña')).toBeInTheDocument()
@@ -41,7 +41,7 @@ describe('IngresarPage: validaciones', () => {
 
   it('rechaza un mail inválido', async () => {
     loginOk()
-    renderConRutas(<IngresarPage />, { ruta: '/entrar' })
+    renderConRutas(<IngresarPage />, { ruta: '/entrar?con=mail' })
     await userEvent.type(screen.getByLabelText('Mail'), 'lucas@')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'x')
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -50,7 +50,7 @@ describe('IngresarPage: validaciones', () => {
 
   it('manda mantenerSesion (marcado por defecto)', async () => {
     const fetchMock = loginOk()
-    renderConRutas(<IngresarPage />, { ruta: '/entrar' })
+    renderConRutas(<IngresarPage />, { ruta: '/entrar?con=mail' })
     expect(screen.getByRole('checkbox', { name: 'Mantener sesión iniciada' })).toBeChecked()
     await completarYEnviar()
     await rutaActual()
@@ -65,14 +65,19 @@ describe('IngresarPage: validaciones', () => {
 
 describe('IngresarPage: redirección por rol', () => {
   const casos: Array<[string, MeResponse, string, string]> = [
-    ['DUENO con barbería → panel', { ...usuarioDePrueba, rol: 'DUENO', barberiaId: 3 }, '/entrar', '/panel'],
+    [
+      'DUENO con barbería → panel',
+      { ...usuarioDePrueba, rol: 'DUENO', barberiaId: 3 },
+      '/entrar?con=mail',
+      '/panel',
+    ],
     [
       'sin barbería desde la entrada del barbero → crear barbería',
       usuarioDePrueba,
       '/entrar?volver=%2Fpanel%2Fcrear-barberia',
       '/panel/crear-barberia',
     ],
-    ['cliente → mis turnos', usuarioDePrueba, '/entrar', '/mis-turnos'],
+    ['cliente → mis turnos', usuarioDePrueba, '/entrar?con=mail', '/mis-turnos'],
   ]
 
   it.each(casos)('%s', async (_, me, ruta, destino) => {
@@ -87,7 +92,7 @@ describe('IngresarPage: redirección por rol', () => {
   it('si ya tenía sesión, va directo a su pantalla', async () => {
     const dueno = { ...usuarioDePrueba, rol: 'DUENO' as const, barberiaId: 3 }
     renderConRutas(<IngresarPage />, {
-      ruta: '/entrar',
+      ruta: '/entrar?con=mail',
       auth: authFalso({ usuario: dueno, autenticado: true, rol: 'DUENO', barberiaId: 3 }),
     })
     expect(await rutaActual()).toBe('/panel')
@@ -98,7 +103,7 @@ describe('IngresarPage: errores', () => {
   it('401: mail o contraseña incorrectos', async () => {
     simularFetch(() => problema(401, { title: 'No autorizado', detail: 'Mail o contraseña incorrectos' }))
     const auth = authFalso()
-    renderConRutas(<IngresarPage />, { ruta: '/entrar', auth })
+    renderConRutas(<IngresarPage />, { ruta: '/entrar?con=mail', auth })
     await completarYEnviar()
     expect(await screen.findByRole('alert')).toHaveTextContent(MENSAJE_CREDENCIALES_INVALIDAS)
     expect(auth.login).not.toHaveBeenCalled()
@@ -118,7 +123,7 @@ describe('IngresarPage: errores', () => {
         { 'Retry-After': '65' },
       ),
     )
-    renderConRutas(<IngresarPage />, { ruta: '/entrar' })
+    renderConRutas(<IngresarPage />, { ruta: '/entrar?con=mail' })
     await completarYEnviar(user)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Hiciste demasiados intentos')
@@ -136,8 +141,35 @@ describe('IngresarPage: errores', () => {
       'fetch',
       vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
     )
-    renderConRutas(<IngresarPage />, { ruta: '/entrar' })
+    renderConRutas(<IngresarPage />, { ruta: '/entrar?con=mail' })
     await completarYEnviar()
     expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos conectarnos')
+  })
+})
+
+describe('IngresarPage: cliente o barbero', () => {
+  it.each(['/entrar', '/entrar?volver=https%3A%2F%2Fevil.com'])(
+    'en %s pregunta quién entra',
+    async (ruta) => {
+      renderConRutas(<IngresarPage />, { ruta })
+      expect(await screen.findByRole('heading', { name: '¿Cómo querés entrar?' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /Soy cliente/ })).toHaveAttribute(
+        'href',
+        '/ingresar?volver=%2Fmis-turnos',
+      )
+      expect(screen.getByRole('link', { name: /Soy barbero/ })).toHaveAttribute(
+        'href',
+        '/entrar?volver=%2Fpanel%2Fcrear-barberia',
+      )
+    },
+  )
+
+  it('con destino no pregunta: el barbero ve su login', async () => {
+    renderConRutas(<IngresarPage />, { ruta: '/entrar?volver=%2Fpanel%2Fcrear-barberia' })
+    expect(await screen.findByRole('heading', { name: 'Ingresá a tu barbería' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Entrá por acá' })).toHaveAttribute(
+      'href',
+      '/ingresar?volver=%2Fmis-turnos',
+    )
   })
 })

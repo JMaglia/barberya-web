@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { authApi } from '../../../api/auth'
 import { esApiError } from '../../../api/errors'
@@ -13,6 +13,7 @@ import { useAuth } from '../../../auth/useAuth'
 import { AvisoError } from '../../../components/compartidos/AvisoError'
 import { AppHeader, Button, TextField } from '../../../components/ui'
 import { aplicarErrorApi } from '../../../lib/errores'
+import { linkTexto } from '../../../lib/estilos'
 import { emailCampo } from '../../../lib/validaciones'
 import { useBarberiaPublica } from '../consultas'
 import { BotonGoogle } from './BotonGoogle'
@@ -114,7 +115,7 @@ export function IngresarClientePage() {
   return (
     <section className="mx-auto flex w-full max-w-[480px] flex-col gap-6 px-5 py-4">
       {emailEnviado === null ? (
-        <AppHeader title={nombreBarberia ?? 'BarberYA'} backTo={rutaDeVueltaSegura(volver) ?? '/'} />
+        <AppHeader title={nombreBarberia ?? 'BarberYA'} backTo={rutaAtras(volver)} />
       ) : (
         <AppHeader title={nombreBarberia ?? 'BarberYA'} onBack={cambiarMail} />
       )}
@@ -157,10 +158,27 @@ export function IngresarClientePage() {
               {bloqueado ? `Probá de nuevo en ${espera.texto}` : 'Enviarme un código'}
             </Button>
           </form>
+
+          <p className="text-center text-[15px]">
+            <span className="text-apagado">¿Tu cuenta tiene contraseña?</span>{' '}
+            <Link
+              to={`/entrar?volver=${encodeURIComponent(rutaDeVueltaSegura(volver) ?? '/mis-turnos')}`}
+              className={linkTexto}
+            >
+              Entrá con ella
+            </Link>
+          </p>
         </>
       )}
     </section>
   )
+}
+
+/** Mis turnos y Mi cuenta piden sesión: volver ahí traería de nuevo a esta pantalla, así que va a elegir el acceso. */
+function rutaAtras(volver: string | null): string {
+  const destino = rutaDeVueltaSegura(volver)
+  if (destino === null) return '/'
+  return /^\/(mis-turnos|mi-cuenta)(\/|\?|$)/.test(destino) ? '/entrar' : destino
 }
 
 /** Nombre de la barbería de la que viene el cliente, para el encabezado. Si no se puede obtener, null. */

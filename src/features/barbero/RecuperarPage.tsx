@@ -12,6 +12,7 @@ import { linkTexto } from '../../lib/estilos'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
 import { emailCampo } from '../../lib/validaciones'
 import { barberoApi } from './api'
+import { RUTA_ENTRAR_CON_MAIL } from './rutaSegunRol'
 
 export const MENSAJE_RECUPERAR_ENVIADO =
   'Si el mail está registrado, te mandamos un link para restablecer la contraseña. Revisá también el correo no deseado.'
@@ -49,7 +50,7 @@ export function RecuperarPage() {
             {MENSAJE_RECUPERAR_ENVIADO}
           </p>
         </Card>
-        <Link to="/entrar" className={buttonClassName('secondary', true)}>
+        <Link to={RUTA_ENTRAR_CON_MAIL} className={buttonClassName('secondary', true)}>
           Volver a ingresar
         </Link>
       </PantallaAcceso>
@@ -76,7 +77,7 @@ export function RecuperarPage() {
         </Button>
       </form>
       <p className="text-center text-[15px]">
-        <Link to="/entrar" className={linkTexto}>
+        <Link to={RUTA_ENTRAR_CON_MAIL} className={linkTexto}>
           Volver a ingresar
         </Link>
       </p>

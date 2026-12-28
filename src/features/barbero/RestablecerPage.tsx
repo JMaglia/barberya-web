@@ -11,6 +11,7 @@ import { aplicarErrorApi } from '../../lib/errores'
 import { linkTexto } from '../../lib/estilos'
 import { barberoApi } from './api'
 import { PASSWORD_MAX, PASSWORD_MIN, passwordNueva } from './esquemas'
+import { RUTA_ENTRAR_CON_MAIL } from './rutaSegunRol'
 
 export const MENSAJE_LINK_INVALIDO = 'El link para restablecer la contraseña no es válido o venció.'
 
@@ -62,7 +63,7 @@ export function RestablecerPage() {
     try {
       await restablecer.mutateAsync({ token, nuevaPassword: datos.nuevaPassword })
       toast({ tipo: 'exito', mensaje: 'Listo, ya podés entrar con tu nueva contraseña' })
-      navigate('/entrar', { replace: true })
+      navigate(RUTA_ENTRAR_CON_MAIL, { replace: true })
     } catch (e) {
       // 400 sin errores por campo = el token no sirve (venció o ya se usó). Con errores, es la contraseña.
       if (esApiError(e) && e.status === 400 && !e.errores.nuevaPassword) {

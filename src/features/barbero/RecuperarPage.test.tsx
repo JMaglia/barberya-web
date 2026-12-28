@@ -29,7 +29,10 @@ describe('RecuperarPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mandame el link' }))
     expect(await screen.findByText(MENSAJE_RECUPERAR_ENVIADO)).toBeInTheDocument()
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/v1\/auth\/recuperar$/)
-    expect(screen.getByRole('link', { name: 'Volver a ingresar' })).toHaveAttribute('href', '/entrar')
+    expect(screen.getByRole('link', { name: 'Volver a ingresar' })).toHaveAttribute(
+      'href',
+      '/entrar?con=mail',
+    )
   })
 
   it('429: muestra el detalle y deshabilita el botón', async () => {

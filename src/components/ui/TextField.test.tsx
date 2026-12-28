@@ -25,4 +25,21 @@ describe('TextField', () => {
     expect(campo).toHaveAttribute('aria-invalid', 'true')
     expect(campo).toHaveAccessibleDescription('Ese link ya está en uso')
   })
+
+  it('con type password, el ojito muestra y oculta lo escrito sin enviar el formulario', async () => {
+    render(<TextField label="Contraseña" type="password" />)
+    const campo = screen.getByLabelText('Contraseña')
+    await userEvent.type(campo, 'secreta1')
+    expect(campo).toHaveAttribute('type', 'password')
+
+    const mostrar = screen.getByRole('button', { name: 'Mostrar contraseña' })
+    expect(mostrar).toHaveAttribute('type', 'button')
+    await userEvent.click(mostrar)
+    expect(campo).toHaveAttribute('type', 'text')
+    expect(campo).toHaveValue('secreta1')
+    expect(campo).toHaveFocus()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar contraseña' }))
+    expect(campo).toHaveAttribute('type', 'password')
+  })
 })

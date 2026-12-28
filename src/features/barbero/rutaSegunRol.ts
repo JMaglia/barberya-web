@@ -3,6 +3,9 @@ import { rutaDeVueltaSegura } from '../../auth/rutaDeVuelta'
 
 export const RUTA_CREAR_BARBERIA = '/panel/crear-barberia'
 
+/** /entrar directo al mail y contraseña, sin preguntar antes si es cliente o barbero (ej. al cambiar la contraseña). */
+export const RUTA_ENTRAR_CON_MAIL = '/entrar?con=mail'
+
 /**
  * A dónde va alguien después de entrar. /me no distingue a un cliente de un barbero que todavía no creó su
  * barbería (los dos vienen sin rol ni barbería), así que eso lo decide la entrada: la del barbero trae
