@@ -141,7 +141,7 @@ export function PasoCuando({ slug, barberia, servicio, dia, hora, actualizar }: 
                     <SelectableChip
                       key={h.instante}
                       selected={h.instante === inicioElegido}
-                      onClick={() => actualizar({ hora: h.hora })}
+                      onClick={() => actualizar({ dia: diaElegido, hora: h.hora })}
                     >
                       {h.hora}
                     </SelectableChip>
