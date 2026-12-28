@@ -11,6 +11,7 @@ import {
   simularFetch,
   urlsPedidas,
 } from '../../test/renderConRutas'
+import { simularVentana } from '../../test/ventana'
 import { serviciosDePrueba } from './agendaDePrueba'
 import { suscripcionDePrueba } from './estadisticasDePrueba'
 import { PanelLayout } from './PanelLayout'
@@ -101,6 +102,21 @@ describe('MenuPanel: abrir y cerrar', () => {
 
     await abrir()
     await userEvent.click(screen.getByRole('dialog').querySelector('a[href="/panel"]')!)
+    cerrado()
+  })
+
+  it('al agrandar la ventana a compu se cierra, libera el scroll y no vuelve a abrirse al achicarla', async () => {
+    const ventana = simularVentana(false)
+    simular()
+    renderizar()
+    await abrir()
+    expect(document.documentElement.style.overflow).toBe('hidden')
+
+    act(() => ventana.cambiar(true))
+    cerrado()
+    expect(document.documentElement.style.overflow).toBe('')
+
+    act(() => ventana.cambiar(false))
     cerrado()
   })
 

@@ -4,10 +4,12 @@ import { IconoTijeras } from './iconos'
 type LogoPanelProps = {
   /** Al tocarlo, además de ir a Inicio (ej. cerrar el menú). */
   onClick?: () => void
+  /** Sin "Barbero" debajo (menú lateral). */
+  soloLogo?: boolean
 }
 
 /** Logo del panel del barbero: lleva a Inicio. */
-export function LogoPanel({ onClick }: LogoPanelProps) {
+export function LogoPanel({ onClick, soloLogo = false }: LogoPanelProps) {
   return (
     <Link
       to="/panel"
@@ -20,7 +22,7 @@ export function LogoPanel({ onClick }: LogoPanelProps) {
         <p className="font-titulo text-[22px] leading-tight font-bold tracking-tight whitespace-nowrap">
           Barber <span className="text-oro-texto">YA</span>
         </p>
-        <p className="text-[11px] leading-tight text-apagado">Barbero</p>
+        {!soloLogo && <p className="text-[11px] leading-tight text-apagado">Barbero</p>}
       </div>
     </Link>
   )

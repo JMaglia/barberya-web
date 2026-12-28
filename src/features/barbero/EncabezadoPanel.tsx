@@ -5,16 +5,20 @@ import { Avatar } from '../../components/ui'
 import { IconoMenu } from './iconos'
 import { LogoPanel } from './LogoPanel'
 import { MenuPanel } from './MenuPanel'
+import { nombreDelBarbero } from './nombreDelBarbero'
 
 const boton =
   'inline-flex size-11 shrink-0 items-center justify-center rounded-full text-texto ' +
   'focus-visible:outline-2 focus-visible:outline-texto'
 
-/** Encabezado de las pantallas principales del panel: menú, logo (a Inicio) y el avatar (a Ajustes). */
+/**
+ * Encabezado de las pantallas principales del panel: menú, logo (a Inicio) y el avatar (a Ajustes). Desde lg lo
+ * reemplaza MenuLateral.
+ */
 export function EncabezadoPanel() {
   const { usuario } = useAuth()
   const { key } = useLocation()
-  const nombre = [usuario?.nombre, usuario?.apellido].filter(Boolean).join(' ') || (usuario?.email ?? '')
+  const nombre = nombreDelBarbero(usuario)
 
   // Abierto en esta entrada del historial: al navegar (también con "atrás") cambia la key y se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null)
@@ -30,7 +34,7 @@ export function EncabezadoPanel() {
   return (
     <>
       {/* El diseño usa 14px a los costados; AppShell pone 20px. */}
-      <header className="-mx-1.5 flex items-center justify-between pt-1.5 pb-1.5">
+      <header className="-mx-1.5 flex items-center justify-between pt-1.5 pb-1.5 lg:hidden">
         {/* Los dos costados del mismo ancho, para que el logo quede centrado. */}
         <div className="flex w-[86px]">
           <button

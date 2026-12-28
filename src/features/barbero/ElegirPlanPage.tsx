@@ -21,7 +21,7 @@ export function ElegirPlanPage() {
   const elegido = tocado ?? planInicial(suscripcion.data)
   const nombreElegido = planes.data?.find((plan) => plan.codigo === elegido)?.nombre
   return (
-    <PantallaPanel titulo="Elegir plan" volverA={RUTA_PLAN}>
+    <PantallaPanel titulo="Elegir plan" volverA={RUTA_PLAN} ancho="medio">
       {planes.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />
@@ -30,7 +30,12 @@ export function ElegirPlanPage() {
         <ErrorDeCargaConEspera error={planes.error} onReintentar={() => void planes.refetch()} />
       ) : (
         <>
-          <SelectableCardGroup label="Elegí tu plan" value={elegido} onChange={setTocado} className="gap-4!">
+          <SelectableCardGroup
+            label="Elegí tu plan"
+            value={elegido}
+            onChange={setTocado}
+            className="gap-4! lg:grid lg:grid-cols-2"
+          >
             {ordenarPlanes(planes.data).map((plan) => (
               <TarjetaPlan
                 key={plan.codigo}

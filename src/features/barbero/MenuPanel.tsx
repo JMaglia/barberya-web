@@ -1,15 +1,16 @@
-import { Clock, Copy, CreditCard, Link2, LogOut, Share2, Tag, Truck, Wallet, X } from 'lucide-react'
+import { Copy, Link2, LogOut, Share2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { Link } from 'react-router'
 import type { BarberiaResponse } from '../../api/types'
 import { Avatar, Button, Caption, Card, cx, ICON_PROPS, Label } from '../../components/ui'
+import { useEsCompu } from '../../lib/compu'
 import { claseFila } from '../../lib/estilos'
 import { useBarberia, useServicios, useSuscripcion } from './consultas'
 import { ContenidoFila } from './ContenidoFila'
 import { IconoChevronDerecha } from './iconos'
 import { linkReservas, MENSAJE_NO_SE_COPIO } from './linkReservas'
 import { LogoPanel } from './LogoPanel'
-import { RUTA_PROVEEDORES } from './proveedores'
+import { RUTA_SERVICIOS, SECCIONES_NEGOCIO } from './secciones'
 import { resumenServicios } from './servicios'
 import { resumenPlan, RUTA_PLAN } from './suscripcion'
 import { useCerrarSesion } from './useCerrarSesion'
@@ -25,10 +26,16 @@ type MenuPanelProps = {
 
 /**
  * Menú del panel: se abre desde la izquierda. Como Modal, usa <dialog> nativo: showModal() atrapa el foco y deja
- * inerte el resto. Se cierra con la X, Escape, tocando afuera y al navegar.
+ * inerte el resto. Se cierra con la X, Escape, tocando afuera, al navegar y al agrandar la ventana a compu.
  */
 export function MenuPanel({ abierto, onCerrar, nombre, volverFocoA }: MenuPanelProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const compu = useEsCompu()
+
+  // En compu está MenuLateral. No alcanza con ocultarlo: el <dialog> abierto dejaría inerte la página.
+  useEffect(() => {
+    if (abierto && compu) onCerrar()
+  }, [abierto, compu, onCerrar])
 
   useEffect(() => {
     const dialog = ref.current
@@ -94,18 +101,12 @@ function ContenidoMenu({ nombre, onCerrar }: Pick<MenuPanelProps, 'nombre' | 'on
   const { cerrarSesion, saliendo } = useCerrarSesion()
   const plan = suscripcion.data && resumenPlan(suscripcion.data)
 
-  const negocio = [
-    { to: '/panel/gastos', texto: 'Gastos', icono: Wallet },
-    { to: RUTA_PROVEEDORES, texto: 'Proveedores', icono: Truck },
-    {
-      to: '/panel/servicios',
-      texto: 'Servicios y precios',
-      icono: Tag,
-      detalle: resumenServicios(servicios.data),
-    },
-    { to: '/panel/horarios', texto: 'Horarios y días bloqueados', icono: Clock },
-    { to: RUTA_PLAN, texto: 'Plan y pagos', icono: CreditCard },
-  ]
+  const negocio = SECCIONES_NEGOCIO.map(({ to, texto, enMenu }) => ({
+    to,
+    texto: enMenu.texto ?? texto,
+    icono: enMenu.icono,
+    detalle: to === RUTA_SERVICIOS ? resumenServicios(servicios.data) : undefined,
+  }))
 
   return (
     <div

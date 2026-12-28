@@ -71,6 +71,15 @@ describe('EstadisticasPage', () => {
     expect(pedidos(fetchMock, '/gastos-fijos/mes')).toEqual([expect.stringMatching(/anio=2026&mes=12$/)])
   })
 
+  it('los cuatro números del resumen están una sola vez', async () => {
+    simularDiciembre()
+    renderizar()
+
+    await screen.findByText('+20%')
+    for (const texto of ['Ganancia neta', 'Ingresos', 'Gastos', 'Cortes', '+20%', '+25%', '+30%', '0%'])
+      expect(screen.getAllByText(texto)).toHaveLength(1)
+  })
+
   it('muestra la evolución de ingresos con el mejor día', async () => {
     simularDiciembre()
     renderizar()

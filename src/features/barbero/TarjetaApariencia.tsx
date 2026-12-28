@@ -6,7 +6,7 @@ import { guardarTema, leerTema, type Tema } from '../../lib/tema'
 const OPCIONES: { tema: Tema; texto: string }[] = [
   { tema: 'oscuro', texto: 'Oscuro' },
   { tema: 'claro', texto: 'Claro' },
-  { tema: 'sistema', texto: 'Como el celular' },
+  { tema: 'sistema', texto: 'Automático' },
 ]
 
 /** Tema de la app en este dispositivo. */

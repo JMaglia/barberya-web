@@ -6,6 +6,8 @@ import { ICON_PROPS } from './icons'
 
 type AppHeaderProps = {
   title: ReactNode
+  /** Clases del título (ej. más grande en compu). */
+  titleClassName?: string
   /** Línea chica debajo del título. */
   subtitle?: ReactNode
   /** Ruta a la que vuelve el botón atrás. */
@@ -25,6 +27,7 @@ const botonAtras =
 /** Encabezado de pantalla: botón atrás opcional, título (con bajada opcional) y acciones. */
 export function AppHeader({
   title,
+  titleClassName,
   subtitle,
   backTo,
   onBack,
@@ -48,7 +51,7 @@ export function AppHeader({
         </button>
       ) : null}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[22px] leading-tight font-bold">{title}</h1>
+        <h1 className={cx('truncate text-[22px] leading-tight font-bold', titleClassName)}>{title}</h1>
         {subtitle && <p className="text-xs text-apagado">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-1">{actions}</div>}

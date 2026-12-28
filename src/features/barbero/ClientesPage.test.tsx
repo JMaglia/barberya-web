@@ -38,6 +38,18 @@ describe('ClientesPage: lista', () => {
     expect(screen.getByText('Clientes totales').parentElement).toHaveTextContent('2')
   })
 
+  it('separa las visitas y la última visita, para las columnas de compu, sin repetirlas', async () => {
+    simularClientes()
+    renderizar()
+
+    const [juan, ana] = within(await lista()).getAllByRole('link')
+    expect(within(juan).getByText('10 visitas')).toBeInTheDocument()
+    expect(within(juan).getByText('hace 13 días')).toBeInTheDocument()
+    expect(within(ana).getByText('Sin visitas todavía')).toHaveClass('lg:col-span-2')
+    // Los títulos de las columnas son decorativos.
+    expect(screen.getByText('Última visita').closest('[aria-hidden]')).not.toBeNull()
+  })
+
   it('"Ver más" pide la página siguiente y la suma a la lista', async () => {
     const tercero: ClienteListadoResponse = { ...listadoDePrueba[1], id: 8, nombre: 'Pedro Ruiz' }
     const fetchMock = simularClientes({
