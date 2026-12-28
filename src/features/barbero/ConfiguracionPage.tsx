@@ -53,7 +53,8 @@ export function ConfiguracionPage() {
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold lg:whitespace-normal">{barberia.data.nombre}</p>
               <Caption className="truncate lg:whitespace-normal">
-                {nombreZona(barberia.data.zonaHoraria)} · {barberia.data.telefono}
+                {nombreZona(barberia.data.zonaHoraria)} ·{' '}
+                <span className="whitespace-nowrap">{barberia.data.telefono}</span>
               </Caption>
             </div>
             <Link

@@ -1,6 +1,6 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { ICON_PROPS } from '../../components/ui'
+import { cx, ICON_PROPS } from '../../components/ui'
 
 type ContenidoFilaProps = {
   icono: LucideIcon
@@ -16,11 +16,16 @@ export function ContenidoFila({ icono: Icono, texto, bajada, detalle }: Contenid
   return (
     <>
       <Icono {...ICON_PROPS} aria-hidden className="shrink-0 text-apagado" />
-      <span className="flex min-w-0 flex-1 flex-col">
+      {/* En compu el texto va siempre en un renglón: si falta lugar, el que baja es el detalle. */}
+      <span className={cx('flex min-w-0 flex-1 flex-col', !!detalle && !bajada && 'lg:flex-none')}>
         <span className="font-medium">{texto}</span>
         {bajada && <span className="text-detalle">{bajada}</span>}
       </span>
-      {detalle && <span className="text-right text-detalle">{detalle}</span>}
+      {detalle && (
+        <span className={cx('text-right text-detalle', !bajada && 'lg:min-w-0 lg:flex-1 lg:text-balance')}>
+          {detalle}
+        </span>
+      )}
       <ChevronRight {...ICON_PROPS} size={16} aria-hidden className="shrink-0 text-apagado" />
     </>
   )

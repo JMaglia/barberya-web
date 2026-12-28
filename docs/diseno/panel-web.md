@@ -23,6 +23,8 @@ texto no coinciden, manda este texto. El celular sigue en `panel-barbero.md`.
   - Abajo: Ajustes, y el nombre del barbero con el de la barbería.
   - El ítem activo va en `text-oro-texto` con fondo neutro y `aria-current="page"`. Las pantallas internas marcan su
     sección (la ficha de un cliente marca Clientes; las de `/panel/configuracion`, Ajustes, salvo Proveedores).
+  - Con la ventana baja (hasta 720px de alto) se achican los espacios y los ítems (40px) para que entre completo, por
+    ejemplo en una notebook. Más baja todavía, scrollea con una barra fina.
   - El nombre de la barbería sale de `useBarberia`. En compu la pide, así aparece en todas las pantallas; en el celular,
     donde el menú no se ve, solo mira lo que ya está cargado y no suma pedidos. Reacciona si cambia el ancho.
   - Excepción: en `/panel/plan` y `/panel/plan/elegir` la pide recién cuando se sabe que la suscripción está vigente.
@@ -55,6 +57,8 @@ texto no coinciden, manda este texto. El celular sigue en `panel-barbero.md`.
    tres columnas. Los bloques mantienen el contenido actual, incluidas las listas de fijos y variables.
 6. **Ajustes:** tarjetas en dos columnas, con la lista de accesos a la derecha.
 7. **Elegir plan:** los planes lado a lado.
+
+   La opción de Apariencia que sigue al dispositivo se llama "Automático", también en el celular.
 
 ## Diferencias con las capturas
 

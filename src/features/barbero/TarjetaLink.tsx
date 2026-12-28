@@ -2,6 +2,9 @@ import { Copy, Link2, Share2 } from 'lucide-react'
 import { Button, buttonClassName, Card, ICON_PROPS, Label, useToast } from '../../components/ui'
 import { linkReservas, MENSAJE_NO_SE_COPIO } from './linkReservas'
 
+/** En compu las tarjetas son angostas: más chico, para que el texto entre en un renglón. */
+const enCompu = 'lg:px-2! lg:text-xs! lg:whitespace-nowrap xl:px-3! xl:text-sm! lg:[&>svg]:shrink-0'
+
 type TarjetaLinkProps = {
   slug: string
   /** Muestra "Compartir en Instagram o WhatsApp". Con este nombre se arma el texto del mensaje. */
@@ -43,7 +46,13 @@ export function TarjetaLink({ slug, compartirComo }: TarjetaLinkProps) {
       </div>
       {compartirComo &&
         (puedeCompartirNativo ? (
-          <Button variant="secondary" fullWidth onClick={compartir} iconLeft={iconoCompartir}>
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={compartir}
+            iconLeft={iconoCompartir}
+            className={enCompu}
+          >
             Compartir en Instagram o WhatsApp
           </Button>
         ) : (
@@ -52,7 +61,7 @@ export function TarjetaLink({ slug, compartirComo }: TarjetaLinkProps) {
             href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={buttonClassName('secondary', true)}
+            className={buttonClassName('secondary', true, enCompu)}
           >
             {iconoCompartir}
             Compartir en WhatsApp

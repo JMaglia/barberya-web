@@ -55,7 +55,7 @@ describe('ConfiguracionPage (Ajustes)', () => {
 
     expect(await screen.findByText('Barbería Lucas')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Ajustes' })).toBeInTheDocument()
-    expect(screen.getByText('Buenos Aires · 11 5555 5555')).toBeInTheDocument()
+    expect(screen.getByText('11 5555 5555').parentElement).toHaveTextContent('Buenos Aires · 11 5555 5555')
     expect(screen.getByText(`${window.location.host}/barberia-lucas`)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Editar datos y link' })).toHaveAttribute(
       'href',
@@ -187,12 +187,12 @@ describe('ConfiguracionPage: Apariencia', () => {
       opciones()
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['Oscuro', 'Claro', 'Como el celular'])
-    expect(elegidas()).toEqual(['Como el celular'])
+    ).toEqual(['Oscuro', 'Claro', 'Automático'])
+    expect(elegidas()).toEqual(['Automático'])
     expect(document.documentElement).not.toHaveAttribute('data-tema')
   })
 
-  it('elegir una opción la aplica en el momento; "Como el celular" vuelve a seguir al sistema', async () => {
+  it('elegir una opción la aplica en el momento; "Automático" vuelve a seguir al sistema', async () => {
     simularFetch(responderBarberia)
     renderizar()
 
@@ -204,9 +204,9 @@ describe('ConfiguracionPage: Apariencia', () => {
     expect(document.documentElement).toHaveAttribute('data-tema', 'oscuro')
     expect(elegidas()).toEqual(['Oscuro'])
 
-    await userEvent.click(opciones().getByRole('button', { name: 'Como el celular' }))
+    await userEvent.click(opciones().getByRole('button', { name: 'Automático' }))
     expect(document.documentElement).not.toHaveAttribute('data-tema')
-    expect(elegidas()).toEqual(['Como el celular'])
+    expect(elegidas()).toEqual(['Automático'])
   })
 
   it('al volver a entrar sigue elegida la guardada', async () => {

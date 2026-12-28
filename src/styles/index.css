@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Ventana baja (ej. una notebook con las barras del navegador): el menú lateral se achica para entrar entero. */
+@custom-variant baja (@media (max-height: 45rem));
+
 /*
  * Diseño "Grano dorado". Las variables de :root son la fuente; @theme inline las expone a Tailwind
  * (bg-fondo, bg-superficie, text-texto, text-apagado, bg-oro, text-sobre-oro, border-borde, etc.).
