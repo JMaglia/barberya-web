@@ -24,9 +24,10 @@ describe('AppShell', () => {
     )
   })
 
-  it('page: ocupa el alto que deja el encabezado', () => {
+  it('page: ocupa el alto que deja el encabezado y se ensancha desde lg', () => {
     const page = clases(<AppShell variant="page">Hola</AppShell>)
     expect(page).toContain('flex-1')
     expect(page).not.toContain('min-h-dvh')
+    expect(page).toEqual(expect.arrayContaining(['max-w-[480px]', 'lg:max-w-[1088px]']))
   })
 })

@@ -83,6 +83,7 @@ function IngresarConMail() {
 
   return (
     <PantallaAcceso
+      enCompu="tarjeta"
       titulo={esBarbero ? 'Ingresá a tu barbería' : 'Ingresá a BarberYA'}
       bajada={
         esBarbero

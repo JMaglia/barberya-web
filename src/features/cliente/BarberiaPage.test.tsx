@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BarberiaPublicaResponse, FranjaHoraria, ServicioPublicoResponse } from '../../api/types'
 import {
@@ -38,10 +38,10 @@ const servicios: ServicioPublicoResponse[] = [
 ]
 const horarios: FranjaHoraria[] = [{ diaSemana: 4, horaInicio: '08:00', horaFin: '20:00' }]
 
-function backend(datos: Partial<BarberiaPublicaResponse> = {}, franjas = horarios) {
+function backend(datos: Partial<BarberiaPublicaResponse> = {}, franjas = horarios, lista = servicios) {
   simularFetch((url) => {
     if (url.endsWith('/barberia-lucas')) return json(200, { ...barberia, ...datos })
-    if (url.endsWith('/servicios')) return json(200, servicios)
+    if (url.endsWith('/servicios')) return json(200, lista)
     if (url.endsWith('/horarios')) return json(200, franjas)
     return problema(500)
   })
@@ -102,6 +102,26 @@ describe('BarberiaPage', () => {
     await screen.findByRole('heading', { level: 1, name: 'Barbería Lucas' })
     expect(screen.queryByRole('link', { name: 'Mis turnos' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Mi cuenta' })).not.toBeInTheDocument()
+  })
+
+  it('cada servicio es un link a reservar con ese servicio ya elegido', async () => {
+    backend({}, horarios, [servicios[0], { ...servicios[1], descripcion: 'Con máquina y tijera' }])
+    renderizar()
+
+    const tarjeta = await screen.findByRole('region', { name: 'Servicios' })
+    const [corteYBarba, corte] = within(tarjeta).getAllByRole('link')
+    expect(corteYBarba).toHaveAttribute('href', '/barberia-lucas/reservar?servicio=4')
+    expect(corteYBarba).toHaveTextContent(/^Corte y barba45 min\$\s*12\.000$/)
+    expect(corte).toHaveAttribute('href', '/barberia-lucas/reservar?servicio=3')
+    expect(corte).toHaveTextContent(/^CorteCon máquina y tijera · 30 min\$\s*8\.000$/)
+  })
+
+  it('sin servicios no muestra la tarjeta', async () => {
+    backend({}, horarios, [])
+    renderizar()
+    await screen.findByText('Abierto · cierra 20 h')
+    expect(screen.queryByRole('region', { name: 'Servicios' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Desde/)).not.toBeInTheDocument()
   })
 
   it('404: "No encontramos esa barbería"', async () => {

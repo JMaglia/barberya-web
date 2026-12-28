@@ -8,9 +8,11 @@ export function EncabezadoMisTurnos({ titulo }: { titulo: ReactNode }) {
   const nombre = usuario?.nombre?.trim().split(/\s+/)[0]
 
   return (
-    <header className="pb-5">
-      {nombre && <p className="text-[15px] text-apagado">Hola, {nombre}</p>}
-      <h1 className="mt-1 max-w-[300px] text-titulo text-balance">{titulo}</h1>
+    <header className="pb-5 lg:pt-8 lg:pb-8">
+      {nombre && <p className="text-[15px] text-apagado lg:text-base">Hola, {nombre}</p>}
+      <h1 className="mt-1 max-w-[300px] text-titulo text-balance lg:max-w-none lg:text-titulo-grande">
+        {titulo}
+      </h1>
     </header>
   )
 }

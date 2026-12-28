@@ -56,7 +56,11 @@ export function CompletarPerfilPage() {
   if (usuario.perfilCompleto && !guardado && !isSubmitting) return <Navigate to={destino} replace />
 
   return (
-    <PantallaAcceso titulo="Completá tus datos" bajada="Los necesita la barbería para confirmarte el turno.">
+    <PantallaAcceso
+      enCompu="tarjeta"
+      titulo="Completá tus datos"
+      bajada="Los necesita la barbería para confirmarte el turno."
+    >
       <form onSubmit={handleSubmit(guardar)} noValidate className="flex flex-col gap-4">
         <TextField
           label="Nombre"

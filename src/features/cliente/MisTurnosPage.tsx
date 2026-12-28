@@ -21,6 +21,9 @@ import { useAhora } from './turnos/useAhora'
 /** Historial visible antes de tocar "Ver todo". */
 const HISTORIAL_INICIAL = 3
 
+/** Desde lg, sin barberías ni historial para poner al costado: una sola columna de 480px. */
+const CLASE_UNA_COLUMNA = 'lg:max-w-[528px]!'
+
 /**
  * /mis-turnos (diseño C7 v3). Tres casos: con turnos próximos (el primero destacado), sin próximos pero con
  * historial (reservar de nuevo) y cuenta nueva (buscar la barbería por su link).
@@ -33,7 +36,11 @@ export function MisTurnosPage() {
   if (proximos.isPending || pasados.isPending) return <Cargando />
   if (proximos.isError || pasados.isError) {
     return (
-      <AppShell variant="page" header={<EncabezadoMisTurnos titulo="Mis turnos" />}>
+      <AppShell
+        variant="page"
+        className={CLASE_UNA_COLUMNA}
+        header={<EncabezadoMisTurnos titulo="Mis turnos" />}
+      >
         <ErrorDeCarga
           error={proximos.error ?? pasados.error}
           onReintentar={() => {
@@ -48,39 +55,52 @@ export function MisTurnosPage() {
   const listaProximos = proximos.data.contenido
   const listaPasados = pasados.data.pages.flatMap((p) => p.contenido)
   const barberias = agruparPorBarberia(listaPasados)
+  const conHistorial = listaPasados.length > 0
   const header = (
     <EncabezadoMisTurnos titulo={tituloMisTurnos(listaProximos, listaPasados, new Date(ahora))} />
   )
 
   if (listaProximos.length === 0 && listaPasados.length === 0) {
     return (
-      <AppShell variant="page" header={header}>
+      <AppShell variant="page" className={CLASE_UNA_COLUMNA} header={header}>
         <BuscarBarberia />
       </AppShell>
     )
   }
 
   return (
-    <AppShell variant="page" header={header}>
-      <div className="flex flex-col gap-6 pb-4">
-        {listaProximos.length > 0 ? (
-          <>
-            <Proximos turnos={listaProximos} ahora={ahora} />
-            {listaPasados.length === 0 && <PrimeraVez barberia={listaProximos[0].barberia.nombre} />}
-            <Barberias titulo="Mis barberías" barberias={barberias} />
-          </>
-        ) : (
-          <>
-            <ReservarDeNuevo ultimo={ultimoTurno(listaPasados)} />
-            <Barberias titulo="Otras barberías" barberias={barberias.slice(1)} />
-          </>
+    <AppShell variant="page" className={conHistorial ? undefined : CLASE_UNA_COLUMNA} header={header}>
+      <div
+        className={cx(
+          'flex flex-col gap-6 pb-4',
+          conHistorial && 'lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-7',
         )}
-        <Historial
-          pasados={listaPasados}
-          hayMas={pasados.hasNextPage}
-          cargandoMas={pasados.isFetchingNextPage}
-          onCargarMas={() => void pasados.fetchNextPage()}
-        />
+      >
+        <div className="flex flex-col gap-6">
+          {listaProximos.length > 0 ? (
+            <>
+              <Proximos turnos={listaProximos} ahora={ahora} />
+              {!conHistorial && <PrimeraVez barberia={listaProximos[0].barberia.nombre} />}
+            </>
+          ) : (
+            <ReservarDeNuevo ultimo={ultimoTurno(listaPasados)} />
+          )}
+        </div>
+        {conHistorial && (
+          <div className="flex flex-col gap-6">
+            {listaProximos.length > 0 ? (
+              <Barberias titulo="Mis barberías" barberias={barberias} />
+            ) : (
+              <Barberias titulo="Otras barberías" barberias={barberias.slice(1)} />
+            )}
+            <Historial
+              pasados={listaPasados}
+              hayMas={pasados.hasNextPage}
+              cargandoMas={pasados.isFetchingNextPage}
+              onCargarMas={() => void pasados.fetchNextPage()}
+            />
+          </div>
+        )}
       </div>
     </AppShell>
   )

@@ -43,7 +43,7 @@ export function RecuperarPage() {
 
   if (recuperar.isSuccess) {
     return (
-      <PantallaAcceso titulo="Revisá tu mail">
+      <PantallaAcceso enCompu="tarjeta" titulo="Revisá tu mail">
         <Card className="flex items-start gap-3">
           <MailCheck {...ICON_PROPS} aria-hidden className="mt-0.5 shrink-0" />
           <p role="status" className="text-[15px] text-texto-suave">
@@ -59,6 +59,7 @@ export function RecuperarPage() {
 
   return (
     <PantallaAcceso
+      enCompu="tarjeta"
       titulo="¿Olvidaste tu contraseña?"
       bajada="Escribí el mail de tu cuenta y te mandamos un link para crear una nueva."
     >

@@ -4,7 +4,7 @@ import { cx } from './cx'
 type AppShellProps = {
   /**
    * `app` (por defecto): ocupa toda la pantalla, como el panel. `page`: va debajo del encabezado del cliente y ocupa
-   * el alto que queda.
+   * el alto que queda; desde lg, 1040px de contenido.
    */
   variant?: 'app' | 'page'
   /** Normalmente un <AppHeader />. */
@@ -17,12 +17,14 @@ type AppShellProps = {
 
 const variants = {
   app: 'min-h-dvh max-w-[480px] pt-[max(12px,env(safe-area-inset-top))]',
-  page: 'flex-1 max-w-[480px] pt-3',
+  page:
+    'flex-1 max-w-[480px] pt-3 lg:max-w-[1088px] ' +
+    'lg:pr-[max(24px,env(safe-area-inset-right))] lg:pl-[max(24px,env(safe-area-inset-left))]',
 }
 
 /**
  * Estructura mobile-first: columna de hasta 480px centrada, padding de 20px y márgenes seguros (notch, barra
- * del sistema). Si hay barra inferior, deja lugar abajo para que no tape el contenido.
+ * del sistema). Solo `page` se ensancha en compu. Si hay barra inferior, deja lugar abajo para que no tape el contenido.
  */
 export function AppShell({ variant = 'app', header, bottomNav, className, children }: AppShellProps) {
   return (

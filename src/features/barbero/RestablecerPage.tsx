@@ -48,6 +48,7 @@ export function RestablecerPage() {
   if (!token) {
     return (
       <PantallaAcceso
+        enCompu="tarjeta"
         titulo="Link incompleto"
         bajada="Abrí el link tal cual te llegó al mail, o pedí uno nuevo."
       >
@@ -75,7 +76,11 @@ export function RestablecerPage() {
   }
 
   return (
-    <PantallaAcceso titulo="Creá tu nueva contraseña" bajada="Después vas a poder entrar con ella.">
+    <PantallaAcceso
+      enCompu="tarjeta"
+      titulo="Creá tu nueva contraseña"
+      bajada="Después vas a poder entrar con ella."
+    >
       <form onSubmit={handleSubmit(enviar)} noValidate className="flex flex-col gap-4">
         <TextField
           label="Nueva contraseña"

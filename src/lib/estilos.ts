@@ -7,3 +7,11 @@ export const linkTexto =
 export const claseFila =
   'flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transition hover:bg-neutro-bg ' +
   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-texto'
+
+/**
+ * Tarjeta centrada de las pantallas de acceso, el turno confirmado y Mi cuenta, solo en compu (en el celular no cambia
+ * nada). 466px con borde y 32px de padding: 400px útiles, el máximo del botón de Google.
+ */
+export const CLASE_TARJETA_COMPU =
+  'lg:mx-auto lg:my-7 lg:w-full lg:max-w-[466px] lg:flex-none ' +
+  'lg:rounded-tarjeta lg:border lg:border-borde lg:bg-superficie lg:p-8'
