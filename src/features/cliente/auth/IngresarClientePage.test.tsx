@@ -317,6 +317,8 @@ describe('IngresarClientePage: Google', () => {
       text: 'continue_with',
       shape: 'pill',
     })
+    // Sin esto, en tema oscuro el iframe del botón queda con un recuadro blanco.
+    expect(vi.mocked(gis.renderButton).mock.calls[0][0]).toHaveClass('scheme-light')
 
     act(() => callback?.({ credential: 'id-token-de-google' }))
     expect(await rutaActual()).toBe('/mis-turnos')
