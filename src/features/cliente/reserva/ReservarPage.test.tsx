@@ -180,6 +180,17 @@ describe('ReservarPage', () => {
       expect(screen.getByRole('button', { name: 'Confirmar turno' })).toBeEnabled()
     })
 
+    it('el resumen se monta una sola vez (pie en el celular, tarjeta en compu)', async () => {
+      backend()
+      renderizar('/barberia-lucas/reservar?servicio=3&dia=2026-12-11&hora=17:00')
+
+      expect(await screen.findAllByText('Viernes 11 · 17:00')).toHaveLength(1)
+      expect(screen.getAllByRole('button', { name: 'Confirmar turno' })).toHaveLength(1)
+      for (const link of screen.getAllByRole('link', { name: 'Cambiar servicio' })) {
+        expect(link).toHaveAttribute('href', '/barberia-lucas/reservar')
+      }
+    })
+
     it('la tira de días hace scroll hasta el día elegido (también el de la URL)', async () => {
       const scroll = vi.fn()
       Element.prototype.scrollIntoView = scroll

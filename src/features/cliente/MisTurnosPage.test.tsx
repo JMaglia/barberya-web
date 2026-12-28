@@ -12,6 +12,7 @@ import {
   urlsPedidas,
   usuarioDePrueba,
 } from '../../test/renderConRutas'
+import { EncabezadoCliente } from './EncabezadoCliente'
 import { MisTurnosPage } from './MisTurnosPage'
 
 // Jueves 10 de diciembre, 9:00 en Buenos Aires. Solo se fija Date: los timers siguen siendo reales.
@@ -105,7 +106,14 @@ function backend({
 }
 
 const cliente = () => authFalso({ usuario: usuarioDePrueba, autenticado: true, perfilCompleto: true })
-const renderizar = () => renderConRutas(<MisTurnosPage />, { ruta: '/mis-turnos', auth: cliente() })
+const renderizar = () =>
+  renderConRutas(
+    <>
+      <EncabezadoCliente />
+      <MisTurnosPage />
+    </>,
+    { ruta: '/mis-turnos', auth: cliente() },
+  )
 
 const pedidos = (fetchMock: ReturnType<typeof simularFetch>, alcance: string) =>
   urlsPedidas(fetchMock).filter((u) => u.includes(`alcance=${alcance}`))

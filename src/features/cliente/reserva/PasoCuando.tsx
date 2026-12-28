@@ -8,6 +8,7 @@ import { rutaCompletarPerfil } from '../../../auth/rutaDeVuelta'
 import {
   Button,
   Chip,
+  cx,
   EmptyState,
   ICON_PROPS,
   Label,
@@ -48,7 +49,7 @@ type PasoCuandoProps = {
   actualizar: (cambios: Record<string, string | null>, opciones?: { push?: boolean }) => void
 }
 
-/** Paso 2 de 2 "¿Cuándo?" (diseño C3): tira de días, horarios libres y confirmar. */
+/** Paso 2 de 2 "¿Cuándo?" (diseño C3): días, horarios libres y confirmar. En compu, el resumen va al costado. */
 export function PasoCuando({ slug, barberia, servicio, dia, hora, actualizar }: PasoCuandoProps) {
   const zona = zonaDe(barberia)
   // "Hoy" en la zona de la barbería, fijo mientras la pantalla está abierta (la clave de la consulta no cambia sola).
@@ -95,74 +96,77 @@ export function PasoCuando({ slug, barberia, servicio, dia, hora, actualizar }: 
   return (
     <>
       <Steps current={numeroDePaso('cuando')} total={TOTAL_PASOS} />
-      <h2 className="mt-5 mb-3 font-titulo text-titulo leading-tight">¿Cuándo?</h2>
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+      <h2 className="mt-5 mb-3 font-titulo text-titulo leading-tight lg:mb-6 lg:text-titulo-grande">
+        ¿Cuándo?
+      </h2>
+      <div className="mb-5 flex flex-wrap items-center gap-3 lg:hidden">
         <Chip>
           {servicio.nombre} · {servicio.duracionMin} min
         </Chip>
-        <Link
-          to={`/${slug}/reservar`}
-          className="text-detalle font-semibold text-texto underline underline-offset-2"
-        >
-          Cambiar servicio
-        </Link>
+        <CambiarServicio slug={slug} />
       </div>
 
-      {disponibilidad.isPending ? (
-        <div className="flex justify-center py-10">
-          <Spinner label="Buscando horarios" />
+      <div className="flex flex-1 flex-col lg:grid lg:flex-none lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+        <div>
+          {disponibilidad.isPending ? (
+            <div className="flex justify-center py-10">
+              <Spinner label="Buscando horarios" />
+            </div>
+          ) : disponibilidad.isError ? (
+            <MensajeErrorBarberia
+              error={disponibilidad.error}
+              onReintentar={() => void disponibilidad.refetch()}
+            />
+          ) : diaElegido === null ? (
+            <EmptyState
+              icon={<CalendarX {...ICON_PROPS} />}
+              title={`No hay horarios libres en los próximos ${cantidadDias} días`}
+              text="Probá con otro servicio o volvé más tarde."
+            />
+          ) : (
+            <>
+              <TiraDeDias
+                dias={dias.map((d) => ({ fecha: d.fecha, conLugar: d.horarios.length > 0 }))}
+                elegido={diaElegido}
+                onElegir={(fecha) => actualizar({ dia: fecha, hora: null })}
+              />
+              <div className="mt-6 mb-8 flex flex-col gap-5">
+                {agruparPorMomento(horariosDelDia, zona).map((grupo) => (
+                  <section key={grupo.momento} aria-label={grupo.titulo}>
+                    <Label as="h3" className="mb-2">
+                      {grupo.titulo}
+                    </Label>
+                    <div className="flex flex-wrap gap-2 lg:grid lg:grid-cols-6">
+                      {grupo.horarios.map((h) => (
+                        <SelectableChip
+                          key={h.instante}
+                          selected={h.instante === inicioElegido}
+                          onClick={() => actualizar({ dia: diaElegido, hora: h.hora })}
+                          className="lg:min-h-11 lg:justify-center lg:text-[15px]"
+                        >
+                          {h.hora}
+                        </SelectableChip>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </>
+          )}
         </div>
-      ) : disponibilidad.isError ? (
-        <MensajeErrorBarberia
-          error={disponibilidad.error}
-          onReintentar={() => void disponibilidad.refetch()}
-        />
-      ) : diaElegido === null ? (
-        <EmptyState
-          icon={<CalendarX {...ICON_PROPS} />}
-          title={`No hay horarios libres en los próximos ${cantidadDias} días`}
-          text="Probá con otro servicio o volvé más tarde."
-        />
-      ) : (
-        <>
-          <TiraDeDias
-            dias={dias.map((d) => ({ fecha: d.fecha, conLugar: d.horarios.length > 0 }))}
-            elegido={diaElegido}
-            onElegir={(fecha) => actualizar({ dia: fecha, hora: null })}
-          />
-          <div className="mt-6 mb-8 flex flex-col gap-5">
-            {agruparPorMomento(horariosDelDia, zona).map((grupo) => (
-              <section key={grupo.momento} aria-label={grupo.titulo}>
-                <Label as="h3" className="mb-2">
-                  {grupo.titulo}
-                </Label>
-                <div className="flex flex-wrap gap-2">
-                  {grupo.horarios.map((h) => (
-                    <SelectableChip
-                      key={h.instante}
-                      selected={h.instante === inicioElegido}
-                      onClick={() => actualizar({ dia: diaElegido, hora: h.hora })}
-                    >
-                      {h.hora}
-                    </SelectableChip>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </>
-      )}
 
-      <PieConfirmar
-        slug={slug}
-        zona={zona}
-        servicio={servicio}
-        inicio={inicioElegido}
-        alHorarioOcupado={() => {
-          actualizar({ hora: null })
-          void disponibilidad.refetch()
-        }}
-      />
+        <PieConfirmar
+          slug={slug}
+          barberia={barberia.nombre}
+          zona={zona}
+          servicio={servicio}
+          inicio={inicioElegido}
+          alHorarioOcupado={() => {
+            actualizar({ hora: null })
+            void disponibilidad.refetch()
+          }}
+        />
+      </div>
     </>
   )
 }
@@ -182,7 +186,11 @@ function TiraDeDias({ dias, elegido, onElegir }: TiraDeDiasProps) {
   }, [elegido])
 
   return (
-    <div role="group" aria-label="Días" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+    <div
+      role="group"
+      aria-label="Días"
+      className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:grid-cols-7 lg:overflow-visible lg:px-0 lg:pb-0"
+    >
       {dias.map(({ fecha, conLugar }) => {
         const { corto, numero } = etiquetaDia(fecha)
         return (
@@ -193,7 +201,7 @@ function TiraDeDias({ dias, elegido, onElegir }: TiraDeDiasProps) {
             disabled={!conLugar}
             aria-label={textoDia(fecha) + (conLugar ? '' : ', sin horarios')}
             onClick={() => onElegir(fecha)}
-            className="min-w-14 shrink-0 flex-col justify-center gap-1 py-2"
+            className="min-w-14 shrink-0 flex-col justify-center gap-1 py-2 lg:rounded-swatch lg:py-3"
           >
             <span className="text-[11px] font-semibold uppercase">{corto}</span>
             <span className="text-base">{numero}</span>
@@ -204,16 +212,32 @@ function TiraDeDias({ dias, elegido, onElegir }: TiraDeDiasProps) {
   )
 }
 
+function CambiarServicio({ slug, className }: { slug: string; className?: string }) {
+  return (
+    <Link
+      to={`/${slug}/reservar`}
+      className={cx('text-detalle font-semibold text-texto underline underline-offset-2', className)}
+    >
+      Cambiar servicio
+    </Link>
+  )
+}
+
 type PieConfirmarProps = {
   slug: string
+  /** Nombre de la barbería (se ve solo en compu). */
+  barberia: string
   zona: string
   servicio: ServicioPublicoResponse
   inicio: string | undefined
   alHorarioOcupado: () => void
 }
 
-/** Pie fijo: lo elegido, el precio y "Confirmar turno". Pide la sesión recién acá. */
-function PieConfirmar({ slug, zona, servicio, inicio, alHorarioOcupado }: PieConfirmarProps) {
+/**
+ * Lo elegido, el precio y "Confirmar turno". Pide la sesión recién acá. En el celular es un pie fijo y, desde lg, la
+ * tarjeta "Tu turno" al costado: es uno solo que se reacomoda con clases, porque tiene estado (aviso y espera).
+ */
+function PieConfirmar({ slug, barberia, zona, servicio, inicio, alHorarioOcupado }: PieConfirmarProps) {
   const exigirCliente = useIrAIngresar()
   const reservar = useReservarTurno(slug)
   const navigate = useNavigate()
@@ -263,13 +287,30 @@ function PieConfirmar({ slug, zona, servicio, inicio, alHorarioOcupado }: PieCon
   }
 
   return (
-    <div className="sticky bottom-0 -mx-5 mt-auto border-t border-borde bg-superficie-solida px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-      <div className="mb-3 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-semibold">{inicio ? textoDiaYHora(inicio, zona) : 'Elegí un horario'}</p>
-          <p className="truncate text-detalle text-apagado">{servicio.nombre}</p>
+    <div
+      className={cx(
+        'sticky bottom-0 -mx-5 mt-auto -mb-[max(24px,env(safe-area-inset-bottom))] border-t border-borde bg-superficie-solida px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]',
+        'lg:top-6 lg:bottom-auto lg:m-0 lg:rounded-tarjeta lg:border lg:p-6',
+      )}
+    >
+      <Label as="h3" className="hidden lg:mb-3 lg:block">
+        Tu turno
+      </Label>
+      <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] lg:mb-5">
+        <p className="font-semibold lg:col-span-2 lg:font-titulo lg:text-[22px] lg:leading-tight lg:font-bold">
+          {inicio ? textoDiaYHora(inicio, zona) : 'Elegí un horario'}
+        </p>
+        <p className="col-span-2 mt-1 hidden text-[15px] text-apagado lg:block">{barberia}</p>
+        <div className="col-start-1 min-w-0 lg:mt-4 lg:border-y lg:border-borde lg:py-3.5">
+          <p className="truncate text-detalle text-apagado lg:text-base lg:font-semibold lg:whitespace-normal lg:text-texto">
+            {servicio.nombre}
+            <span className="hidden lg:inline"> · {servicio.duracionMin} min</span>
+          </p>
+          <CambiarServicio slug={slug} className="hidden lg:inline-block" />
         </div>
-        <p className="shrink-0 font-semibold text-texto">{formatoPrecio(servicio.precio)}</p>
+        <p className="col-start-2 row-span-2 row-start-1 self-end pl-3 font-semibold text-texto lg:row-span-1 lg:row-start-3 lg:mt-4 lg:flex lg:items-center lg:self-stretch lg:border-y lg:border-borde lg:text-lg lg:font-bold">
+          {formatoPrecio(servicio.precio)}
+        </p>
       </div>
       {aviso && (
         <div className="mb-3">

@@ -10,10 +10,12 @@ import {
   buttonClassName,
   Caption,
   Card,
+  cx,
   EmptyState,
   ICON_PROPS,
   Label,
 } from '../../../components/ui'
+import { CLASE_TARJETA_COMPU } from '../../../lib/estilos'
 import { formatoPrecio } from '../../../lib/formatoPrecio'
 import { useMisTurnosProximos } from '../consultas'
 import { CLASE_AVISO } from '../turnos/estilos'
@@ -41,7 +43,7 @@ export function TurnoConfirmadoPage() {
   if (!turno) {
     if (proximos.isPending) return <Cargando />
     return (
-      <AppShell>
+      <AppShell variant="page">
         <EmptyState
           icon={<SearchX {...ICON_PROPS} />}
           title="No encontramos ese turno"
@@ -71,67 +73,69 @@ function Confirmado({ turno }: { turno: TurnoClienteResponse }) {
   const cancelable = sePuedeCancelar(turno, ahora)
 
   return (
-    <AppShell>
-      <div className="flex flex-col items-center gap-3 pt-10 text-center">
-        <div
-          aria-hidden
-          className="inline-flex size-16 items-center justify-center rounded-full bg-disponible-bg text-disponible"
-        >
-          <Check {...ICON_PROPS} size={32} />
-        </div>
-        <h1 className="font-titulo text-titulo leading-tight">¡Listo, tu turno está confirmado!</h1>
-        <p className="text-texto-suave">Te esperamos en {barberia.nombre}.</p>
-      </div>
-
-      <Card className="mt-6 flex flex-col gap-4">
-        <Dato titulo="Cuándo">{textoTurnoLargo(turno.inicio)}</Dato>
-        <Dato titulo="Servicio">
-          {turno.servicio.nombre} · {turno.servicio.duracionMin} min
-        </Dato>
-        <Dato titulo="Precio">{formatoPrecio(turno.precio)}</Dato>
-        <Dato titulo="Dónde">
-          {barberia.nombre}
-          {barberia.direccion && <span className="block text-texto-suave">{barberia.direccion}</span>}
-        </Dato>
-      </Card>
-      {cancelable && (
-        <Caption className="mt-3 text-center">
-          Podés cancelar hasta el {textoTurnoLargo(turno.cancelableHasta)}
-        </Caption>
-      )}
-
-      <div className="mt-auto flex flex-col gap-3 pt-8">
-        <Button
-          variant="secondary"
-          fullWidth
-          loading={calendario.isPending}
-          iconLeft={<CalendarPlus {...ICON_PROPS} aria-hidden />}
-          onClick={() => calendario.mutate(turno.id)}
-        >
-          Agregar al calendario
-        </Button>
-        {barberia.direccion && (
-          <a
-            href={urlComoLlegar(barberia.direccion)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonClassName('secondary', true)}
+    <AppShell variant="page">
+      <div className={cx('flex flex-1 flex-col', CLASE_TARJETA_COMPU)}>
+        <div className="flex flex-col items-center gap-3 pt-10 text-center lg:pt-2">
+          <div
+            aria-hidden
+            className="inline-flex size-16 items-center justify-center rounded-full bg-disponible-bg text-disponible"
           >
-            <MapPin {...ICON_PROPS} aria-hidden />
-            Cómo llegar
-          </a>
-        )}
-        <Link to="/mis-turnos" className={buttonClassName('ghost', true)}>
-          Ver mis turnos
-        </Link>
-        <Link to={`/${barberia.slug}`} className={buttonClassName('ghost', true)}>
-          Volver a la barbería
-        </Link>
+            <Check {...ICON_PROPS} size={32} />
+          </div>
+          <h1 className="font-titulo text-titulo leading-tight">¡Listo, tu turno está confirmado!</h1>
+          <p className="text-texto-suave">Te esperamos en {barberia.nombre}.</p>
+        </div>
+
+        <Card className="mt-6 flex flex-col gap-4">
+          <Dato titulo="Cuándo">{textoTurnoLargo(turno.inicio)}</Dato>
+          <Dato titulo="Servicio">
+            {turno.servicio.nombre} · {turno.servicio.duracionMin} min
+          </Dato>
+          <Dato titulo="Precio">{formatoPrecio(turno.precio)}</Dato>
+          <Dato titulo="Dónde">
+            {barberia.nombre}
+            {barberia.direccion && <span className="block text-texto-suave">{barberia.direccion}</span>}
+          </Dato>
+        </Card>
         {cancelable && (
-          <Button variant="ghost" fullWidth className={CLASE_AVISO} onClick={() => setACancelar(turno)}>
-            Cancelar turno
-          </Button>
+          <Caption className="mt-3 text-center">
+            Podés cancelar hasta el {textoTurnoLargo(turno.cancelableHasta)}
+          </Caption>
         )}
+
+        <div className="mt-auto flex flex-col gap-3 pt-8">
+          <Button
+            variant="secondary"
+            fullWidth
+            loading={calendario.isPending}
+            iconLeft={<CalendarPlus {...ICON_PROPS} aria-hidden />}
+            onClick={() => calendario.mutate(turno.id)}
+          >
+            Agregar al calendario
+          </Button>
+          {barberia.direccion && (
+            <a
+              href={urlComoLlegar(barberia.direccion)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClassName('secondary', true)}
+            >
+              <MapPin {...ICON_PROPS} aria-hidden />
+              Cómo llegar
+            </a>
+          )}
+          <Link to="/mis-turnos" className={buttonClassName('ghost', true)}>
+            Ver mis turnos
+          </Link>
+          <Link to={`/${barberia.slug}`} className={buttonClassName('ghost', true)}>
+            Volver a la barbería
+          </Link>
+          {cancelable && (
+            <Button variant="ghost" fullWidth className={CLASE_AVISO} onClick={() => setACancelar(turno)}>
+              Cancelar turno
+            </Button>
+          )}
+        </div>
       </div>
 
       <ModalCancelarTurno

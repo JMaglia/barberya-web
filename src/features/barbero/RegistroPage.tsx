@@ -99,7 +99,11 @@ export function RegistroPage() {
   if (usuario && crearCuenta.isIdle) return <Navigate to={rutaSegunRol(usuario, volver)} replace />
 
   return (
-    <PantallaAcceso titulo="Creá tu cuenta" bajada="Con tu cuenta reservás turnos o administrás tu barbería.">
+    <PantallaAcceso
+      enCompu="tarjeta"
+      titulo="Creá tu cuenta"
+      bajada="Con tu cuenta reservás turnos o administrás tu barbería."
+    >
       <form onSubmit={handleSubmit(enviar)} noValidate className="flex flex-col gap-4">
         <TextField
           label="Nombre"

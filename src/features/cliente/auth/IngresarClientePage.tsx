@@ -11,9 +11,9 @@ import { Cargando } from '../../../auth/RequireAuth'
 import { destinoTrasIngreso, rutaDeVueltaSegura } from '../../../auth/rutaDeVuelta'
 import { useAuth } from '../../../auth/useAuth'
 import { AvisoError } from '../../../components/compartidos/AvisoError'
-import { AppHeader, Button, TextField } from '../../../components/ui'
+import { AppHeader, Button, cx, TextField } from '../../../components/ui'
 import { aplicarErrorApi } from '../../../lib/errores'
-import { linkTexto } from '../../../lib/estilos'
+import { CLASE_TARJETA_COMPU, linkTexto } from '../../../lib/estilos'
 import { emailCampo } from '../../../lib/validaciones'
 import { useBarberiaPublica } from '../consultas'
 import { BotonGoogle } from './BotonGoogle'
@@ -113,7 +113,9 @@ export function IngresarClientePage() {
   if (usuario && !ingresando) return <Navigate to={destinoTrasIngreso(usuario, volver)} replace />
 
   return (
-    <section className="mx-auto flex w-full max-w-[480px] flex-col gap-6 px-5 py-4">
+    <section
+      className={cx('mx-auto flex w-full max-w-[480px] flex-col gap-6 px-5 py-4', CLASE_TARJETA_COMPU)}
+    >
       {emailEnviado === null ? (
         <AppHeader title={nombreBarberia ?? 'BarberYA'} backTo={rutaAtras(volver)} />
       ) : (

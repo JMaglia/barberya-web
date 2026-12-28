@@ -71,7 +71,12 @@ export function BotonGoogle({ onCredential, ocupado = false }: BotonGoogleProps)
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div ref={contenedor} className="flex min-h-[44px] w-full justify-center" hidden={estado === 'error'} />
+      {/* El iframe de Google no declara color-scheme: si la página es oscura, Chrome le pinta un fondo blanco opaco. */}
+      <div
+        ref={contenedor}
+        className="flex min-h-[44px] w-full justify-center scheme-light"
+        hidden={estado === 'error'}
+      />
       {estado === 'cargando' && (
         <span className="text-apagado">
           <Spinner size={20} />

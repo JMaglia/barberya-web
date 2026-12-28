@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../../../auth/useAuth'
 import { AppHeader, AppShell, Avatar, Button, Card, ICON_PROPS, Label } from '../../../components/ui'
+import { CLASE_TARJETA_COMPU } from '../../../lib/estilos'
 import { CLASE_AVISO } from '../turnos/estilos'
 import { EditarDatosModal } from './EditarDatosModal'
 
@@ -25,46 +26,49 @@ export function MiCuentaPage() {
   }
 
   return (
-    <AppShell header={<AppHeader title="Mi cuenta" backTo="/mis-turnos" />}>
-      <div className="flex flex-col gap-6">
-        <div className="flex items-center gap-4">
-          <Avatar name={nombreCompleto || usuario.email} size="lg" />
-          <div className="min-w-0">
-            <p className="truncate text-lg font-bold">{nombreCompleto || 'Sin nombre'}</p>
-            <p className="truncate text-detalle">{usuario.email}</p>
+    <AppShell variant="page">
+      <div className={CLASE_TARJETA_COMPU}>
+        <AppHeader title="Mi cuenta" backTo="/mis-turnos" />
+        <div className="flex flex-col gap-6 lg:mt-3">
+          <div className="flex items-center gap-4">
+            <Avatar name={nombreCompleto || usuario.email} size="lg" />
+            <div className="min-w-0">
+              <p className="truncate text-lg font-bold">{nombreCompleto || 'Sin nombre'}</p>
+              <p className="truncate text-detalle">{usuario.email}</p>
+            </div>
           </div>
+
+          <section aria-labelledby="titulo-datos" className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <Label as="h2">
+                <span id="titulo-datos">Mis datos</span>
+              </Label>
+              <Button
+                variant="ghost"
+                iconLeft={<Pencil {...ICON_PROPS} aria-hidden />}
+                onClick={() => setEditando(true)}
+              >
+                Editar
+              </Button>
+            </div>
+            <Card className="flex flex-col gap-4">
+              <Dato titulo="Nombre">{nombreCompleto || '—'}</Dato>
+              <Dato titulo="Celular">{usuario.telefono ?? '—'}</Dato>
+              <Dato titulo="Mail">{usuario.email}</Dato>
+            </Card>
+          </section>
+
+          <Button
+            variant="ghost"
+            fullWidth
+            className={CLASE_AVISO}
+            loading={saliendo}
+            iconLeft={<LogOut {...ICON_PROPS} aria-hidden />}
+            onClick={() => void cerrarSesion()}
+          >
+            Cerrar sesión
+          </Button>
         </div>
-
-        <section aria-labelledby="titulo-datos" className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <Label as="h2">
-              <span id="titulo-datos">Mis datos</span>
-            </Label>
-            <Button
-              variant="ghost"
-              iconLeft={<Pencil {...ICON_PROPS} aria-hidden />}
-              onClick={() => setEditando(true)}
-            >
-              Editar
-            </Button>
-          </div>
-          <Card className="flex flex-col gap-4">
-            <Dato titulo="Nombre">{nombreCompleto || '—'}</Dato>
-            <Dato titulo="Celular">{usuario.telefono ?? '—'}</Dato>
-            <Dato titulo="Mail">{usuario.email}</Dato>
-          </Card>
-        </section>
-
-        <Button
-          variant="ghost"
-          fullWidth
-          className={CLASE_AVISO}
-          loading={saliendo}
-          iconLeft={<LogOut {...ICON_PROPS} aria-hidden />}
-          onClick={() => void cerrarSesion()}
-        >
-          Cerrar sesión
-        </Button>
       </div>
 
       <EditarDatosModal open={editando} usuario={usuario} onClose={() => setEditando(false)} />
