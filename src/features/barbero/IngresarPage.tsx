@@ -7,6 +7,7 @@ import { authApi } from '../../api/auth'
 import { esApiError } from '../../api/errors'
 import type { LoginRequest } from '../../api/types'
 import { Cargando } from '../../auth/RequireAuth'
+import { rutaDeVueltaSegura } from '../../auth/rutaDeVuelta'
 import { useAuth } from '../../auth/useAuth'
 import { AvisoError } from '../../components/compartidos/AvisoError'
 import { PantallaAcceso } from '../../components/compartidos/PantallaAcceso'
@@ -15,6 +16,7 @@ import { aplicarErrorApi } from '../../lib/errores'
 import { linkTexto } from '../../lib/estilos'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
 import { emailCampo } from '../../lib/validaciones'
+import { ElegirAcceso } from './ElegirAcceso'
 import { conVolver, RUTA_CREAR_BARBERIA, rutaSegunRol } from './rutaSegunRol'
 
 export const MENSAJE_CREDENCIALES_INVALIDAS = 'Mail o contraseña incorrectos'
@@ -27,11 +29,24 @@ const esquema = z.object({
 
 type DatosIngresar = z.infer<typeof esquema>
 
-/** Ingresar con mail y contraseña. Después manda a cada uno a su pantalla según /me (ver rutaSegunRol). */
+/**
+ * /entrar. Si no se sabe a dónde va (sin ?volver ni ?con=mail), pregunta si es cliente o barbero. Ya logueado, manda
+ * a cada uno a su pantalla según /me (ver rutaSegunRol).
+ */
 export function IngresarPage() {
+  const { usuario, cargando } = useAuth()
+  const [params] = useSearchParams()
+  const sinDestino = rutaDeVueltaSegura(params.get('volver')) === null && params.get('con') !== 'mail'
+  if (!cargando && !usuario && sinDestino) return <ElegirAcceso />
+  return <IngresarConMail />
+}
+
+/** Mail y contraseña: el barbero, y los clientes que crearon su cuenta con contraseña. */
+function IngresarConMail() {
   const { usuario, cargando, login } = useAuth()
   const [params] = useSearchParams()
   const volver = params.get('volver')
+  const esBarbero = /^\/panel(\/|\?|$)/.test(rutaDeVueltaSegura(volver) ?? '')
   const navigate = useNavigate()
   const espera = useEsperaReintento()
 
@@ -67,7 +82,14 @@ export function IngresarPage() {
   if (usuario && ingresar.isIdle) return <Navigate to={rutaSegunRol(usuario, volver)} replace />
 
   return (
-    <PantallaAcceso titulo="Ingresá a BarberYA" bajada="Entrá con tu cuenta para ver tus turnos y tu inicio.">
+    <PantallaAcceso
+      titulo={esBarbero ? 'Ingresá a tu barbería' : 'Ingresá a BarberYA'}
+      bajada={
+        esBarbero
+          ? 'Con el mail y la contraseña de tu cuenta.'
+          : 'Entrá con tu cuenta para ver tus turnos y tu inicio.'
+      }
+    >
       <form onSubmit={handleSubmit(enviar)} noValidate className="flex flex-col gap-4">
         <TextField
           label="Mail"
@@ -104,12 +126,21 @@ export function IngresarPage() {
             Crear cuenta
           </Link>
         </p>
-        <p>
-          <span className="text-apagado">¿Tenés una barbería?</span>{' '}
-          <Link to={conVolver('/registro', RUTA_CREAR_BARBERIA)} className={linkTexto}>
-            Creá tu cuenta de barbero
-          </Link>
-        </p>
+        {esBarbero ? (
+          <p>
+            <span className="text-apagado">¿Sos cliente?</span>{' '}
+            <Link to={conVolver('/ingresar', '/mis-turnos')} className={linkTexto}>
+              Entrá por acá
+            </Link>
+          </p>
+        ) : (
+          <p>
+            <span className="text-apagado">¿Tenés una barbería?</span>{' '}
+            <Link to={conVolver('/registro', RUTA_CREAR_BARBERIA)} className={linkTexto}>
+              Creá tu cuenta de barbero
+            </Link>
+          </p>
+        )}
       </div>
     </PantallaAcceso>
   )

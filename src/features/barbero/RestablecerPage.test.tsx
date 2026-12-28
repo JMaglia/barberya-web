@@ -38,7 +38,7 @@ describe('RestablecerPage', () => {
     const fetchMock = simularFetch(() => new Response(null, { status: 204 }))
     renderConRutas(<RestablecerPage />, { ruta: '/restablecer?token=abc123', path: '/restablecer' })
     await completar('nuevaClave99')
-    expect(await rutaActual()).toBe('/entrar')
+    expect(await rutaActual()).toBe('/entrar?con=mail')
     const [url, init] = fetchMock.mock.calls[0]
     expect(String(url)).toMatch(/\/api\/v1\/auth\/restablecer$/)
     expect(JSON.parse(String(init?.body))).toEqual({ token: 'abc123', nuevaPassword: 'nuevaClave99' })
