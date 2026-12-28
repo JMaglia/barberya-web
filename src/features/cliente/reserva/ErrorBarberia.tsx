@@ -11,7 +11,7 @@ type ErrorBarberiaProps = {
 /** Pantalla completa para un error al leer una barbería: 404, reservas suspendidas o cualquier otro (con reintento). */
 export function ErrorBarberia({ error, onReintentar }: ErrorBarberiaProps) {
   return (
-    <AppShell>
+    <AppShell variant="page">
       <MensajeErrorBarberia error={error} onReintentar={onReintentar} />
     </AppShell>
   )

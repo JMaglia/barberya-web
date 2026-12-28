@@ -21,9 +21,6 @@ import { useAhora } from './turnos/useAhora'
 /** Historial visible antes de tocar "Ver todo". */
 const HISTORIAL_INICIAL = 3
 
-/** Recorta la tijera del encabezado y la deja detrás del contenido. */
-const CLASE_SHELL = 'relative isolate overflow-x-clip'
-
 /**
  * /mis-turnos (diseño C7 v3). Tres casos: con turnos próximos (el primero destacado), sin próximos pero con
  * historial (reservar de nuevo) y cuenta nueva (buscar la barbería por su link).
@@ -36,7 +33,7 @@ export function MisTurnosPage() {
   if (proximos.isPending || pasados.isPending) return <Cargando />
   if (proximos.isError || pasados.isError) {
     return (
-      <AppShell className={CLASE_SHELL} header={<EncabezadoMisTurnos titulo="Mis turnos" />}>
+      <AppShell variant="page" header={<EncabezadoMisTurnos titulo="Mis turnos" />}>
         <ErrorDeCarga
           error={proximos.error ?? pasados.error}
           onReintentar={() => {
@@ -57,14 +54,14 @@ export function MisTurnosPage() {
 
   if (listaProximos.length === 0 && listaPasados.length === 0) {
     return (
-      <AppShell className={CLASE_SHELL} header={header}>
+      <AppShell variant="page" header={header}>
         <BuscarBarberia />
       </AppShell>
     )
   }
 
   return (
-    <AppShell className={CLASE_SHELL} header={header}>
+    <AppShell variant="page" header={header}>
       <div className="flex flex-col gap-6 pb-4">
         {listaProximos.length > 0 ? (
           <>

@@ -25,7 +25,7 @@ export function MiCuentaPage() {
   }
 
   return (
-    <AppShell header={<AppHeader title="Mi cuenta" backTo="/mis-turnos" />}>
+    <AppShell variant="page" header={<AppHeader title="Mi cuenta" backTo="/mis-turnos" />}>
       <div className="flex flex-col gap-6">
         <div className="flex items-center gap-4">
           <Avatar name={nombreCompleto || usuario.email} size="lg" />

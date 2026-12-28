@@ -10,6 +10,7 @@ import {
   usuarioDePrueba,
 } from '../../test/renderConRutas'
 import { BarberiaPage } from './BarberiaPage'
+import { EncabezadoCliente } from './EncabezadoCliente'
 
 // Jueves 10 de diciembre, 9:00 en Buenos Aires.
 beforeEach(() => {
@@ -47,7 +48,13 @@ function backend(datos: Partial<BarberiaPublicaResponse> = {}, franjas = horario
 }
 
 const renderizar = (ruta = '/barberia-lucas', auth = authFalso()) =>
-  renderConRutas(<BarberiaPage />, { ruta, path: '/:slug', auth })
+  renderConRutas(
+    <>
+      <EncabezadoCliente />
+      <BarberiaPage />
+    </>,
+    { ruta, path: '/:slug', auth },
+  )
 
 describe('BarberiaPage', () => {
   it('muestra nombre, dirección con "Cómo llegar", apertura, precio desde y "Sacar turno"', async () => {
@@ -78,7 +85,7 @@ describe('BarberiaPage', () => {
     expect(screen.queryByText(/Abierto|Cerrado/)).not.toBeInTheDocument()
   })
 
-  it('sin sesión no hay avatar; con sesión, el avatar lleva a mis turnos', async () => {
+  it('con sesión, el encabezado lleva a mis turnos y el avatar a mi cuenta', async () => {
     backend()
     renderizar(
       '/barberia-lucas',
@@ -86,6 +93,7 @@ describe('BarberiaPage', () => {
     )
 
     expect(await screen.findByRole('link', { name: 'Mis turnos' })).toHaveAttribute('href', '/mis-turnos')
+    expect(screen.getByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/mi-cuenta')
   })
 
   it('sin sesión no hay avatar', async () => {
@@ -93,6 +101,7 @@ describe('BarberiaPage', () => {
     renderizar()
     await screen.findByRole('heading', { level: 1, name: 'Barbería Lucas' })
     expect(screen.queryByRole('link', { name: 'Mis turnos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mi cuenta' })).not.toBeInTheDocument()
   })
 
   it('404: "No encontramos esa barbería"', async () => {

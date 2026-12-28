@@ -7,7 +7,6 @@ import { NoEncontradoPage } from '../../routes/NoEncontradoPage'
 import { esSlugReservado } from '../../routes/slugsReservados'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import { useBarberiaPublica, useHorariosPublicos, useServiciosPublicos } from './consultas'
-import { AvatarCliente } from './reserva/AvatarCliente'
 import { urlComoLlegar } from './reserva/enlaces'
 import { ErrorBarberia } from './reserva/ErrorBarberia'
 import { estadoApertura, textoApertura } from './reserva/estadoApertura'
@@ -30,10 +29,7 @@ function Presentacion({ slug }: { slug: string }) {
     return <ErrorBarberia error={barberia.error} onReintentar={() => void barberia.refetch()} />
 
   return (
-    <AppShell>
-      <div className="flex min-h-14 items-center justify-end">
-        <AvatarCliente />
-      </div>
+    <AppShell variant="page">
       <Datos barberia={barberia.data} servicios={servicios.data} franjas={horarios.data} />
       <div className="mt-auto flex flex-col gap-3 pt-10">
         <Link to={`/${slug}/reservar`} className={buttonClassName('primary', true)}>

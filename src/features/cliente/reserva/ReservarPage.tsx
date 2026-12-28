@@ -14,7 +14,6 @@ import { NoEncontradoPage } from '../../../routes/NoEncontradoPage'
 import { esSlugReservado } from '../../../routes/slugsReservados'
 import { formatoPrecio } from '../../../lib/formatoPrecio'
 import { useBarberiaPublica, useServiciosPublicos } from '../consultas'
-import { AvatarCliente } from './AvatarCliente'
 import { ErrorBarberia } from './ErrorBarberia'
 import { numeroDePaso, TOTAL_PASOS } from './pasos'
 import { PasoCuando } from './PasoCuando'
@@ -60,11 +59,11 @@ function Reservar({ slug }: { slug: string }) {
   }
 
   const servicio = servicios.data.find((s) => String(s.id) === params.get('servicio'))
-  const header = <AppHeader title={barberia.data.nombre} backTo={`/${slug}`} actions={<AvatarCliente />} />
+  const header = <AppHeader title={barberia.data.nombre} backTo={`/${slug}`} />
 
   if (!servicio) {
     return (
-      <AppShell header={header}>
+      <AppShell variant="page" header={header}>
         <Steps current={numeroDePaso('servicio')} total={TOTAL_PASOS} />
         <h2 className="mt-5 mb-4 font-titulo text-titulo leading-tight">¿Qué te hacés?</h2>
         {servicios.data.length === 0 ? (
@@ -99,7 +98,7 @@ function Reservar({ slug }: { slug: string }) {
   }
 
   return (
-    <AppShell header={header}>
+    <AppShell variant="page" header={header}>
       <PasoCuando
         slug={slug}
         barberia={barberia.data}

@@ -263,7 +263,7 @@ function PieConfirmar({ slug, zona, servicio, inicio, alHorarioOcupado }: PieCon
   }
 
   return (
-    <div className="sticky bottom-0 -mx-5 mt-auto border-t border-borde bg-superficie-solida px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+    <div className="sticky bottom-0 -mx-5 mt-auto -mb-[max(24px,env(safe-area-inset-bottom))] border-t border-borde bg-superficie-solida px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
       <div className="mb-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold">{inicio ? textoDiaYHora(inicio, zona) : 'Elegí un horario'}</p>

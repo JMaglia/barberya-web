@@ -41,7 +41,7 @@ export function TurnoConfirmadoPage() {
   if (!turno) {
     if (proximos.isPending) return <Cargando />
     return (
-      <AppShell>
+      <AppShell variant="page">
         <EmptyState
           icon={<SearchX {...ICON_PROPS} />}
           title="No encontramos ese turno"
@@ -71,7 +71,7 @@ function Confirmado({ turno }: { turno: TurnoClienteResponse }) {
   const cancelable = sePuedeCancelar(turno, ahora)
 
   return (
-    <AppShell>
+    <AppShell variant="page">
       <div className="flex flex-col items-center gap-3 pt-10 text-center">
         <div
           aria-hidden
