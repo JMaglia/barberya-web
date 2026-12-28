@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { authApi } from '../api/auth'
 import { refrescarToken } from '../api/refresh'
@@ -7,6 +7,15 @@ import type { TokenResponse } from '../api/types'
 import { AuthContext, QUERY_KEY_ME, type AuthContextValue } from './AuthContext'
 
 type EstadoSesion = 'iniciando' | 'activa' | 'cerrada'
+
+/**
+ * Borra lo privado al cerrar la sesión. Los datos públicos de la barbería (claves que empiezan con 'publica')
+ * se piden sin token y quedan: borrarlos con el pedido en curso deja la pantalla cargando para siempre.
+ */
+function borrarDatosPrivados(queryClient: QueryClient) {
+  queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== 'publica' })
+  queryClient.getMutationCache().clear()
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -29,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () =>
       onSesionCerrada(() => {
         setSesion('cerrada')
-        queryClient.clear()
+        borrarDatosPrivados(queryClient)
       }),
     [queryClient],
   )
@@ -64,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Aunque falle el pedido, la sesión local se cierra igual.
     } finally {
       clearToken()
-      queryClient.clear()
+      borrarDatosPrivados(queryClient)
       setSesion('cerrada')
     }
   }, [queryClient])
