@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import type { DiaAgenda, EstadisticasMesResponse } from '../../api/types'
 import { Caption, Card, cx, EmptyState, Label, Spinner } from '../../components/ui'
 import { esPlanInsuficiente } from '../../lib/errores'
-import { linkTexto } from '../../lib/estilos'
+import { DATO_COMPU, linkTexto, RESUMEN_COMPU } from '../../lib/estilos'
 import { partesEnZona } from '../../lib/fechasEnZona'
 import { formatoPrecio } from '../../lib/formatoPrecio'
 import { diaSemanaCorto, nombreMes } from '../../lib/textoFechas'
@@ -184,19 +184,24 @@ function Bloques({
   )
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card padding="none" className="flex flex-col gap-3.5 p-[18px]">
-        <div className="flex flex-col gap-1">
-          <p className="flex items-center gap-1.5 text-[13px] text-apagado">
-            <IconoEstadisticas size={16} className="text-texto" />
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-6">
+      <Card
+        padding="none"
+        className={cx('flex flex-col gap-3.5 p-[18px] lg:col-span-6 lg:grid-cols-4', RESUMEN_COMPU)}
+      >
+        <div className={cx('flex min-w-0 flex-col gap-1', DATO_COMPU, datoEnCompu)}>
+          <p className="flex items-center gap-1.5 text-[13px] text-apagado lg:gap-2 xl:gap-3 xl:text-sm">
+            <IconoEnCompu>
+              <IconoEstadisticas size={16} className="text-texto" />
+            </IconoEnCompu>
             Ganancia neta
           </p>
-          <p className="font-titulo text-[34px] leading-tight font-bold tracking-tight">
+          <p className={cx('font-titulo text-[34px] leading-tight font-bold tracking-tight', numeroEnCompu)}>
             {formatoPrecio(datos.resultado)}
           </p>
           {anterior && <Variacion datos={variacion(datos.resultado, anterior.resultado)} />}
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2 lg:contents">
           <Mini
             titulo="Ingresos"
             icono={<IconoIngresos size={16} className="text-disponible" />}
@@ -220,13 +225,15 @@ function Bloques({
             <Variacion datos={variacion(datos.cortes, datos.mesAnterior.cortes)} />
           </Mini>
         </div>
-        <Caption>Variación respecto del mes anterior</Caption>
+        <Caption className="lg:order-first lg:col-span-4">Variación respecto del mes anterior</Caption>
       </Card>
       {errorComparacion != null && (
-        <ErrorDeCargaConEspera error={errorComparacion} onReintentar={onReintentarComparacion} />
+        <div className="lg:col-span-6">
+          <ErrorDeCargaConEspera error={errorComparacion} onReintentar={onReintentarComparacion} />
+        </div>
       )}
 
-      <Bloque titulo="Evolución de ingresos" icono={<IconoEvolucion size={16} />}>
+      <Bloque titulo="Evolución de ingresos" icono={<IconoEvolucion size={16} />} className="lg:col-span-4">
         {agenda.isPending ? (
           <Cargando />
         ) : (
@@ -236,6 +243,7 @@ function Bloques({
 
       <Bloque
         titulo="Gastos del mes"
+        className="lg:col-span-2"
         icono={<IconoGastos size={16} />}
         accion={
           <Link to="/panel/gastos" className={cx(linkTexto, 'text-[13px]')}>
@@ -251,7 +259,8 @@ function Bloques({
             { etiqueta: 'Variables', valor: datos.gastos.variables },
           ]}
         />
-        <div className="grid grid-cols-2 gap-4">
+        {/* Con la columna angosta (hasta 1280px), una lista debajo de la otra. */}
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-1 xl:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-2">
             <Label as="h3">Fijos</Label>
             {fijos.isPending ? (
@@ -299,11 +308,11 @@ function Bloques({
         {agenda.isSuccess && <MensajeCobertura datos={datos} dias={dias} />}
       </Bloque>
 
-      <Bloque titulo="Servicios más pedidos" icono={<IconoCortes size={16} />}>
+      <Bloque titulo="Servicios más pedidos" icono={<IconoCortes size={16} />} className="lg:col-span-2">
         {agenda.isPending ? <Cargando /> : errorAgenda || <ServiciosMasPedidos dias={dias} />}
       </Bloque>
 
-      <Bloque titulo="Días con más turnos" icono={<IconoReloj size={16} />}>
+      <Bloque titulo="Días con más turnos" icono={<IconoReloj size={16} />} className="lg:col-span-2">
         <BarrasColumnas
           titulo="Turnos completados por día de la semana"
           items={semanaDeLunes(datos.diasConMasTurnos).map((d) => ({
@@ -313,7 +322,7 @@ function Bloques({
         />
       </Bloque>
 
-      <Bloque titulo="Turnos cancelados" icono={<IconoCancelado size={16} />}>
+      <Bloque titulo="Turnos cancelados" icono={<IconoCancelado size={16} />} className="lg:col-span-2">
         <div>
           <p className="flex items-baseline gap-2">
             <span className="font-titulo text-[26px] leading-none font-bold">{datos.cancelados}</span>
@@ -349,15 +358,18 @@ function Bloque({
   titulo,
   icono,
   accion,
+  className,
   children,
 }: {
   titulo: string
   icono: ReactNode
   accion?: ReactNode
+  /** Su lugar en la grilla de compu. */
+  className?: string
   children: ReactNode
 }) {
   return (
-    <Card padding="none" className="flex flex-col gap-4 p-[18px]">
+    <Card padding="none" className={cx('flex min-w-0 flex-col gap-4 p-[18px] lg:p-5', className)}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-sans text-etiqueta tracking-[.16em]">
           <span className="text-texto">{icono}</span>
@@ -367,6 +379,24 @@ function Bloque({
       </div>
       {children}
     </Card>
+  )
+}
+
+/** Los cuatro números en compu: el ícono en un cuadradito, el texto al lado y el número grande abajo. */
+const datoEnCompu = 'lg:gap-1.5'
+const numeroEnCompu = 'lg:text-[20px] xl:text-[30px]'
+
+/** El ícono del número: en compu toma el fondo de un Mosaico. */
+function IconoEnCompu({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <span
+      className={cx(
+        'lg:inline-flex lg:size-8 lg:shrink-0 xl:size-9 lg:items-center lg:justify-center lg:rounded-xl lg:bg-neutro-bg lg:[&>svg]:size-5',
+        className,
+      )}
+    >
+      {children}
+    </span>
   )
 }
 
@@ -386,15 +416,26 @@ function Mini({
 }) {
   const contenido = (
     <>
-      <span className="flex items-center gap-1.5 text-xs text-apagado">
+      <span className="flex items-center gap-1.5 text-xs text-apagado lg:gap-2 lg:text-[13px] xl:gap-3 xl:text-sm">
         {titulo}
-        <span className="ml-auto">{icono}</span>
+        <IconoEnCompu className="ml-auto lg:order-first lg:ml-0">{icono}</IconoEnCompu>
       </span>
-      <span className="mt-1 block truncate text-[17px] font-bold">{valor}</span>
+      <span
+        className={cx(
+          'mt-1 block truncate text-[17px] font-bold lg:mt-0 lg:max-w-full lg:font-titulo lg:leading-tight lg:tracking-tight',
+          numeroEnCompu,
+        )}
+      >
+        {valor}
+      </span>
       {children}
     </>
   )
-  const clases = 'flex min-w-0 flex-col items-start rounded-xl bg-neutro-bg/60 px-2.5 py-2.5'
+  const clases = cx(
+    'flex min-w-0 flex-col items-start rounded-xl bg-neutro-bg/60 px-2.5 py-2.5',
+    DATO_COMPU,
+    datoEnCompu,
+  )
   if (!a) return <div className={clases}>{contenido}</div>
   return (
     <Link to={a} className={cx(clases, 'transition hover:bg-neutro-bg', foco)}>

@@ -101,6 +101,15 @@ describe('PanelInicioPage', () => {
     expect(screen.getByRole('link', { name: 'Ver agenda' })).toHaveAttribute('href', '/panel/agenda')
   })
 
+  it('suma el link de reservas para compu, una sola vez', async () => {
+    simularEstadisticas()
+    renderizar()
+
+    const copiar = await screen.findByRole('button', { name: 'Copiar' })
+    expect(copiar.closest('.hidden')).toHaveClass('lg:block')
+    expect(screen.getAllByText(/\/barberia-lucas$/)).toHaveLength(1)
+  })
+
   it('si falla el resumen muestra el error y lo vuelve a pedir', async () => {
     let falla = true
     const fetchMock = simularEstadisticas({

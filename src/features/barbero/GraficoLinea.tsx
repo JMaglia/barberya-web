@@ -14,7 +14,7 @@ type GraficoLineaProps = {
 /**
  * Ingresos por día del mes: línea dorada (lo único dorado del gráfico) con un área degradada debajo, y el mejor día
  * marcado con su monto. El SVG se estira al ancho; los trazos no se deforman (non-scaling-stroke) y el punto y la
- * etiqueta van en HTML para quedar redondos.
+ * etiqueta van en HTML para quedar redondos. En compu ocupa el alto que le deja la tarjeta de al lado.
  */
 export function GraficoLinea({ ingresos, diasDelMes }: GraficoLineaProps) {
   const { ancho, alto, margen } = LIENZO_LINEA
@@ -32,8 +32,12 @@ export function GraficoLinea({ ingresos, diasDelMes }: GraficoLineaProps) {
   const izquierda = punto ? (punto.x / ancho) * 100 : 0
 
   return (
-    <figure role="img" aria-label={ariaIngresos(ingresos)} className="flex flex-col gap-2">
-      <div aria-hidden className="relative mt-7 h-32">
+    <figure
+      role="img"
+      aria-label={ariaIngresos(ingresos)}
+      className="flex flex-col gap-2 lg:max-h-[420px] lg:flex-1"
+    >
+      <div aria-hidden className="relative mt-7 h-32 lg:h-auto lg:min-h-52 lg:flex-1">
         <svg
           viewBox={`0 0 ${ancho} ${alto}`}
           preserveAspectRatio="none"

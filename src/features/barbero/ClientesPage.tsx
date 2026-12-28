@@ -49,6 +49,7 @@ export function ClientesPage() {
     >
       {activos && (
         <CampoPastilla
+          className="lg:max-w-[420px]"
           label="Buscar cliente"
           ocultarLabel
           type="search"
@@ -69,7 +70,7 @@ export function ClientesPage() {
       {!buscando && (
         <Link
           to={activos ? '/panel/clientes?activos=false' : '/panel/clientes'}
-          className={cx(linkTexto, 'self-center text-sm')}
+          className={cx(linkTexto, 'self-center text-sm lg:self-start')}
         >
           {activos ? 'Ver clientes dados de baja' : 'Volver a mis clientes'}
         </Link>
@@ -124,19 +125,26 @@ function ListaClientes({ activos, onNuevo }: { activos: boolean; onNuevo: () => 
     <>
       {activos && (
         <div className="grid grid-cols-2 gap-2.5">
-          <Card padding="none" className="px-3.5 py-3">
+          {/* En compu, una línea de texto en lugar de la tarjeta. */}
+          <Card
+            padding="none"
+            className="px-3.5 py-3 lg:flex lg:items-baseline lg:gap-1.5 lg:border-0 lg:bg-transparent lg:p-0"
+          >
             <span className="flex items-center gap-2.5">
-              <Mosaico className="size-[34px] bg-neutro-bg text-crema">
+              <Mosaico className="size-[34px] bg-neutro-bg text-crema lg:hidden">
                 <IconoClientes size={18} />
               </Mosaico>
-              <span className="font-titulo text-[22px] leading-none font-bold">{total}</span>
+              <span className="font-titulo text-[22px] leading-none font-bold lg:text-base">{total}</span>
             </span>
-            <span className="mt-1.5 block text-xs text-apagado">Clientes totales</span>
+            <span className="mt-1.5 block text-xs text-apagado lg:mt-0 lg:text-sm lg:lowercase">
+              Clientes totales
+            </span>
           </Card>
         </div>
       )}
       <Label as="h2">{activos ? 'Todos los clientes' : 'Dados de baja'}</Label>
       <Card padding="none" className="overflow-hidden">
+        <EncabezadoColumnas columnas={['Cliente', 'Visitas', 'Última visita']} />
         <ul className="divide-y divide-borde" aria-label="Clientes">
           {filas.map((cliente) => (
             <FilaCliente
@@ -186,6 +194,7 @@ function ResultadosBusqueda({ diferido }: { diferido: string }) {
   if (busqueda.data.length === 0) return <Caption>No encontramos clientes con “{diferido}”.</Caption>
   return (
     <Card padding="none" className="overflow-hidden">
+      <EncabezadoColumnas columnas={['Cliente', 'Celular']} />
       <ul className="divide-y divide-borde" aria-label="Clientes encontrados">
         {busqueda.data.map((cliente) => (
           <FilaCliente key={cliente.id} id={cliente.id} nombre={cliente.nombre} detalle={cliente.telefono} />
@@ -195,16 +204,51 @@ function ResultadosBusqueda({ diferido }: { diferido: string }) {
   )
 }
 
+/** Compu: avatar, nombre, dos columnas de datos y la flecha. La comparten las filas y su encabezado. */
+const columnasEnCompu = 'lg:grid lg:grid-cols-[36px_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_16px]'
+
+/** Títulos de las columnas, solo en compu. Decorativo: cada fila ya se entiende sola ("10 visitas · hace 13 días"). */
+function EncabezadoColumnas({ columnas: [primera, ...resto] }: { columnas: string[] }) {
+  return (
+    <div
+      aria-hidden
+      className={cx('hidden gap-3 border-b border-borde px-5 py-4 text-etiqueta', columnasEnCompu)}
+    >
+      <span className="col-span-2">{primera}</span>
+      {resto.map((columna) => (
+        <span key={columna}>{columna}</span>
+      ))}
+    </div>
+  )
+}
+
+/** Una ficha: toda la fila es el link. En compu, cada parte de `detalle` ("10 visitas · hace 13 días") es una columna. */
 function FilaCliente({ id, nombre, detalle }: { id: number; nombre: string; detalle: string | null }) {
+  const [dato, segundo] = detalle?.split(' · ') ?? []
   return (
     <li>
-      <Link to={`/panel/clientes/${id}`} className={cx(claseFila, 'min-h-[60px]! gap-2.5! px-3.5!')}>
+      <Link
+        to={`/panel/clientes/${id}`}
+        className={cx(claseFila, 'min-h-[60px]! gap-2.5! px-3.5! lg:gap-3! lg:px-5!', columnasEnCompu)}
+      >
         <Avatar name={nombre} size="sm" tone="neutro" className="text-xs!" />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-semibold text-texto">{nombre}</span>
-          {detalle && <span className="truncate text-xs text-apagado">{detalle}</span>}
+        <span className="flex min-w-0 flex-1 flex-col lg:contents">
+          <span className="truncate text-sm font-semibold text-texto lg:text-[15px]">{nombre}</span>
+          {dato && (
+            <span className="truncate text-xs text-apagado lg:contents">
+              <span className={cx('lg:truncate lg:text-sm', segundo ? 'lg:text-texto' : 'lg:col-span-2')}>
+                {dato}
+              </span>
+              {segundo && (
+                <>
+                  <span className="lg:hidden"> · </span>
+                  <span className="lg:truncate lg:text-sm lg:first-letter:uppercase">{segundo}</span>
+                </>
+              )}
+            </span>
+          )}
         </span>
-        <IconoChevronDerecha size={16} className="shrink-0 text-apagado" />
+        <IconoChevronDerecha size={16} className="shrink-0 text-apagado lg:col-start-5" />
       </Link>
     </li>
   )

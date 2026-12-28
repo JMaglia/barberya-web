@@ -25,3 +25,10 @@ export const ANCHO_PANEL = {
 
 /** Título de las pantallas del panel en compu: 32px. */
 export const TITULO_PANEL_COMPU = 'lg:text-[32px]'
+
+/**
+ * Resúmenes del panel (Inicio y Estadísticas): en el celular, una tarjeta con minis adentro; en compu, una fila de
+ * tarjetas iguales. La tarjeta grande se vuelve transparente y cada número toma el aspecto de tarjeta.
+ */
+export const RESUMEN_COMPU = 'lg:grid lg:gap-4 lg:border-0 lg:bg-transparent lg:p-0'
+export const DATO_COMPU = 'lg:rounded-tarjeta lg:border lg:border-borde lg:bg-superficie lg:p-4 xl:p-5'
