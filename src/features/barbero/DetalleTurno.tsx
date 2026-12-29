@@ -13,7 +13,9 @@ import {
   cierraDetalle,
   estadoEnDetalle,
   mensajeErrorTurno,
+  mensajeRecordatorio,
   mensajeWhatsApp,
+  puedeRecordar,
   revertirDejaCompletado,
   textoDia,
 } from './agenda'
@@ -55,6 +57,9 @@ export function DetalleTurno({ turno, zona, nombreBarberia, onCerrar }: DetalleT
   const aCompletado = revertirDejaCompletado(turno, ahora)
   const plazo = turno.ausenteHasta ? textoFecha(partesEnZona(turno.ausenteHasta, zona)) : null
   const whatsapp = linkWhatsApp(turno.cliente.telefono, mensajeWhatsApp(turno, nombreBarberia, zona))
+  const recordatorio = puedeRecordar(turno, ahora)
+    ? linkWhatsApp(turno.cliente.telefono, mensajeRecordatorio(turno, nombreBarberia, zona, ahora))
+    : null
   const bloqueado = cambiar.isPending || espera.esperando
 
   async function ejecutar(accion: AccionTurno) {
@@ -106,15 +111,28 @@ export function DetalleTurno({ turno, zona, nombreBarberia, onCerrar }: DetalleT
       </dl>
 
       {whatsapp && (
-        <a
-          href={whatsapp}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonClassName('secondary', true)}
-        >
-          <IconoWhatsapp size={18} />
-          Escribirle por WhatsApp
-        </a>
+        <div className="flex flex-col gap-3">
+          <a
+            href={whatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonClassName('secondary', true)}
+          >
+            <IconoWhatsapp size={18} />
+            Escribirle por WhatsApp
+          </a>
+          {recordatorio && (
+            <a
+              href={recordatorio}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClassName('secondary', true)}
+            >
+              <IconoWhatsapp size={18} />
+              Enviar recordatorio
+            </a>
+          )}
+        </div>
       )}
 
       {espera.esperando && <AvisoError>Esperá {espera.texto} para probar de nuevo.</AvisoError>}

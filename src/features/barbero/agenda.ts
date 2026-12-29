@@ -3,7 +3,7 @@ import type { BloqueoDia, EstadoTurno, FranjaHoraria, TurnoAgendaResponse } from
 import type { ChipVariant } from '../../components/ui'
 import { partesEnZona, sumarDias } from '../../lib/fechasEnZona'
 import { capitalizar } from '../../lib/texto'
-import { nombreMes, partesDeFecha, textoFecha } from '../../lib/textoFechas'
+import { nombreMes, partesDeFecha, textoFecha, textoFechaLarga } from '../../lib/textoFechas'
 import { claveMes, rangoDelMes, type Mes } from './estadisticas'
 
 // Lógica de la agenda del barbero, sin React: fechas locales "YYYY-MM-DD" y horas "HH:mm" de la barbería.
@@ -312,11 +312,36 @@ export function textoCantidad(cantidad: number) {
   return cantidad === 1 ? '1 turno' : `${cantidad} turnos`
 }
 
+const primerNombre = (turno: Pick<TurnoAgendaResponse, 'cliente'>) =>
+  turno.cliente.nombre.trim().split(/\s+/)[0]
+
 /** Mensaje armado para escribirle al cliente por su turno. */
 export function mensajeWhatsApp(turno: TurnoAgendaResponse, nombreBarberia: string, zona: string) {
   const p = partesEnZona(turno.inicio, zona)
-  const nombre = turno.cliente.nombre.trim().split(/\s+/)[0]
-  return `Hola ${nombre}, te escribo de ${nombreBarberia} por tu turno del ${textoFecha(p)} a las ${p.hora}.`
+  return `Hola ${primerNombre(turno)}, te escribo de ${nombreBarberia} por tu turno del ${textoFecha(p)} a las ${p.hora}.`
+}
+
+/** Si tiene sentido recordarle el turno al cliente: confirmado y sin empezar. */
+export const puedeRecordar = (turno: Pick<TurnoAgendaResponse, 'estado' | 'inicio'>, ahora: Date) =>
+  turno.estado === 'CONFIRMADO' && Date.parse(turno.inicio) > ahora.getTime()
+
+/** "de hoy", "de mañana" o "del jueves 31 de diciembre". */
+function delDia(fecha: string, hoy: string) {
+  if (fecha === hoy) return 'de hoy'
+  if (fecha === sumarDias(hoy, 1)) return 'de mañana'
+  return `del ${textoFechaLarga(fecha).toLowerCase()}`
+}
+
+/** Mensaje del recordatorio. Hoy y mañana son los de la barbería, no los del dispositivo. */
+export function mensajeRecordatorio(
+  turno: TurnoAgendaResponse,
+  nombreBarberia: string,
+  zona: string,
+  ahora: Date,
+) {
+  const p = partesEnZona(turno.inicio, zona)
+  const dia = delDia(p.fecha, partesEnZona(ahora, zona).fecha)
+  return `Hola ${primerNombre(turno)}, te recuerdo tu turno ${dia} a las ${p.hora} en ${nombreBarberia} (${turno.servicio.nombre}). ¡Te esperamos!`
 }
 
 /**

@@ -16,8 +16,10 @@ import {
   MENSAJE_ESTADO_INVALIDO,
   MENSAJE_FUERA_DE_PLAZO,
   mensajeErrorTurno,
+  mensajeRecordatorio,
   mensajeWhatsApp,
   mesDe,
+  puedeRecordar,
   resumenTurnos,
   revertirDejaCompletado,
   semanaDe,
@@ -350,6 +352,47 @@ describe('WhatsApp', () => {
     expect(linkWhatsApp('11 5555-5555', mensaje)).toBe(
       `https://wa.me/5491155555555?text=${encodeURIComponent(mensaje)}`,
     )
+  })
+})
+
+describe('Recordatorio', () => {
+  // El turno es el martes 15 de diciembre a las 10:00.
+  const mensaje = (ahora: string, datos: Partial<TurnoAgendaResponse> = {}) =>
+    mensajeRecordatorio({ ...turno('10:00', '10:30'), ...datos }, 'Barbería Lucas', ZONA, new Date(ahora))
+
+  it('hoy, mañana u otra fecha', () => {
+    expect(mensaje('2026-12-15T08:00:00-03:00')).toBe(
+      'Hola Juan, te recuerdo tu turno de hoy a las 10:00 en Barbería Lucas (Corte). ¡Te esperamos!',
+    )
+    expect(mensaje('2026-12-14T08:00:00-03:00')).toBe(
+      'Hola Juan, te recuerdo tu turno de mañana a las 10:00 en Barbería Lucas (Corte). ¡Te esperamos!',
+    )
+    expect(mensaje('2026-12-13T08:00:00-03:00')).toBe(
+      'Hola Juan, te recuerdo tu turno del martes 15 de diciembre a las 10:00 en Barbería Lucas (Corte). ¡Te esperamos!',
+    )
+  })
+
+  it('mañana también al cambiar de año', () => {
+    const inicio = '2027-01-01T10:00:00-03:00'
+    expect(mensaje('2026-12-31T08:00:00-03:00', { inicio })).toContain('tu turno de mañana a las 10:00')
+    expect(mensaje('2026-12-30T08:00:00-03:00', { inicio })).toContain(
+      'tu turno del viernes 1 de enero a las',
+    )
+  })
+
+  it('cerca de medianoche, el día es el de la barbería', () => {
+    // 23:30 del 14 en Buenos Aires: en UTC ya es 15.
+    expect(mensaje('2026-12-15T02:30:00Z')).toContain('tu turno de mañana')
+    expect(mensaje('2026-12-15T03:30:00Z')).toContain('tu turno de hoy')
+  })
+
+  it('solo confirmados que todavía no empezaron', () => {
+    const antes = new Date('2026-12-15T09:59:00-03:00')
+    expect(puedeRecordar(turno('10:00', '10:30'), antes)).toBe(true)
+    expect(puedeRecordar(turno('10:00', '10:30'), new Date('2026-12-15T10:00:00-03:00'))).toBe(false)
+    for (const estado of ['COMPLETADO', 'AUSENTE', 'CANCELADO'] as const) {
+      expect(puedeRecordar(turno('10:00', '10:30', estado), antes)).toBe(false)
+    }
   })
 })
 
