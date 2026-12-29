@@ -46,7 +46,8 @@ export default defineConfig({
         // y las navegaciones a /api nunca reciben el index.html.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         // La landing (/ y /landing/) la sirve siempre la red: sin esto, quien ya entró a la app vería la app en /.
-        globIgnores: ['landing/**'],
+        // assets/404.html es solo para Pages (404 en vez de index.html si falta un asset): la app no lo usa.
+        globIgnores: ['landing/**', 'assets/404.html'],
         directoryIndex: null,
         // Pages redirige /index.html a /, que ahora es la landing: el service worker guardaría la landing como si fuera
         // la app. Por eso el HTML de la app se guarda desde /app (slug reservado, _redirects devuelve index.html).

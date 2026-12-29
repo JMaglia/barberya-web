@@ -45,7 +45,9 @@ Settings > Variables and Secrets. Cargalas en **Production** y en **Preview**.
 
 ## Rutas del SPA
 
-`public/_redirects` tiene `/* /index.html 200`: las rutas como `/:slug` o `/panel/agenda` cargan la app al recargar en vez de dar 404. Los archivos que existen (`/assets/*`, `sw.js`, el manifest) se tienen que seguir sirviendo tal cual: verificalo después del primer deploy (ver abajo).
+Las rutas como `/:slug` o `/panel/agenda` cargan la app al recargar en vez de dar 404. Lo hace Pages solo, porque no hay un `404.html` en la raíz: **no agregar uno**. La regla `/* /index.html 200` de `public/_redirects` no llega a usarse (Pages la ignora por "infinite loop"). Los archivos que existen (`/assets/*`, `sw.js`, el manifest) se tienen que seguir sirviendo tal cual: verificalo después del primer deploy (ver abajo).
+
+`public/assets/404.html` hace que un `/assets/*` que no existe dé 404 en vez del `index.html` con 200. Solo vale para esa carpeta. El service worker no lo precachea (`globIgnores` en `vite.config.ts`).
 
 ## Dominio
 
@@ -63,7 +65,7 @@ Settings > Variables and Secrets. Cargalas en **Production** y en **Preview**.
 ## Después del primer deploy
 
 - Recargá `/panel/agenda` y `/<slug>`: tienen que cargar la app.
-- Abrí un `/assets/*.js` directo: tiene que venir JS, no el HTML.
+- Abrí un `/assets/*.js` directo: tiene que venir JS, no el HTML. Uno inventado (`/assets/no-existe.js`) tiene que dar 404.
 - Abrí `https://barberya.com.ar/api/v1/...` (algún endpoint público): tiene que venir la respuesta del back (JSON), no el `index.html`.
 - Entrá, recargá y fijate que la sesión siga. Probalo **en un iPhone** (Safari): es lo que arregla el proxy.
 - Instalá la PWA desde el celular. Con el dominio nuevo se instala de cero.
@@ -71,5 +73,5 @@ Settings > Variables and Secrets. Cargalas en **Production** y en **Preview**.
 ## Cosas a tener en cuenta
 
 - **Previews (`*.pages.dev`)**: también tienen la Function, con el `API_ORIGIN` de Preview. El login por código anda si ese back acepta el pedido. Google no anda, salvo que se agregue el origen `*.pages.dev` en Google Cloud. Si Preview apunta al back de producción, los datos son los reales.
-- **Pantallas del barbero en chunks aparte**: se cargan al entrar al panel. Si alguien deja una pestaña abierta durante un deploy y no tiene el service worker, puede fallar la carga de un chunk viejo. Se arregla recargando.
+- **Pestañas abiertas durante un deploy**: cada deploy cambia los nombres de los chunks. La versión nueva se busca al cargar y al volver a la pestaña, y la página se recarga al pasar a otra pantalla, nunca en medio de un formulario. Si igual falla un chunk, se recarga una vez; si vuelve a fallar, aparece "Hay una versión nueva de BarberYA". Está en `src/lib/actualizacion.ts` y `src/routes/ErrorDeRuta.tsx`.
 - **Render free** se duerme: el primer pedido después de un rato puede tardar unos 30 segundos.
