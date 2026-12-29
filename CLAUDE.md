@@ -43,6 +43,7 @@ TypeScript queda en 6.0.x porque typescript-eslint todavía no soporta la 7.
 - **Tipos**: escritos a mano en `src/api/types.ts`. Para generarlos desde `/v3/api-docs` con openapi-typescript, ver `src/api/README.md`.
 - **Slugs reservados**: `src/routes/slugsReservados.ts` es una copia de `SlugsReservados.java`. Si se agrega una ruta pública de primer nivel, sumarla en los dos repos.
 - **PWA**: el service worker solo precachea los assets de la app. Nada de `/api`: sin `runtimeCaching` para la API.
+- **Versión nueva** (`src/lib/actualizacion.ts`): tras un deploy, la página abierta se recarga al pasar a otra pantalla, o una sola vez si falla un chunk (`ErrorDeRuta`). Toda recarga automática respeta el lock `barberya-refresh`, para no cortar un refresh.
 
 ## Convenciones
 

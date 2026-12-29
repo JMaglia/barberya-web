@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { ToastProvider } from './components/ui'
+import { recargarAlNavegar, vigilarActualizaciones } from './lib/actualizacion'
 import { esPlanInsuficiente } from './lib/errores'
 import { router } from './routes/router'
 import './styles/index.css'
@@ -18,6 +19,10 @@ import './styles/index.css'
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: (fallos, error) => !esPlanInsuficiente(error) && fallos < 3 } },
 })
+
+// Después de un deploy, la página abierta pasa a la versión nueva al navegar (nunca con un guardado en curso).
+vigilarActualizaciones()
+recargarAlNavegar(router, () => queryClient.isMutating() === 0)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

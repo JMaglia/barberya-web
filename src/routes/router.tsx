@@ -11,6 +11,7 @@ import { MiCuentaPage } from '../features/cliente/cuenta/MiCuentaPage'
 import { MisTurnosPage } from '../features/cliente/MisTurnosPage'
 import { ReservarPage } from '../features/cliente/reserva/ReservarPage'
 import { TurnoConfirmadoPage } from '../features/cliente/reserva/TurnoConfirmadoPage'
+import { ErrorDeRuta } from './ErrorDeRuta'
 import { NoEncontradoPage } from './NoEncontradoPage'
 import { RaizLayout } from './RaizLayout'
 
@@ -23,6 +24,7 @@ function pantalla<K extends string>(cargar: () => Promise<Record<K, ComponentTyp
 export const rutas: RouteObject[] = [
   {
     element: <RaizLayout />,
+    errorElement: <ErrorDeRuta />,
     children: [
       { index: true, element: <InicioPage /> },
       { path: 'entrar', lazy: pantalla(() => import('../features/barbero/IngresarPage'), 'IngresarPage') },
