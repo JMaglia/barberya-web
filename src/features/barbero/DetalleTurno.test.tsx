@@ -77,6 +77,53 @@ describe('DetalleTurno: datos', () => {
   })
 })
 
+describe('DetalleTurno: recordatorio', () => {
+  /** Hoy a las 11:00 (son las 09:00), con celular. */
+  const turnoFuturo = () => ({ ...turnoAna(), cliente: { nombre: 'Ana Gómez', telefono: '011 4444-4444' } })
+  const recordatorio = (dialogo: HTMLElement) =>
+    within(dialogo).queryByRole('link', { name: 'Enviar recordatorio' })
+
+  it('confirmado que no empezó, con celular: abre WhatsApp con el recordatorio', async () => {
+    simularAgenda({ turnos: [turnoFuturo()] })
+    renderizar(2)
+
+    const dialogo = await detalle()
+    const mensaje =
+      'Hola Ana, te recuerdo tu turno de hoy a las 11:00 en Barbería Lucas (Barba). ¡Te esperamos!'
+    expect(recordatorio(dialogo)).toHaveAttribute(
+      'href',
+      `https://wa.me/5491144444444?text=${encodeURIComponent(mensaje)}`,
+    )
+    expect(recordatorio(dialogo)).toHaveAttribute('target', '_blank')
+    expect(within(dialogo).getByRole('link', { name: 'Escribirle por WhatsApp' })).toBeInTheDocument()
+  })
+
+  it('sin celular no aparece', async () => {
+    simularAgenda()
+    renderizar(2)
+    expect(recordatorio(await detalle())).not.toBeInTheDocument()
+  })
+
+  it.each(['COMPLETADO', 'AUSENTE', 'CANCELADO'] as const)('%s: no aparece', async (estado) => {
+    simularAgenda({ turnos: [{ ...turnoFuturo(), estado }] })
+    renderizar(2)
+    expect(recordatorio(await detalle())).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['en curso', '2026-12-10T11:10:00Z'],
+    ['ya terminado', '2026-12-10T12:00:00Z'],
+  ])('confirmado %s: no aparece, pero se le puede escribir', async (_, ahora) => {
+    vi.setSystemTime(new Date(ahora))
+    simularAgenda()
+    renderizar(1)
+
+    const dialogo = await detalle()
+    expect(recordatorio(dialogo)).not.toBeInTheDocument()
+    expect(within(dialogo).getByRole('link', { name: 'Escribirle por WhatsApp' })).toBeInTheDocument()
+  })
+})
+
 /** 08:10 en Buenos Aires: Juan (08:00 a 08:30) está en curso. */
 const EN_CURSO = new Date('2026-12-10T11:10:00Z')
 

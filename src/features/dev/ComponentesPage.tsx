@@ -264,7 +264,7 @@ export function ComponentesPage() {
           <Avatar name="Ramón Gómez" size="sm" />
           <Avatar name="Lucas Pérez" />
           <Avatar name="Nico Díaz" size="lg" ring />
-          <Avatar name="Barbería" size="lg" src="/pwa-192x192.png" />
+          <Avatar name="Barbería" size="lg" src="/icon-192.png" />
         </div>
       </Seccion>
 
