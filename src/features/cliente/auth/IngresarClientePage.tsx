@@ -15,6 +15,7 @@ import { AppHeader, Button, cx, TextField } from '../../../components/ui'
 import { aplicarErrorApi } from '../../../lib/errores'
 import { CLASE_TARJETA_COMPU, linkTexto } from '../../../lib/estilos'
 import { emailCampo } from '../../../lib/validaciones'
+import { AvisoLegal } from '../../legales/AvisoLegal'
 import { useBarberiaPublica } from '../consultas'
 import { BotonGoogle } from './BotonGoogle'
 import { PasoCodigo } from './PasoCodigo'
@@ -160,6 +161,7 @@ export function IngresarClientePage() {
               {bloqueado ? `Probá de nuevo en ${espera.texto}` : 'Enviarme un código'}
             </Button>
           </form>
+          <AvisoLegal />
 
           <p className="text-center text-[15px]">
             <span className="text-apagado">¿Tu cuenta tiene contraseña?</span>{' '}

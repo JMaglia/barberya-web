@@ -598,7 +598,8 @@ details p {
 }
 .pie nav {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 12px 24px;
 }
 
 @media (max-width: 900px) {

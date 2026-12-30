@@ -40,6 +40,12 @@ export const rutas: RouteObject[] = [
       // Login del cliente (código por mail o Google) y datos que pide antes de reservar.
       { path: 'ingresar', element: <IngresarClientePage /> },
       { path: 'completar-perfil', element: <CompletarPerfilPage /> },
+      // Textos legales: públicos, sin sesión.
+      { path: 'terminos', lazy: pantalla(() => import('../features/legales/TerminosPage'), 'TerminosPage') },
+      {
+        path: 'privacidad',
+        lazy: pantalla(() => import('../features/legales/PrivacidadPage'), 'PrivacidadPage'),
+      },
       {
         // Cliente: sesión y perfil completo (si no, a /ingresar o /completar-perfil y vuelve).
         element: <RequireCliente />,
