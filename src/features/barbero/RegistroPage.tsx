@@ -15,6 +15,7 @@ import { aplicarErrorApi } from '../../lib/errores'
 import { linkTexto } from '../../lib/estilos'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
 import { emailCampo } from '../../lib/validaciones'
+import { AvisoLegal } from '../legales/AvisoLegal'
 import { barberoApi } from './api'
 import { PASSWORD_MAX, PASSWORD_MIN, passwordNueva } from './esquemas'
 import { conVolver, rutaSegunRol } from './rutaSegunRol'
@@ -152,6 +153,7 @@ export function RegistroPage() {
           {espera.esperando ? `Probá de nuevo en ${espera.texto}` : 'Crear cuenta'}
         </Button>
       </form>
+      <AvisoLegal />
 
       <p className="text-center text-[15px]">
         <span className="text-apagado">¿Ya tenés cuenta?</span>{' '}
