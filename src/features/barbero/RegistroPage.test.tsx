@@ -115,6 +115,16 @@ describe('RegistroPage: alta', () => {
     expect(screen.getByLabelText('Celular')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('el aviso de error solo aparece cuando hay un error, con su texto', async () => {
+    simularFetch(() => problema(500, { detail: 'No pudimos crear tu cuenta' }))
+    renderConRutas(<RegistroPage />, { ruta: '/registro' })
+    expect(screen.getByRole('button', { name: 'Crear cuenta' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    await completar()
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos crear tu cuenta')
+  })
+
   it('429 en el registro muestra el detalle y deshabilita el botón', async () => {
     simularFetch(() =>
       problema(
