@@ -1,8 +1,10 @@
-import { LogOut, Pencil } from 'lucide-react'
+import { LogOut, Pencil, Smartphone } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../../../auth/useAuth'
+import { GuiaInicioModal } from '../../../components/compartidos/GuiaInicioModal'
 import { AppHeader, AppShell, Avatar, Button, Card, ICON_PROPS, Label } from '../../../components/ui'
+import { useAgregarAInicio } from '../../../lib/agregarAInicio'
 import { CLASE_TARJETA_COMPU } from '../../../lib/estilos'
 import { CLASE_AVISO } from '../turnos/estilos'
 import { EditarDatosModal } from './EditarDatosModal'
@@ -13,6 +15,8 @@ export function MiCuentaPage() {
   const navigate = useNavigate()
   const [editando, setEditando] = useState(false)
   const [saliendo, setSaliendo] = useState(false)
+  const { caso } = useAgregarAInicio()
+  const [guiaAbierta, setGuiaAbierta] = useState(false)
 
   // RequireCliente ya garantiza la sesión; esto es solo para el tipo.
   if (!usuario) return null
@@ -58,6 +62,16 @@ export function MiCuentaPage() {
             </Card>
           </section>
 
+          {caso !== 'agregada' && (
+            <Button
+              variant="secondary"
+              fullWidth
+              iconLeft={<Smartphone {...ICON_PROPS} aria-hidden />}
+              onClick={() => setGuiaAbierta(true)}
+            >
+              Agregar a inicio
+            </Button>
+          )}
           <Button
             variant="ghost"
             fullWidth
@@ -71,6 +85,7 @@ export function MiCuentaPage() {
         </div>
       </div>
 
+      <GuiaInicioModal open={guiaAbierta} onClose={() => setGuiaAbierta(false)} ruta="/mis-turnos" />
       <EditarDatosModal open={editando} usuario={usuario} onClose={() => setEditando(false)} />
     </AppShell>
   )

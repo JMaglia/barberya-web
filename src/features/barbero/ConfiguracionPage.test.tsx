@@ -2,6 +2,7 @@ import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FranjaHoraria, ServicioResponse } from '../../api/types'
+import { limpiarDispositivo, simularDispositivo, UA } from '../../test/dispositivo'
 import {
   authDuenio,
   barberiaDePrueba,
@@ -217,5 +218,28 @@ describe('ConfiguracionPage: Apariencia', () => {
     cleanup()
     renderizar()
     expect(elegidas()).toEqual(['Claro'])
+  })
+})
+
+describe('ConfiguracionPage: Agregar a inicio', () => {
+  afterEach(limpiarDispositivo)
+
+  it.each([
+    ['celular', UA.iphone, /Tocá Compartir/],
+    ['compu', UA.windows, /desde el celular/],
+  ])('en %s abre la guía', async (_nombre, ua, texto) => {
+    simularDispositivo(ua)
+    simularFetch(responderBarberia)
+    renderizar()
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar a inicio' }))
+    expect(screen.getByRole('dialog', { name: 'Agregar a inicio' })).toHaveTextContent(texto)
+  })
+
+  it('abierta desde el ícono no está', () => {
+    simularDispositivo(UA.iphone, { standalone: true })
+    simularFetch(responderBarberia)
+    renderizar()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agregar a inicio' })).not.toBeInTheDocument()
   })
 })

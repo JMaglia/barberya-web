@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router'
+import { PopupAgregarAInicio } from '../../components/compartidos/PopupAgregarAInicio'
 import { AppShell, BottomNav, BottomNavItem } from '../../components/ui'
 import { EncabezadoPanel } from './EncabezadoPanel'
 import { MenuLateral } from './MenuLateral'
@@ -34,6 +35,8 @@ export function PanelLayout() {
       >
         <Outlet />
       </AppShell>
+      {/* Nunca en las internas: ahí se está cargando algo. */}
+      {esPrincipal && <PopupAgregarAInicio titulo="Tené tu agenda a mano" ruta="/panel" />}
     </div>
   )
 }

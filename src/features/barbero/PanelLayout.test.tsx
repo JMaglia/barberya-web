@@ -1,5 +1,6 @@
-import { screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { limpiarDispositivo, simularDispositivo, UA } from '../../test/dispositivo'
 import { authDuenio, authFalso, renderConRutas, usuarioDePrueba } from '../../test/renderConRutas'
 import { PanelLayout } from './PanelLayout'
 
@@ -75,5 +76,48 @@ describe('PanelLayout: barra de abajo', () => {
     // El menú lateral de compu está siempre: se oculta con clases.
     expect(screen.queryByRole('navigation', { name: 'Secciones del panel' })).not.toBeInTheDocument()
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+  })
+})
+
+describe('PanelLayout: pop-up para agregar a inicio', () => {
+  beforeEach(() => simularDispositivo(UA.iphone))
+  afterEach(limpiarDispositivo)
+
+  const popup = () => screen.queryByRole('dialog', { name: 'Tené tu agenda a mano' })
+
+  it.each(['/panel', '/panel/agenda', '/panel/clientes', '/panel/estadisticas', '/panel/configuracion'])(
+    'en la principal %s aparece',
+    (ruta) => {
+      renderizar(ruta)
+      expect(popup()).toBeInTheDocument()
+    },
+  )
+
+  it.each([
+    '/panel/agenda/nuevo',
+    '/panel/agenda/sin-turno',
+    '/panel/gastos',
+    '/panel/gastos/nuevo',
+    '/panel/plan',
+  ])('en la interna %s no aparece', (ruta) => {
+    renderizar(ruta)
+    expect(popup()).not.toBeInTheDocument()
+  })
+
+  it('al pasar de una interna a una principal, aparece', async () => {
+    const { router } = renderConRutas(<PanelLayout />, {
+      ruta: '/panel/plan',
+      path: '/panel/*',
+      auth: authDuenio(),
+    })
+    expect(popup()).not.toBeInTheDocument()
+    await act(() => router.navigate('/panel'))
+    expect(popup()).toBeInTheDocument()
+  })
+
+  it('abierta desde el ícono no aparece', () => {
+    simularDispositivo(UA.iphone, { standalone: true })
+    renderizar('/panel')
+    expect(popup()).not.toBeInTheDocument()
   })
 })

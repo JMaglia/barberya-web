@@ -8,6 +8,7 @@ import { clearToken, getToken } from '../../../api/tokenStore'
 import { AuthProvider } from '../../../auth/AuthProvider'
 import { RequireCliente } from '../../../auth/RequireCliente'
 import { ToastProvider } from '../../../components/ui'
+import { limpiarDispositivo, simularDispositivo, UA } from '../../../test/dispositivo'
 import {
   authFalso,
   json,
@@ -156,5 +157,26 @@ describe('MiCuentaPage con la sesión de verdad', () => {
 
     await router.navigate('/mis-turnos')
     await waitFor(() => expect(screen.getByTestId('ruta').textContent).toMatch(/^\/ingresar\?volver=/))
+  })
+})
+
+describe('MiCuentaPage: Agregar a inicio', () => {
+  afterEach(limpiarDispositivo)
+
+  it.each([
+    ['celular', UA.iphone, /Tocá Compartir/],
+    ['compu', UA.windows, /desde el celular/],
+  ])('en %s abre la guía', async (_nombre, ua, texto) => {
+    simularDispositivo(ua)
+    renderizar()
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar a inicio' }))
+    expect(screen.getByRole('dialog', { name: 'Agregar a inicio' })).toHaveTextContent(texto)
+  })
+
+  it('abierta desde el ícono no está', () => {
+    simularDispositivo(UA.iphone, { standalone: true })
+    renderizar()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agregar a inicio' })).not.toBeInTheDocument()
   })
 })

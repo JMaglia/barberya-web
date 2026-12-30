@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { ToastProvider } from './components/ui'
+import { escucharAgregarAInicio } from './lib/agregarAInicio'
 import { recargarAlNavegar, vigilarActualizaciones } from './lib/actualizacion'
 import { esPlanInsuficiente } from './lib/errores'
 import { router } from './routes/router'
@@ -19,6 +20,9 @@ import './styles/index.css'
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: (fallos, error) => !esPlanInsuficiente(error) && fallos < 3 } },
 })
+
+// Antes de renderizar: el aviso del navegador puede llegar mientras todavía carga el panel.
+escucharAgregarAInicio()
 
 // Después de un deploy, la página abierta pasa a la versión nueva al navegar (nunca con un guardado en curso).
 vigilarActualizaciones()
