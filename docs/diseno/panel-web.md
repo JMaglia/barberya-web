@@ -31,10 +31,10 @@ texto no coinciden, manda este texto. El celular sigue en `panel-barbero.md`.
     Vencida, ese pedido responde 402 y manda a Mi plan: no se podría elegir un plan. Queda solo el nombre del barbero.
 - **Si se agranda la ventana con `MenuPanel` abierto**, se cierra y se libera el scroll de la página.
 - **Contenido:** 36px de margen a los costados. Ancho máximo según la pantalla:
-  - 1120px: Inicio, Agenda, Clientes, Estadísticas.
-  - 760px: Gastos, Ajustes, Elegir plan.
-  - 640px: formularios, ficha e historial del cliente, servicios, horarios, bloqueos, reglas, proveedores,
-    categorías, plan, compartir.
+  - 1120px: Inicio, Agenda, Clientes, Estadísticas, Gastos, Horarios.
+  - 760px: Ajustes, Elegir plan, Mi plan (640px si la suscripción está vencida).
+  - 640px: formularios, ficha e historial del cliente, servicios, bloqueos, reglas, proveedores, categorías,
+    compartir.
 - Títulos de 32px. Las internas mantienen "Volver".
 
 ## Pantallas
@@ -59,6 +59,18 @@ texto no coinciden, manda este texto. El celular sigue en `panel-barbero.md`.
 7. **Elegir plan:** los planes lado a lado.
 
    La opción de Apariencia que sigue al dispositivo se llama "Automático", también en el celular.
+
+8. **Gastos** (sin captura): el total del período con su desglose (variables y fijos pagados) y, en vez de las pestañas,
+   dos columnas con su total, el alta y la lista. Los fijos son siempre los del mes actual, no siguen al período. Cada
+   fila lleva el ícono de la categoría y su nombre en `text-oro-texto`; sin categoría, "Otro". La de los fijos sale del
+   concepto (`categoriasGasto.ts`), porque el back no la guarda.
+9. **Horarios** (sin captura): una fila por día con el interruptor, la barra de 8 a 22 y las franjas como pastillas.
+   "Copiar lunes a toda la semana" cambia los demás días abiertos, sin guardar. Abajo, el resumen de la semana.
+10. **Mi plan** (sin captura, también en el celular): Básico y Pro para comparar, con "Tu plan" en el actual y en gris lo
+    que no incluye. Los botones llevan a Elegir plan con ese plan marcado (`?plan=`).
+
+Gastos y Horarios son la excepción a "un solo árbol": la versión de compu se elige con `useEsCompu()` y nunca están las
+dos montadas. El formulario y el modal quedan afuera, así al cambiar el ancho no se pierde lo que se está editando.
 
 ## Diferencias con las capturas
 

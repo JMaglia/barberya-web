@@ -4,6 +4,14 @@ import { partesDeFecha, textoFecha, textoFechaLarga } from '../../lib/textoFecha
 export const RUTA_PLAN = '/panel/plan'
 export const RUTA_ELEGIR_PLAN = '/panel/plan/elegir'
 
+/** Elegir plan con uno ya marcado (los botones de Mi plan). */
+export const rutaElegirPlan = (codigo: CodigoPlan) => `${RUTA_ELEGIR_PLAN}?plan=${codigo}`
+
+/** El plan de la URL (`?plan=`); null si no viene o no se conoce. */
+export function leerPlan(texto: string | null): CodigoPlan | null {
+  return texto === 'BASICO' || texto === 'PRO' ? texto : null
+}
+
 /** Lo que dura la prueba gratis (lo define el backend en SuscripcionService). */
 export const DIAS_PRUEBA = 14
 
@@ -11,6 +19,14 @@ export const DIAS_PRUEBA = 14
 export const DIAS_AVISO_PRUEBA = 3
 
 const NOMBRES_PLAN: Record<CodigoPlan, string> = { BASICO: 'Básico', PRO: 'Pro' }
+
+const FRASES_PLAN: Record<CodigoPlan, string> = {
+  BASICO: 'Para tomar reservas y ordenar tu agenda.',
+  PRO: 'Todo lo del Básico, más las cuentas de tu barbería.',
+}
+
+/** Para quién es cada plan, en una frase. undefined si el front no conoce el código. */
+export const frasePlan = (codigo: CodigoPlan): string | undefined => FRASES_PLAN[codigo]
 
 /** Texto de cada función que puede incluir un plan. */
 const TEXTOS_FUNCION: Record<FuncionPlan, string> = {
@@ -32,6 +48,12 @@ export function nombrePlan(suscripcion: Pick<SuscripcionResponse, 'plan' | 'codi
 /** Lo que incluye un plan, en español. Saltea los códigos que el front todavía no conoce. */
 export function textosFunciones(funciones: readonly FuncionPlan[]) {
   return funciones.map((funcion) => TEXTOS_FUNCION[funcion]).filter(Boolean)
+}
+
+/** Lo que traen los otros planes y este no, para mostrarlo en gris al comparar. */
+export function funcionesQueFaltan(plan: PlanResponse, planes: readonly PlanResponse[]) {
+  const todas = new Set(planes.flatMap((otro) => otro.funciones))
+  return [...todas].filter((funcion) => !plan.funciones.includes(funcion))
 }
 
 /** Pro (el recomendado) primero; el resto, en el orden del backend. */

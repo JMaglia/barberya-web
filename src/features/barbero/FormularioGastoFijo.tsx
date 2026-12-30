@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { createElement } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { esApiError } from '../../api/errors'
 import type { GastoFijoDelMes, GastoFijoResponse } from '../../api/types'
 import { AvisoError } from '../../components/compartidos/AvisoError'
-import { Button, TextField, useToast } from '../../components/ui'
+import { Button, ICON_PROPS, SelectableChip, TextField, useToast } from '../../components/ui'
 import { aplicarErrorApi } from '../../lib/errores'
 import { precioParaEditar } from '../../lib/formatoPrecio'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
+import { CATEGORIA_OTRO, categoriaDeFijo, iconoCategoria, NOMBRES_CATEGORIA_FIJO } from './categoriasGasto'
 import { useActualizarGastoFijo, useCrearGastoFijo } from './consultas'
 import { gastoFijoEsquema, type GastoFijoFormulario, type GastoFijoValidado } from './esquemas'
 import { cambiosGastoFijo } from './gastosFijos'
@@ -31,9 +33,12 @@ export function FormularioGastoFijo({ fijo, onGuardado, onCancelar }: Formulario
   const actualizar = useActualizarGastoFijo()
 
   const {
+    control,
     register,
     handleSubmit,
     setError,
+    setFocus,
+    setValue,
     formState: { errors },
   } = useForm<GastoFijoFormulario, unknown, GastoFijoValidado>({
     resolver: zodResolver(gastoFijoEsquema),
@@ -41,6 +46,16 @@ export function FormularioGastoFijo({ fijo, onGuardado, onCancelar }: Formulario
       ? { concepto: fijo.concepto, monto: precioParaEditar(fijo.monto), diaDelMes: String(fijo.diaDelMes) }
       : { concepto: '', monto: '', diaDelMes: '' },
   })
+
+  // El backend no guarda la categoría de un fijo: los chips completan el concepto, y de ahí sale en Mis gastos.
+  const categoria = categoriaDeFijo(useWatch({ control, name: 'concepto' }))
+
+  function elegirCategoria(nombre: string) {
+    if (nombre === categoria) return
+    const esOtro = nombre === CATEGORIA_OTRO
+    setValue('concepto', esOtro ? '' : nombre, { shouldDirty: true, shouldValidate: !esOtro })
+    if (esOtro) setFocus('concepto')
+  }
 
   async function enviar(datos: GastoFijoValidado) {
     try {
@@ -67,6 +82,20 @@ export function FormularioGastoFijo({ fijo, onGuardado, onCancelar }: Formulario
 
   return (
     <form onSubmit={handleSubmit(enviar)} noValidate className="flex flex-col gap-4">
+      {!fijo && (
+        <div role="group" aria-label="Categoría del gasto fijo" className="flex flex-wrap gap-2">
+          {NOMBRES_CATEGORIA_FIJO.map((nombre) => (
+            <SelectableChip
+              key={nombre}
+              icon={createElement(iconoCategoria(nombre), { ...ICON_PROPS, size: 16, 'aria-hidden': true })}
+              selected={nombre === categoria}
+              onClick={() => elegirCategoria(nombre)}
+            >
+              {nombre}
+            </SelectableChip>
+          ))}
+        </div>
+      )}
       <TextField
         label="Concepto"
         placeholder="Alquiler, luz, internet…"
