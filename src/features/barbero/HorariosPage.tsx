@@ -16,6 +16,7 @@ import type { FranjaHoraria } from '../../api/types'
 import { AvisoError } from '../../components/compartidos/AvisoError'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
 import { Button, Card, ICON_PROPS, Spinner, Switch, TextField, useToast } from '../../components/ui'
+import { useEsCompu } from '../../lib/compu'
 import { claseFila } from '../../lib/estilos'
 import { capitalizar } from '../../lib/texto'
 import { useEsperaReintento } from '../../lib/useEsperaReintento'
@@ -32,12 +33,21 @@ import {
   type SemanaFormulario,
 } from './horarios'
 import { PantallaPanel } from './PantallaPanel'
+import { SemanaCompu } from './SemanaCompu'
 
-/** Mis horarios (diseño D6): la semana de lunes a domingo, con turno partido, y el acceso a los bloqueos. */
+/**
+ * Mis horarios (diseño D6): la semana de lunes a domingo, con turno partido, y el acceso a los bloqueos. En compu, la
+ * misma semana se edita en filas (SemanaCompu).
+ */
 export function HorariosPage() {
   const horarios = useHorarios()
   return (
-    <PantallaPanel titulo="Mis horarios" bajada="Cuándo te pueden reservar" volverA="/panel/configuracion">
+    <PantallaPanel
+      titulo="Mis horarios"
+      bajada="Cuándo te pueden reservar"
+      volverA="/panel/configuracion"
+      ancho="ancho"
+    >
       {horarios.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />
@@ -65,7 +75,12 @@ function FormularioHorarios({ franjas }: { franjas: FranjaHoraria[] }) {
   const { toast } = useToast()
   const espera = useEsperaReintento()
   const guardar = useGuardarHorarios()
+  const enCompu = useEsCompu()
 
+  const formulario = useForm<SemanaFormulario>({
+    resolver: zodResolver(semanaEsquema),
+    defaultValues: semanaDesdeFranjas(franjas),
+  })
   const {
     control,
     register,
@@ -74,10 +89,7 @@ function FormularioHorarios({ franjas }: { franjas: FranjaHoraria[] }) {
     setValue,
     reset,
     formState: { errors },
-  } = useForm<SemanaFormulario>({
-    resolver: zodResolver(semanaEsquema),
-    defaultValues: semanaDesdeFranjas(franjas),
-  })
+  } = formulario
 
   async function enviar(semana: SemanaFormulario) {
     const { franjas: body, ubicaciones } = aplanarSemana(semana)
@@ -93,6 +105,24 @@ function FormularioHorarios({ franjas }: { franjas: FranjaHoraria[] }) {
       for (const { ruta, mensaje } of ubicados) setError(ruta, { message: mensaje })
       if (ubicados.length === 0) setError('root', { message: e.detail })
     }
+  }
+
+  const aviso = <AvisoError>{errors.root?.message}</AvisoError>
+
+  if (enCompu) {
+    return (
+      <form onSubmit={handleSubmit(enviar)} noValidate className="flex flex-col gap-4">
+        <SemanaCompu
+          formulario={formulario}
+          aviso={aviso}
+          botonGuardar={
+            <Button type="submit" loading={guardar.isPending} disabled={espera.esperando}>
+              {espera.esperando ? `Probá de nuevo en ${espera.texto}` : 'Guardar cambios'}
+            </Button>
+          }
+        />
+      </form>
+    )
   }
 
   return (
@@ -113,7 +143,7 @@ function FormularioHorarios({ franjas }: { franjas: FranjaHoraria[] }) {
         </ul>
       </Card>
 
-      <AvisoError>{errors.root?.message}</AvisoError>
+      {aviso}
       <Button type="submit" fullWidth loading={guardar.isPending} disabled={espera.esperando}>
         {espera.esperando ? `Probá de nuevo en ${espera.texto}` : 'Guardar horarios'}
       </Button>

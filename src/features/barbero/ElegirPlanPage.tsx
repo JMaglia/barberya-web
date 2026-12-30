@@ -1,4 +1,5 @@
 import { useCallback, useId, useState, type KeyboardEvent } from 'react'
+import { useSearchParams } from 'react-router'
 import type { PlanResponse } from '../../api/types'
 import { Button, Card, Chip, cx, Label, SelectableCardGroup, Spinner } from '../../components/ui'
 import { useSelectableCardGroup } from '../../components/ui/SelectableCardContext'
@@ -7,7 +8,7 @@ import { usePlanes, useSuscripcion } from './consultas'
 import { ErrorDeCargaConEspera } from './ErrorDeCargaConEspera'
 import { ListaFunciones } from './ListaFunciones'
 import { PantallaPanel } from './PantallaPanel'
-import { ordenarPlanes, planInicial, RUTA_PLAN } from './suscripcion'
+import { leerPlan, ordenarPlanes, planInicial, RUTA_PLAN } from './suscripcion'
 
 /**
  * Elegir plan (diseño SU0): los planes del backend, con Pro primero y recomendado. La suscripción marca "Tu plan" y
@@ -16,9 +17,11 @@ import { ordenarPlanes, planInicial, RUTA_PLAN } from './suscripcion'
 export function ElegirPlanPage() {
   const planes = usePlanes()
   const suscripcion = useSuscripcion()
-  // null hasta que toca uno: mientras tanto, el que corresponda a la suscripción (que puede llegar después).
+  const [params] = useSearchParams()
+  // null hasta que toca uno: mientras tanto, el que eligió en Mi plan (?plan=) o el que corresponda a la suscripción
+  // (que puede llegar después).
   const [tocado, setTocado] = useState<string | null>(null)
-  const elegido = tocado ?? planInicial(suscripcion.data)
+  const elegido = tocado ?? leerPlan(params.get('plan')) ?? planInicial(suscripcion.data)
   const nombreElegido = planes.data?.find((plan) => plan.codigo === elegido)?.nombre
   return (
     <PantallaPanel titulo="Elegir plan" volverA={RUTA_PLAN} ancho="medio">

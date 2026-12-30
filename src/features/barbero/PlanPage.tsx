@@ -1,22 +1,32 @@
+import { Hourglass } from 'lucide-react'
 import { Link } from 'react-router'
 import type { SuscripcionResponse } from '../../api/types'
-import { buttonClassName, Caption, Card, Chip, Label, Spinner } from '../../components/ui'
+import { buttonClassName, Caption, Card, Chip, ICON_PROPS, Label, Spinner } from '../../components/ui'
 import { formatoPrecio } from '../../lib/formatoPrecio'
-import { useSuscripcion } from './consultas'
+import { usePlanes, useSuscripcion } from './consultas'
 import { ErrorDeCargaConEspera } from './ErrorDeCargaConEspera'
 import { ListaFunciones } from './ListaFunciones'
 import { PantallaPanel } from './PantallaPanel'
-import { estaVencida, nombrePlan, RUTA_ELEGIR_PLAN, textoDiasPrueba, textoFechaFin } from './suscripcion'
+import {
+  estaVencida,
+  funcionesQueFaltan,
+  nombrePlan,
+  RUTA_ELEGIR_PLAN,
+  textoDiasPrueba,
+  textoFechaFin,
+} from './suscripcion'
 import { SuscripcionVencida } from './SuscripcionVencida'
+import { TarjetaPlanComparada } from './TarjetaPlanComparada'
 
 /**
- * Mi plan (diseño SU1), desde Ajustes. Si la suscripción venció muestra la pantalla de vencida (SU2): acá manda
+ * Mi plan (diseño SU1), desde Ajustes: los planes para comparar, con el actual marcado. Si la suscripción venció muestra la pantalla de vencida (SU2): acá manda
  * el manejador del 402 SUSCRIPCION_VENCIDA que registra RaizLayout.
  */
 export function PlanPage() {
   const suscripcion = useSuscripcion()
+  const vigente = suscripcion.isSuccess && !estaVencida(suscripcion.data)
   return (
-    <PantallaPanel titulo="Mi plan" volverA="/panel/configuracion">
+    <PantallaPanel titulo="Mi plan" volverA="/panel/configuracion" ancho={vigente ? 'medio' : 'angosto'}>
       {suscripcion.isPending ? (
         <div className="flex justify-center py-10">
           <Spinner size={28} />
@@ -33,6 +43,60 @@ export function PlanPage() {
 }
 
 function MiPlan({ suscripcion }: { suscripcion: SuscripcionResponse }) {
+  const planes = usePlanes()
+  const enPrueba = suscripcion.estado === 'PRUEBA'
+  const fecha = textoFechaFin(suscripcion)
+
+  if (planes.isPending) {
+    return (
+      <div className="flex justify-center py-10">
+        <Spinner size={28} />
+      </div>
+    )
+  }
+  // Sin la lista (o si no trae el plan actual) no hay qué comparar: se ve el actual, que ya vino con la suscripción.
+  if (!planes.data?.some((plan) => plan.codigo === suscripcion.codigoPlan)) {
+    return <SoloPlanActual suscripcion={suscripcion} />
+  }
+
+  return (
+    <>
+      {enPrueba && (
+        <Card role="status" className="flex items-center gap-3">
+          <Hourglass {...ICON_PROPS} aria-hidden className="shrink-0" />
+          <div className="min-w-0">
+            <p className="font-semibold">{textoDiasPrueba(suscripcion.diasRestantes)}</p>
+            {fecha && <Caption>{fecha}</Caption>}
+          </div>
+        </Card>
+      )}
+      <div className="mt-3 grid gap-7 lg:grid-cols-2 lg:gap-4">
+        {planes.data.map((plan) => (
+          <TarjetaPlanComparada
+            key={plan.codigo}
+            plan={plan}
+            noIncluye={funcionesQueFaltan(plan, planes.data)}
+            actual={
+              plan.codigo === suscripcion.codigoPlan
+                ? {
+                    estado: enPrueba ? 'En prueba' : 'Activa',
+                    enPrueba,
+                    // En la prueba, la fecha ya va en el aviso de arriba.
+                    fecha: enPrueba ? null : fecha,
+                  }
+                : undefined
+            }
+          />
+        ))}
+      </div>
+      <p className="text-center text-detalle">
+        Sin comisión por reserva · Pagás por Mercado Pago · Cancelás cuando quieras
+      </p>
+    </>
+  )
+}
+
+function SoloPlanActual({ suscripcion }: { suscripcion: SuscripcionResponse }) {
   const enPrueba = suscripcion.estado === 'PRUEBA'
   const fecha = textoFechaFin(suscripcion)
   return (
