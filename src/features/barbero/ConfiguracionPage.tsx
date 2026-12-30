@@ -5,14 +5,18 @@ import {
   LogOut,
   Pencil,
   ScrollText,
+  Smartphone,
   Tag,
   Tags,
   Truck,
   Wallet,
 } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { ErrorDeCarga } from '../../components/compartidos/ErrorDeCarga'
+import { GuiaInicioModal } from '../../components/compartidos/GuiaInicioModal'
 import { Avatar, buttonClassName, Caption, Card, cx, ICON_PROPS, Spinner } from '../../components/ui'
+import { useAgregarAInicio } from '../../lib/agregarAInicio'
 import { claseFila } from '../../lib/estilos'
 import { nombreZona } from '../../lib/zonasHorarias'
 import { useBarberia, useHorarios, useServicios } from './consultas'
@@ -37,6 +41,8 @@ export function ConfiguracionPage() {
   const servicios = useServicios()
   const horarios = useHorarios()
   const { cerrarSesion, saliendo } = useCerrarSesion()
+  const { caso } = useAgregarAInicio()
+  const [guiaAbierta, setGuiaAbierta] = useState(false)
 
   return (
     <PantallaPanel titulo="Ajustes" ancho="medio" className={cx(barberia.isSuccess && grillaCompu)}>
@@ -132,6 +138,14 @@ export function ConfiguracionPage() {
               <ContenidoFila icono={CreditCard} texto="Plan BarberYA" />
             </Link>
           </li>
+          {caso !== 'agregada' && (
+            <li>
+              <button type="button" onClick={() => setGuiaAbierta(true)} className={claseFila}>
+                <ContenidoFila icono={Smartphone} texto="Agregar a inicio" />
+              </button>
+              <GuiaInicioModal open={guiaAbierta} onClose={() => setGuiaAbierta(false)} ruta="/panel" />
+            </li>
+          )}
           <li>
             <button
               type="button"

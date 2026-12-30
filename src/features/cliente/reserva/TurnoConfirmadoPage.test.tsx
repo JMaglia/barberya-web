@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MiTurnoResponse, PaginaResponse, TurnoClienteResponse } from '../../../api/types'
+import { limpiarDispositivo, simularDispositivo, UA } from '../../../test/dispositivo'
 import {
   authFalso,
   json,
@@ -159,5 +160,44 @@ describe('TurnoConfirmadoPage', () => {
     await userEvent.click(within(modal).getByRole('button', { name: 'Sí, cancelar' }))
 
     expect(await screen.findByText('Solo se puede cancelar hasta 24 horas antes')).toBeInTheDocument()
+  })
+})
+
+describe('TurnoConfirmadoPage: pop-up para agregar a inicio', () => {
+  afterEach(limpiarDispositivo)
+
+  const popup = () => screen.queryByRole('dialog', { name: 'Tené tus turnos a mano' })
+
+  /** Llega como desde la reserva: navegando, con el turno en el state. */
+  async function reservar() {
+    const { router } = renderizar(null)
+    await act(() => router.navigate('/barberia-lucas/reservar'))
+    await act(() => router.navigate('/barberia-lucas/turno/55', { state: { turno }, replace: true }))
+    await screen.findByRole('heading', { name: '¡Listo, tu turno está confirmado!' })
+  }
+
+  it('recién reservado aparece', async () => {
+    simularDispositivo(UA.android)
+    backend()
+    await reservar()
+    expect(popup()).toBeInTheDocument()
+  })
+
+  it('al recargar no aparece, aunque el navegador conserve el state', async () => {
+    simularDispositivo(UA.android)
+    backend()
+    renderizar()
+    await screen.findByRole('heading', { name: '¡Listo, tu turno está confirmado!' })
+    expect(popup()).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['en compu', UA.windows, {}],
+    ['abierta desde el ícono', UA.android, { desdeIcono: true }],
+  ])('%s no aparece', async (_nombre, ua, opciones) => {
+    simularDispositivo(ua, opciones)
+    backend()
+    await reservar()
+    expect(popup()).not.toBeInTheDocument()
   })
 })

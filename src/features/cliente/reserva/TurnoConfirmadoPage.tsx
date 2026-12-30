@@ -1,9 +1,10 @@
 import { CalendarPlus, Check, MapPin, SearchX } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router'
 import { esApiError } from '../../../api/errors'
 import type { TurnoClienteResponse } from '../../../api/types'
 import { Cargando } from '../../../auth/RequireAuth'
+import { PopupAgregarAInicio } from '../../../components/compartidos/PopupAgregarAInicio'
 import {
   AppShell,
   Button,
@@ -36,6 +37,8 @@ export function TurnoConfirmadoPage() {
   const location = useLocation()
   const delEstado = (location.state as { turno?: TurnoClienteResponse } | null)?.turno
   const usarEstado = delEstado?.id === id
+  // El navegador conserva el state al recargar o volver atrás (POP): ahí ya no es recién reservado.
+  const recienReservado = useNavigationType() !== 'POP' && usarEstado
   const proximos = useMisTurnosProximos(!usarEstado)
 
   const turno = usarEstado ? delEstado : proximos.data?.contenido.find((t) => t.id === id)
@@ -61,10 +64,10 @@ export function TurnoConfirmadoPage() {
       </AppShell>
     )
   }
-  return <Confirmado turno={turno} />
+  return <Confirmado turno={turno} recienReservado={recienReservado} />
 }
 
-function Confirmado({ turno }: { turno: TurnoClienteResponse }) {
+function Confirmado({ turno, recienReservado }: { turno: TurnoClienteResponse; recienReservado: boolean }) {
   const navigate = useNavigate()
   const [aCancelar, setACancelar] = useState<TurnoClienteResponse | null>(null)
   const calendario = useAgregarAlCalendario()
@@ -138,6 +141,7 @@ function Confirmado({ turno }: { turno: TurnoClienteResponse }) {
         </div>
       </div>
 
+      {recienReservado && <PopupAgregarAInicio titulo="Tené tus turnos a mano" ruta="/mis-turnos" />}
       <ModalCancelarTurno
         turno={aCancelar}
         onClose={() => setACancelar(null)}
