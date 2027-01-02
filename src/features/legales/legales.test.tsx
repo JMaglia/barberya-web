@@ -103,7 +103,7 @@ describe('links a los textos legales', () => {
   it('en el pie de la landing', () => {
     const pie = new DOMParser().parseFromString(landing, 'text/html').querySelector('footer')!
     const links = [...pie.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])
-    expect(links).toContainEqual(['Términos', '/terminos'])
-    expect(links).toContainEqual(['Privacidad', '/privacidad'])
+    expect(links).toContainEqual(['Términos y condiciones', '/terminos'])
+    expect(links).toContainEqual(['Política de privacidad', '/privacidad'])
   })
 })
