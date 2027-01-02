@@ -11,16 +11,19 @@
     <meta name="theme-color" content="#0c0b0a" />
     <link rel="canonical" href="https://barberya.com.ar/" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://barberya.com.ar/" />
+    <meta property="og:url" content="https://barberya.com.ar" />
     <meta property="og:title" content="BarberYA · Turnos online para tu barbería" />
     <meta
       property="og:description"
       content="Tu agenda llena, sin contestar WhatsApp todo el día. Probalo gratis 14 días."
     />
-    <meta property="og:image" content="https://barberya.com.ar/icon-512.png" />
+    <meta property="og:image" content="https://barberya.com.ar/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://barberya.com.ar/og-image.jpg" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/landing/landing.css" />
-    <script type="module" src="/landing/landing.js"></script>
   </head>
   <body>
     <header class="encabezado ancho">
@@ -56,43 +59,42 @@
           </div>
           <small class="apagado">Sin tarjeta · Lo cancelás cuando quieras · Sin comisión por turno</small>
         </div>
-        <div class="muestra tarjeta">
-          <div class="muestra-cabecera">
-            <span class="titulo">Hoy</span><span class="apagado" data-hoy></span>
+        <div class="equipos">
+          <div class="equipos-texto">
+            <span class="etiqueta">En el celu y en la compu</span>
+            <p class="titulo">Todo tu negocio, donde estés.</p>
           </div>
-          <div class="numeros">
-            <div class="apagado">Ingresos<span class="titulo">$48.000</span></div>
-            <div class="apagado">Cortes<span class="titulo">8</span></div>
-            <div class="apagado">Quedan<span class="titulo">5</span></div>
+          <div class="laptop">
+            <div class="laptop-tapa">
+              <img
+                src="/landing/img/app-compu.webp"
+                alt="BarberYA en la compu: estadísticas del mes con ganancia, ingresos, gastos y cortes"
+                width="1897"
+                height="916"
+                loading="eager"
+                decoding="async"
+              />
+            </div>
+            <div class="laptop-base"></div>
           </div>
-          <ul class="turnos">
-            <li>
-              <span class="hora titulo">09:00</span><span class="avatar">LF</span>
-              <span class="quien">Lucas F. <span class="apagado">· Corte clásico</span></span>
-              <span class="pastilla pastilla-oro">En curso</span>
-            </li>
-            <li>
-              <span class="hora titulo">10:30</span><span class="avatar">MR</span>
-              <span class="quien">Matías R. <span class="apagado">· Corte + barba</span></span>
-              <span class="pastilla">Próximo</span>
-            </li>
-            <li>
-              <span class="hora titulo">12:00</span><span class="avatar">IP</span>
-              <span class="quien">Ignacio P. <span class="apagado">· Degradado</span></span>
-              <span class="pastilla">Reservó solo</span>
-            </li>
-            <li>
-              <span class="hora titulo">13:30</span><span class="avatar">TD</span>
-              <span class="quien">Tomás D. <span class="apagado">· Corte clásico</span></span>
-              <span class="pastilla">Reservó solo</span>
-            </li>
-          </ul>
-          <p class="logro">
-            <svg class="icono" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M8 12.5l3 3 5-6" /></svg
-            ><span><b>Cubriste tus gastos fijos con 4 cortes.</b> Lo que entra ya es ganancia.</span>
-          </p>
+          <div class="celular">
+            <div class="celular-pantalla">
+              <div class="celular-barra" aria-hidden="true">
+                <span>12:19</span><i class="isla"></i
+                ><svg viewBox="0 0 30 10">
+                  <path d="M0 7h3v3H0zM4.5 5h3v5h-3zM9 2.5h3V10H9zM13.5 0h3v10h-3zM22 0h6v10h-6z" />
+                </svg>
+              </div>
+              <img
+                src="/landing/img/app-celu.webp"
+                alt="BarberYA en el celular: ingresos del día, cortes y próximos turnos"
+                width="736"
+                height="1441"
+                loading="eager"
+                decoding="async"
+              />
+            </div>
+          </div>
         </div>
       </section>
 

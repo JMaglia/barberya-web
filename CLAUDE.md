@@ -65,6 +65,7 @@ Se ve todo junto en la vitrina **`/dev/componentes`** (solo en `npm run dev`), c
 - **Radios**: tarjetas `rounded-tarjeta` (18px), botones y chips `rounded-full`, campos y swatches `rounded-swatch` (14px).
 - **Reglas**:
   - El dorado es **solo** para el botón principal, lo seleccionado (incluido el ítem activo de la barra de abajo) y el logo (tijeras y "YA"). Nunca en precios, links, íconos ni etiquetas. Excepción, con cuentagotas: en **Mis turnos** también lo llevan la tarjeta principal (borde y etiqueta), cuánto falta para el próximo turno y "Repetir" en el historial, siempre con `text-oro-texto`.
+  - La categoría de los gastos (Mis gastos) se muestra en dorado (`text-oro-texto`).
   - Jerarquía por contraste: `text-texto` para lo importante y `text-apagado` para lo secundario.
   - Todo redondo y plano: tarjetas con borde finito, sin sombras de color.
   - El foco se marca con el color del texto, no con dorado.
