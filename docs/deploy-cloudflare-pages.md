@@ -43,6 +43,14 @@ Settings > Variables and Secrets. Cargalas en **Production** y en **Preview**.
 - El service worker no la intercepta: no hay `runtimeCaching` para `/api` y `navigateFallbackDenylist` excluye `/api/` (en `vite.config.ts`).
 - Render free se duerme, así que el primer pedido puede tardar ~30 s. La Function espera.
 
+## Vista previa del link de cada barbería
+
+`functions/[slug].js` agrega las etiquetas Open Graph de la barbería al `index.html` de `/<slug>`, solo para los bots de vista previa (WhatsApp, Facebook, etc.). Una persona recibe el `index.html` sin consultar al back. Si el back no responde en 1,5 s, el bot también lo recibe sin cambios.
+
+`public/_routes.json` deja afuera de las Functions a los archivos estáticos, la landing y el panel. Si se agrega un archivo a la raíz de `public/`, sumarlo ahí.
+
+Para probarlo: `curl -s -A "WhatsApp/2.24.6.77 A" https://barberya.com.ar/<slug> | grep "og:"`. Si no aparece nada, el back estaba dormido: repetir al minuto.
+
 ## Rutas del SPA
 
 Las rutas como `/:slug` o `/panel/agenda` cargan la app al recargar en vez de dar 404. Lo hace Pages solo, porque no hay un `404.html` en la raíz: **no agregar uno**. La regla `/* /index.html 200` de `public/_redirects` no llega a usarse (Pages la ignora por "infinite loop"). Los archivos que existen (`/assets/*`, `sw.js`, el manifest) se tienen que seguir sirviendo tal cual: verificalo después del primer deploy (ver abajo).

@@ -1,4 +1,4 @@
-import { Clock, CreditCard, Tag, Truck, Wallet, type LucideIcon } from 'lucide-react'
+import { Clock, CreditCard, ImageUp, Tag, Truck, Wallet, type LucideIcon } from 'lucide-react'
 import type { ComponentType } from 'react'
 import {
   IconoAgenda,
@@ -45,9 +45,16 @@ export const SECCIONES_NEGOCIO: SeccionNegocio[] = [
   { to: RUTA_PLAN, texto: 'Plan y pagos', Icono: CreditCard, enMenu: { icono: CreditCard } },
 ]
 
+/** Cierra "Mi negocio" en el menú lateral; en el del celular va en su propia tarjeta. */
+export const SECCION_HISTORIA = {
+  to: '/panel/historia',
+  texto: 'Subir historia con turnos',
+  Icono: ImageUp,
+}
+
 export const SECCION_AJUSTES: Seccion = { to: '/panel/configuracion', texto: 'Ajustes', Icono: IconoAjustes }
 
-const TODAS: Seccion[] = [...SECCIONES_PRINCIPALES, ...SECCIONES_NEGOCIO, SECCION_AJUSTES]
+const TODAS: Seccion[] = [...SECCIONES_PRINCIPALES, ...SECCIONES_NEGOCIO, SECCION_HISTORIA, SECCION_AJUSTES]
 
 /**
  * La ruta de la sección a la que pertenece una pantalla, también las internas: la más larga que la contenga (así

@@ -10,7 +10,7 @@ import { ContenidoFila } from './ContenidoFila'
 import { IconoChevronDerecha } from './iconos'
 import { linkReservas, MENSAJE_NO_SE_COPIO } from './linkReservas'
 import { LogoPanel } from './LogoPanel'
-import { RUTA_SERVICIOS, SECCIONES_NEGOCIO } from './secciones'
+import { RUTA_SERVICIOS, SECCION_HISTORIA, SECCIONES_NEGOCIO } from './secciones'
 import { resumenServicios } from './servicios'
 import { resumenPlan, RUTA_PLAN } from './suscripcion'
 import { useCerrarSesion } from './useCerrarSesion'
@@ -166,6 +166,12 @@ function ContenidoMenu({ nombre, onCerrar }: Pick<MenuPanelProps, 'nombre' | 'on
           </ul>
         </Card>
       </nav>
+
+      <Card padding="none" className="shrink-0 overflow-hidden">
+        <Link to={SECCION_HISTORIA.to} onClick={onCerrar} className={claseFila}>
+          <ContenidoFila icono={SECCION_HISTORIA.Icono} texto={SECCION_HISTORIA.texto} />
+        </Link>
+      </Card>
 
       <Card padding="none" className="shrink-0 overflow-hidden">
         <button

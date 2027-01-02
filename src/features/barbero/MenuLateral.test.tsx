@@ -56,6 +56,7 @@ describe('MenuLateral', () => {
       ['Servicios y precios', '/panel/servicios'],
       ['Horarios', '/panel/horarios'],
       ['Plan y pagos', '/panel/plan'],
+      ['Subir historia con turnos', '/panel/historia'],
       ['Ajustes', '/panel/configuracion'],
     ])
     expect(menu().getByRole('heading', { name: 'Mi negocio' })).toBeInTheDocument()

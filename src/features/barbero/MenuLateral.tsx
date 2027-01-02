@@ -7,6 +7,7 @@ import { LogoPanel } from './LogoPanel'
 import { nombreDelBarbero } from './nombreDelBarbero'
 import {
   SECCION_AJUSTES,
+  SECCION_HISTORIA,
   SECCIONES_NEGOCIO,
   SECCIONES_PRINCIPALES,
   seccionDe,
@@ -56,7 +57,9 @@ export function MenuLateral() {
       <Label as="h2" className="mt-6 mb-2 pl-3 baja:mt-4 baja:mb-1.5">
         Mi negocio
       </Label>
-      <ul className="flex flex-col gap-1 baja:gap-0.5">{SECCIONES_NEGOCIO.map(item)}</ul>
+      <ul className="flex flex-col gap-1 baja:gap-0.5">
+        {[...SECCIONES_NEGOCIO, SECCION_HISTORIA].map(item)}
+      </ul>
       <ul className="mt-auto pt-6 baja:pt-3">{item(SECCION_AJUSTES)}</ul>
       <div className="mt-3 flex items-center gap-3 border-t border-borde px-2.5 pt-3.5 baja:mt-2 baja:pt-2.5">
         {/* El nombre va escrito al lado. */}
@@ -79,7 +82,7 @@ function ItemMenu({ seccion: { to, texto, Icono }, activo }: { seccion: Seccion;
         to={to}
         aria-current={activo ? 'page' : undefined}
         className={cx(
-          'flex min-h-11 items-center gap-3 rounded-swatch px-3 text-[15px] transition hover:bg-neutro-bg baja:min-h-10',
+          'flex min-h-11 items-center gap-3 rounded-swatch px-3 text-[15px] leading-tight transition hover:bg-neutro-bg baja:min-h-10',
           'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-texto',
           activo ? 'bg-neutro-bg font-semibold text-oro-texto' : 'text-texto-suave',
         )}

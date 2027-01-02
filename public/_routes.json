@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/",
+    "/assets/*",
+    "/landing/*",
+    "/panel/*",
+    "/index.html",
+    "/sw.js",
+    "/registerSW.js",
+    "/workbox-*",
+    "/manifest.webmanifest",
+    "/favicon.ico",
+    "/favicon.svg",
+    "/favicon-16.png",
+    "/favicon-32.png",
+    "/apple-touch-icon.png",
+    "/icon-192.png",
+    "/icon-512.png",
+    "/icon-maskable-512.png",
+    "/og-image.jpg",
+    "/og-barberia.jpg"
+  ]
+}
