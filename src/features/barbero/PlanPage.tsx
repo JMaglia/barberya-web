@@ -90,7 +90,7 @@ function MiPlan({ suscripcion }: { suscripcion: SuscripcionResponse }) {
         ))}
       </div>
       <p className="text-center text-detalle">
-        Sin comisión por reserva · Pagás por Mercado Pago · Cancelás cuando quieras
+        Sin comisión por reserva · Pronto vas a poder pagar con Mercado Pago · Cancelás cuando quieras
       </p>
     </>
   )

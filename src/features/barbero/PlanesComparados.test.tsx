@@ -52,7 +52,9 @@ describe('Mi plan: los dos planes', () => {
     expect(funciones(pro)).toHaveLength(8)
     expect(within(pro).queryByText(/No incluye/)).not.toBeInTheDocument()
     expect(
-      screen.getByText('Sin comisión por reserva · Pagás por Mercado Pago · Cancelás cuando quieras'),
+      screen.getByText(
+        'Sin comisión por reserva · Pronto vas a poder pagar con Mercado Pago · Cancelás cuando quieras',
+      ),
     ).toBeInTheDocument()
   })
 
