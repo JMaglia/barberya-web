@@ -221,7 +221,7 @@ describe('HistoriaPage: compartir', () => {
 })
 
 describe('HistoriaPage: la opción en los menús', () => {
-  const opcion = { name: 'Subir historia con turnos' }
+  const opcion = { name: 'Subir historia' }
 
   it('está en el menú del celular y en el lateral, como una opción común', async () => {
     simular([])
@@ -237,7 +237,7 @@ describe('HistoriaPage: la opción en los menús', () => {
       const link = menu.getByRole('link', opcion)
       expect(link).toHaveAttribute('href', '/panel/historia')
       // Nada más que el texto, y las mismas clases que otra opción: sin "Nuevo", badge ni resaltado.
-      expect(link).toHaveTextContent(/^Subir historia con turnos$/)
+      expect(link).toHaveTextContent(/^Subir historia$/)
       expect(link.className).toBe(menu.getByRole('link', { name: comun }).className)
     }
   })

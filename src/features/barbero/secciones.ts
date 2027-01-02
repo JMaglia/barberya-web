@@ -48,7 +48,7 @@ export const SECCIONES_NEGOCIO: SeccionNegocio[] = [
 /** Cierra "Mi negocio" en el menú lateral; en el del celular va en su propia tarjeta. */
 export const SECCION_HISTORIA = {
   to: '/panel/historia',
-  texto: 'Subir historia con turnos',
+  texto: 'Subir historia',
   Icono: ImageUp,
 }
 

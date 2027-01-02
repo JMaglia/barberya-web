@@ -82,7 +82,7 @@ function ItemMenu({ seccion: { to, texto, Icono }, activo }: { seccion: Seccion;
         to={to}
         aria-current={activo ? 'page' : undefined}
         className={cx(
-          'flex min-h-11 items-center gap-3 rounded-swatch px-3 text-[15px] leading-tight transition hover:bg-neutro-bg baja:min-h-10',
+          'flex min-h-11 items-center gap-3 rounded-swatch px-3 text-[15px] transition hover:bg-neutro-bg baja:min-h-10',
           'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-texto',
           activo ? 'bg-neutro-bg font-semibold text-oro-texto' : 'text-texto-suave',
         )}
