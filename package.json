@@ -17,6 +17,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource/anton": "^6.0.3",
     "@fontsource/inter": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
     "@hookform/resolvers": "^7.0.12",

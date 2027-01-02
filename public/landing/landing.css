@@ -622,19 +622,105 @@ details p {
   padding: clamp(28px, 5vw, 56px) 20px;
   text-align: center;
 }
+
+/* Pie */
 .pie {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  padding-block: 32px 40px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   border-top: 1px solid var(--borde);
 }
-.pie nav {
+.pie-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) auto;
+  justify-content: space-between;
+  gap: 48px;
+  /* Abajo, el lugar de la marca de agua. */
+  padding-block: 56px calc(40px + min(18vw, 212px));
+}
+.pie-presentacion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+.pie-presentacion p {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.pie-redes {
+  display: flex;
+  gap: 12px;
+}
+.pie-redes a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 12px;
+  transition: background-color 0.15s;
+}
+.pie-redes a:hover {
+  background: var(--neutro);
+}
+.pie-columnas {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 32px 72px;
+}
+.pie-columnas h2 {
+  margin-bottom: 10px;
+  font-family: inherit;
+  font-size: 11px;
+}
+.pie-columnas a {
+  display: inline-block;
+  padding-block: 4px;
+  font-size: 15px;
+}
+.pie-columnas a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pie-columnas .pie-oro {
+  font-weight: 600;
+  color: var(--oro);
+}
+/* Marca de agua: centrada, detrás de todo. El pie recorta lo que sobre. */
+.pie-marca {
+  position: absolute;
+  bottom: 76px;
+  left: 50%;
+  z-index: -1;
+  transform: translateX(-50%);
+  font-family: Inter, sans-serif;
+  font-size: min(18vw, 212px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  color: rgba(243, 227, 195, 0.045);
+  pointer-events: none;
+  user-select: none;
+}
+.pie-marca span {
+  color: rgba(237, 181, 72, 0.08);
+}
+.pie-final {
+  border-top: 1px solid var(--borde);
+  font-size: 13px;
+  color: var(--apagado);
+}
+.pie-final .ancho {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 24px;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding-block: 20px;
+}
+.pie-final b {
+  font-weight: 600;
+  color: var(--texto);
 }
 
 @media (max-width: 1100px) {
@@ -677,7 +763,29 @@ details p {
     padding: 18px;
   }
 }
+@media (max-width: 900px) {
+  .pie-contenido {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .pie-columnas {
+    justify-content: space-between;
+  }
+}
 @media (max-width: 640px) {
+  .pie-columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 20px;
+  }
+  .pie-columnas a {
+    padding-block: 9px;
+  }
+  .pie-columnas div:last-child {
+    grid-column: 1 / -1;
+  }
+  .pie-marca {
+    bottom: 100px;
+  }
   .encabezado .enlace {
     display: none;
   }

@@ -19,7 +19,7 @@ texto no coinciden, manda este texto. El celular sigue en `panel-barbero.md`.
   también las internas. Reemplaza a `BottomNav`, `EncabezadoPanel` y el botón de `MenuPanel`, que desde `lg` no se ven.
   - Logo (a `/panel`).
   - Inicio, Agenda, Clientes, Estadísticas.
-  - "Mi negocio": Gastos, Proveedores, Servicios y precios, Horarios, Plan y pagos.
+  - "Mi negocio": Gastos, Proveedores, Servicios y precios, Horarios, Plan y pagos, Subir historia.
   - Abajo: Ajustes, y el nombre del barbero con el de la barbería.
   - El ítem activo va en `text-oro-texto` con fondo neutro y `aria-current="page"`. Las pantallas internas marcan su
     sección (la ficha de un cliente marca Clientes; las de `/panel/configuracion`, Ajustes, salvo Proveedores).

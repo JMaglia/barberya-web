@@ -167,6 +167,10 @@ export const rutas: RouteObject[] = [
                 path: 'compartir',
                 lazy: pantalla(() => import('../features/barbero/CompartirPage'), 'CompartirPage'),
               },
+              {
+                path: 'historia',
+                lazy: pantalla(() => import('../features/barbero/HistoriaPage'), 'HistoriaPage'),
+              },
             ],
           },
           // Recién creada la barbería, sin la barra del panel (diseño AB2).
